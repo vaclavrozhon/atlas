@@ -206,7 +206,7 @@ def _publish(site=SITE):
     site.mkdir(parents=True, exist_ok=True)
     # A complete build works offline and needs no previously generated files.
     for name in ['index.html', 'app.js', 'community.js', 'votes.js', 'selection.js', 'math.js', 'style.css',
-                 'map.html', 'map.js', 'map.css', '.nojekyll']:
+                 'map.html', 'map.js', 'map.css', 'problem-age.js', '.nojekyll']:
         atomic(site / name, (WEB / name).read_text())
     shutil.copytree(WEB / 'vendor', site / 'vendor', dirs_exist_ok=True)
     write_catalog_exports(site, data, report)
