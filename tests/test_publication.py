@@ -36,6 +36,10 @@ def assert_export_parity(site, payload, *, independent_build=False):
     selected = read_json(site / 'selected-green.json')
     assert selected['shared_definitions'] == data['shared_definitions']
     choices = {c['problem_id']: c for c in data['selection_snapshot']['choices']}
+    assert data['selection_snapshot']['catalog_version'] == data['meta']['final_selection']['version']
+    assert all(choices[card['id']]['area'] in card['selection']['area_options']
+               for card in data['cards'] if card['id'] in choices)
+    assert set(choices) <= {card['id'] for card in data['cards']}
     expected_green = [c for c in data['cards']
                       if choices.get(c['id'], c['selection'])['color'] == 'green']
     assert [c['id'] for c in selected['cards']] == [c['id'] for c in expected_green]

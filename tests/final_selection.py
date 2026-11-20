@@ -20,10 +20,14 @@ assert set(source['cards']) == {c['id'] for c in data['cards']}
 counts = collections.Counter(c['area'] for c in data['cards'] if c['selection']['color'] == 'green')
 # The user explicitly added green cards after the balanced 500-card proposal.
 # Targets are not caps: additions must not silently turn another card red.
-assert sum(counts.values()) == 504
+# One initially green Structural graph theory card was archived after its
+# pre-cutoff resolution was verified. The original additions retain their places.
+assert 'TCS-6874' not in manifest['cards']
+assert sum(counts.values()) == 503
 for area, metadata in areas.items():
     target = 25 if metadata['group'] == 'large' else 10
-    assert counts[area] == target + (area in {'Fine-grained complexity', 'Computational complexity', 'Graph algorithms', 'Distributed, parallel and sublinear algorithms'}), area
+    extra = int(area in {'Fine-grained complexity', 'Computational complexity', 'Graph algorithms', 'Distributed, parallel and sublinear algorithms'})
+    assert counts[area] == target + extra - int(area == 'Structural graph theory'), area
 for c in data['cards']:
     selection = c['selection']
     assert selection['color'] in {'green', 'red'}

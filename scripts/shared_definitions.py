@@ -23,7 +23,14 @@ def attach_shared_definitions(data):
                     raise ValueError(f"{card['id']}: broken definition link")
     data['shared_definitions'] = glossary
     data['meta']['definition_revision'] = json.loads((DATA / 'definition_revision.json').read_text())
-    data['selection_snapshot'] = json.loads((DATA / 'selection_snapshot.json').read_text())
+    snapshot = json.loads((DATA / 'selection_snapshot.json').read_text())
+    # The service snapshot has its own version. Apply its stable IDs to this
+    # catalogue so an offline reader sees the same surviving human selections.
+    options = {card['id']: card['selection']['area_options'] for card in data['cards']}
+    snapshot['choices'] = [choice for choice in snapshot['choices']
+                           if choice['area'] in options.get(choice['problem_id'], ())]
+    snapshot['catalog_version'] = data['meta']['final_selection']['version']
+    data['selection_snapshot'] = snapshot
     data['public_comments_snapshot'] = json.loads((DATA / 'public_comments_snapshot.json').read_text())
 
 

@@ -23,7 +23,7 @@
   try{sessionStorage.removeItem('tcs-atlas-selection-editor-v1');}catch{}
   const cached=read(cacheName,null);
   const snapshot=data.selection_snapshot;
-  if(snapshot?.version===version()&&Array.isArray(snapshot.choices)&&snapshot.choices.every(valid))choices=new Map(snapshot.choices.map(v=>[v.problem_id,v]));
+  if((snapshot?.catalog_version||snapshot?.version)===version()&&Array.isArray(snapshot.choices)&&snapshot.choices.every(valid))choices=new Map(snapshot.choices.map(v=>[v.problem_id,v]));
   if(cached?.version===version()&&Array.isArray(cached.choices)&&cached.choices.every(valid)){
     for(const v of cached.choices)if(!choices.has(v.problem_id)||v.revision>choices.get(v.problem_id).revision)choices.set(v.problem_id,v);
   }

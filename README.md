@@ -13,10 +13,11 @@ move suitable cards between one specific large and one specific small category;
 shared counts may be above or below target. See the
 [finalization record](research/final-selection-20261105/README.md).
 
-The saved shared selection on 20 November 2026 contains **518 green cards**.
-The [terminology revision](editorial/definitions-2026-11-20/README.md) adds common
-definitions and preserves that human selection. The reader includes a dated
-offline snapshot; a live service response supplies more recent choices.
+The 20 November 2026 edition contains **517 green cards** and **33 shared
+definitions**. The downloaded selection had 518 green cards. The follow-up review
+archived the every-degree Ramanujan graph question after verifying its pre-cutoff
+resolution. The reader bundles a dated offline selection and can load newer
+choices from the shared service. [Green-card review and category counts](editorial/green-card-review-2026-11-20.md).
 
 The [project manifest](docs/MANIFEST.md) allows proposition, numerical and curve
 questions, with Lean-checked answers and default absolute accuracy 0.01 for

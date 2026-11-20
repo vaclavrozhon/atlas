@@ -224,7 +224,12 @@
   function applyCatalogue(next){
     if(!Array.isArray(next?.cards)||!Array.isArray(next?.areas))return false;
     const old=byId,selected=pinned?hovered?.id:null;simulation?.stop();
-    data=next;applySharedChoices();areas=new Map(next.areas.map((a,i)=>[a.area,{...a,color:colorAt(i)}]));
+    data=next;
+    const snapshot=next.selection_snapshot;
+    if(!sharedVersion&&Array.isArray(snapshot?.choices)&&(snapshot.catalog_version||snapshot.version)===next.meta?.final_selection?.version){
+      sharedChoices=new Map(snapshot.choices.map(choice=>[choice.problem_id,choice]));
+    }
+    applySharedChoices();areas=new Map(next.areas.map((a,i)=>[a.area,{...a,color:colorAt(i)}]));
     const cardList=next.cards.filter(active).sort((a,b)=>a.id.localeCompare(b.id));
     const offsets=new Map();
     nodes=cardList.map(c=>{
