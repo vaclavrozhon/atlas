@@ -8,6 +8,7 @@ from importance import ranking_exports
 from benchmark_selection import GOAL, QUOTAS, write_exports as write_benchmark_exports
 from summaries import summary_markdown
 from shared_definitions import write_shared_exports
+from solution_assessments import write_solution_exports
 
 
 CATALOG_FIELDS = [
@@ -133,6 +134,7 @@ def write_catalog_exports(site, data, textbook_report):
     atomic(site / 'category-sizes.md', category_summary(data))
     write_benchmark_exports(site, data, atomic)
     write_shared_exports(site, data, atomic, jsdump)
+    write_solution_exports(site, data['cards'], atomic, csvtext)
 
 
 def write_live_updates(site, data, changed, previous_version, previous_ids):

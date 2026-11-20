@@ -20,6 +20,7 @@ from card_activity import read_inactive, active_card_paths, eligible_candidate
 from related_problems import apply_related_problems
 from final_selection import apply_final_selection
 from shared_definitions import attach_shared_definitions
+from solution_assessments import attach_solution_assessments
 
 BASE, SITE, CARDS = ROOT, BUILD, DATA / 'cards'
 
@@ -202,6 +203,7 @@ def _publish(site=SITE):
     apply_final_selection(data)
     apply_importance(data)
     attach_shared_definitions(data)
+    attach_solution_assessments(data)
     report = textbook_report(data)
     data['meta']['working_summary_count'] = sum(bool(c.get('working_summary')) for c in data['cards'])
     changed = [c['id'] for c in data['cards'] if previous_cards.get(c['id']) != jsdump(c)]
