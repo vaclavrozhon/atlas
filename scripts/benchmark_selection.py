@@ -162,17 +162,19 @@ def selection_report(data):
 def write_exports(site, data, atomic):
     for name in QUOTAS:
         payload = dict(meta=data['meta'], areas=data['areas'], subbenchmark=data['meta']['benchmarks'][name],
-                       cards=members(data, name))
+                       cards=members(data, name), shared_definitions=data['shared_definitions'])
         atomic(site / (name + '.json'), json.dumps(payload, ensure_ascii=False, indent=2))
     # Solver-facing statements keep definitions and unfinished-formulation flags,
     # without explanatory context, progress notes or research advice.
     fields = ('id', 'title', 'area', 'question_type', 'formal', 'definitions',
-              'answer_criterion', 'status', 'status_note', 'statement_review', 'references')
+              'answer_criterion', 'status', 'status_note', 'statement_review', 'references',
+              'definition_refs', 'definition_revision')
     statements = [{key: card[key] for key in fields if key in card}
                   for card in members(data, 'top100')]
     atomic(site / 'top100-statements.json', json.dumps({
         'subbenchmark': data['meta']['benchmarks']['top100'],
         'scope': 'Statements and definitions. Formulation review does not certify current openness or proof-assistant formalization.',
         'cards': statements,
+        'shared_definitions': data['shared_definitions'],
     }, ensure_ascii=False, indent=2))
     atomic(site / 'benchmark-selection.md', selection_report(data))

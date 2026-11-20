@@ -5,13 +5,18 @@ library. Its purpose is to benchmark AI research on significant mathematical
 questions. The catalogue contains candidates at different review stages;
 inclusion alone does not certify current openness.
 
-The final-selection proposal contains **500 green problems**: 25 in each of ten
+The final-selection target is **500 green problems**: 25 in each of ten
 large categories and 10 in each of twenty-five small categories. Every other
 active card is red. Green/red decisions are separate from scientific status,
 votes and the older Top 100/500/1000 ranking views. Editors can change colors and
 move suitable cards between one specific large and one specific small category;
 shared counts may be above or below target. See the
 [finalization record](research/final-selection-20261105/README.md).
+
+The saved shared selection on 20 November 2026 contains **518 green cards**.
+The [terminology revision](editorial/definitions-2026-11-20/README.md) adds common
+definitions and preserves that human selection. The reader includes a dated
+offline snapshot; a live service response supplies more recent choices.
 
 The [project manifest](docs/MANIFEST.md) allows proposition, numerical and curve
 questions, with Lean-checked answers and default absolute accuracy 0.01 for
@@ -66,6 +71,12 @@ Edit `data/cards/TCS-XXXX.json` to change a problem. Its statement, sources,
 category, importance and working summary live together. `make publish` derives
 the reader without rewriting these inputs or recovering content from old outputs.
 See [data/README.md](data/README.md) for imports and removals.
+
+Shared terminology lives in `data/definitions.json`; cards reference stable
+entry IDs in `definition_refs`. Keep card-specific models and exceptions in
+their `definitions` field. Publication includes the glossary in JSON exports,
+builds `definitions.html`, and writes `selected-green.json` from the saved human
+selection rather than the historical Top 500 ranking.
 
 ## Deployment
 

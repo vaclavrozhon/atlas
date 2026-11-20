@@ -22,7 +22,11 @@
   // The former editor key is no longer used or sent to the service.
   try{sessionStorage.removeItem('tcs-atlas-selection-editor-v1');}catch{}
   const cached=read(cacheName,null);
-  if(cached?.version===version()&&Array.isArray(cached.choices)&&cached.choices.every(valid))choices=new Map(cached.choices.map(v=>[v.problem_id,v]));
+  const snapshot=data.selection_snapshot;
+  if(snapshot?.version===version()&&Array.isArray(snapshot.choices)&&snapshot.choices.every(valid))choices=new Map(snapshot.choices.map(v=>[v.problem_id,v]));
+  if(cached?.version===version()&&Array.isArray(cached.choices)&&cached.choices.every(valid)){
+    for(const v of cached.choices)if(!choices.has(v.problem_id)||v.revision>choices.get(v.problem_id).revision)choices.set(v.problem_id,v);
+  }
 
   function applyToData(){
     const areas=new Set(data.areas.map(a=>a.area));
@@ -122,7 +126,7 @@
         }
         notice('');
         if(old!==JSON.stringify([...choices.values()]))changed();else render();
-      }catch{notice(loaded?'Shared choices could not be refreshed. Showing the last loaded selection.':'Shared choices are unavailable. Showing the saved proposal; editing will be enabled after synchronization.');}
+      }catch{notice(loaded?'Shared choices could not be refreshed. Showing the last loaded selection.':snapshot?.captured_on?`Showing the selection saved on ${snapshot.captured_on}. Live editing is unavailable until synchronization.`:'Shared choices are unavailable. Showing the saved proposal; editing will be enabled after synchronization.');}
       finally{loading=null;}
     })();
     return loading;
@@ -148,5 +152,5 @@
   window.ATLAS_SELECTION={html,color,choice,applyToData,refresh,render,get loaded(){return loaded;}};
   applyToData();render();
   if(online){setInterval(refresh,15000);refresh();}
-  else notice('Offline proposal. Shared editing is available on the live website.');
+  else notice(snapshot?.captured_on?`Selection saved on ${snapshot.captured_on}. Shared editing is available on the live website.`:'Offline proposal. Shared editing is available on the live website.');
 })();

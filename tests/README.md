@@ -6,6 +6,15 @@ ranking, publication, import and deployment regressions. It leaves the working
 reader and canonical source files untouched. The deployment test uses a temporary
 local bare Git repository.
 
+For the 20 November terminology revision, run `make publish` followed by
+`node tests/check_definition_revision.js`. This checks the 518-card scope against
+the immutable published commit, unchanged red cards, selection and ranking,
+export agreement, glossary links, model distinctions and KaTeX parsing. It does
+not launch a browser or contact the selection service. The immutable publication
+commit must be available in Git; the ordinary `make check` remains independent
+of publication history. The new shared-definition exports are also covered by
+the clean publication regression in `make check`.
+
 Inactive card contents are excluded from the routine check snapshot and are not
 reviewed or validated. Archival regressions use small isolated fixtures to check
 lossless moves, explicit restoration, reserved IDs and removal from live exports.

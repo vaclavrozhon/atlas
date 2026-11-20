@@ -1,0 +1,49 @@
+"""Publish common terminology with every export that contains references to it."""
+import copy
+import json
+import re
+
+from paths import DATA
+
+
+def attach_shared_definitions(data):
+    glossary = json.loads((DATA / 'definitions.json').read_text())
+    identifiers = [entry['id'] for entry in glossary['entries']]
+    if len(identifiers) != len(set(identifiers)):
+        raise ValueError('Duplicate shared definition ID')
+    for card in data['cards']:
+        refs = card.get('definition_refs', [])
+        if not set(refs) <= set(identifiers):
+            raise ValueError(f"{card['id']}: unknown shared definition")
+        for field in ['formal', 'definitions', 'answer_criterion', 'context']:
+            text = card.get(field, '')
+            if isinstance(text, str):
+                links = re.findall(r'\]\(definitions\.html#([a-z-]+)\)', text)
+                if not set(links) <= set(identifiers):
+                    raise ValueError(f"{card['id']}: broken definition link")
+    data['shared_definitions'] = glossary
+    data['meta']['definition_revision'] = json.loads((DATA / 'definition_revision.json').read_text())
+    data['selection_snapshot'] = json.loads((DATA / 'selection_snapshot.json').read_text())
+    data['public_comments_snapshot'] = json.loads((DATA / 'public_comments_snapshot.json').read_text())
+
+
+def write_shared_exports(site, data, atomic, jsdump):
+    glossary = data['shared_definitions']
+    atomic(site / 'definitions.json', json.dumps(glossary, ensure_ascii=False, indent=2))
+    atomic(site / 'definitions-data.js', 'window.ATLAS_DEFINITIONS_DATA=' +
+           jsdump(glossary).replace('</', '<\\/') + ';\n')
+    # This is a dated human-selection snapshot, separate from ranked Top 500.
+    snapshot = data['selection_snapshot']
+    choices = {choice['problem_id']: choice for choice in snapshot['choices']}
+    cards = []
+    for card in data['cards']:
+        choice = choices.get(card['id'], card.get('selection', {}))
+        if choice.get('color') != 'green':
+            continue
+        selected = copy.deepcopy(card)
+        selected['effective_selection'] = dict(color='green', area=choice['area'],
+                                               revision=choice.get('revision', 0))
+        cards.append(selected)
+    atomic(site / 'selected-green.json', json.dumps(dict(
+        meta=data['meta'], selection_snapshot=snapshot,
+        shared_definitions=glossary, cards=cards), ensure_ascii=False, indent=2))

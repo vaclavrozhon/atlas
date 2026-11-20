@@ -7,6 +7,7 @@ import json
 from importance import ranking_exports
 from benchmark_selection import GOAL, QUOTAS, write_exports as write_benchmark_exports
 from summaries import summary_markdown
+from shared_definitions import write_shared_exports
 
 
 CATALOG_FIELDS = [
@@ -14,7 +15,7 @@ CATALOG_FIELDS = [
     'importance_rank', 'importance_count',
     'importance_score', 'importance_method', 'importance_reason', 'focus_topic', 'focus_reason', 'year',
     'is_new', 'evidence', 'status', 'question_type', 'formal', 'question_excerpt',
-    'definitions', 'answer_criterion', 'statement_review_status', 'statement_review_issue', 'context', 'why', 'status_note',
+    'definitions', 'definition_refs', 'answer_criterion', 'statement_review_status', 'statement_review_issue', 'context', 'why', 'status_note',
     'criterion', 'progress', 'references', 'related_problem_ids', 'textbook_notes', 'working_summary',
     'working_summary_date', 'working_summary_source_refs', 'working_summary_extra_sources',
 ]
@@ -58,6 +59,7 @@ def catalog_rows(cards, areas):
             focus_reason=card.get('benchmark_focus', {}).get('reason', ''),
             textbook_notes=jsdump(card.get('textbook_notes', [])),
             related_problem_ids=jsdump(card.get('related_problem_ids', [])),
+            definition_refs=';'.join(card.get('definition_refs', [])),
             working_summary=' '.join(card.get('working_summary', {}).get('sentences', [])),
             working_summary_date=card.get('working_summary', {}).get('written_on', ''),
             working_summary_source_refs=jsdump(card.get('working_summary', {}).get('source_refs', [])),
@@ -130,6 +132,7 @@ def write_catalog_exports(site, data, textbook_report):
     atomic(site / 'coverage.json', json.dumps(coverage, ensure_ascii=False, indent=2))
     atomic(site / 'category-sizes.md', category_summary(data))
     write_benchmark_exports(site, data, atomic)
+    write_shared_exports(site, data, atomic, jsdump)
 
 
 def write_live_updates(site, data, changed, previous_version, previous_ids):
@@ -149,6 +152,9 @@ def write_live_updates(site, data, changed, previous_version, previous_ids):
         changed_ids=changed, cards=[c for c in data['cards'] if c['id'] in changed_set],
         meta=data['meta'], areas=data['areas'], removed_ids=removed_ids,
     )
+    for key in ['shared_definitions', 'selection_snapshot', 'public_comments_snapshot']:
+        payload[key] = data[key]
+        delta[key] = data[key]
     atomic(site / 'updates-delta.json', jsdump(delta))
     atomic(site / 'version.json', jsdump(dict(version=version, published_at=now, delta=True)))
     return payload

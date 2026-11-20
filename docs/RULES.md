@@ -201,13 +201,19 @@ description can qualify if it establishes the requested values and precision;
 merely renaming the defining optimization or limit does not. Lack of an
 anticipated closed form is not grounds for deletion.
 
-The `formal` statement and `definitions` must be self-contained. Define objects,
+The `formal` statement, local `definitions`, and explicitly referenced Atlas
+shared definitions must together be self-contained. On 20 November 2026 the user
+requested a common vocabulary for selected cards. Store these definitions in
+`data/definitions.json` and reference their stable IDs in `definition_refs`;
+publication includes their full text in each JSON export. Local model choices
+and exceptions take precedence. A shared reading link must not silently impose
+a new encoding, hypothesis, cost model or quantifier. Define objects,
 domains, hypotheses, encodings, computational model, uniformity, parameter
 dependencies, probability spaces, error, costs and limiting conventions that
 affect the answer. State quantifier order. Translation into a proof assistant
 should require no additional mathematical choices; this does not claim that a
-formalization already exists. Citations to definitions do not replace those
-conditions in the card itself.
+formalization already exists. External citations do not replace these conditions
+in the card and its bundled shared definitions.
 
 Replace subjective mathematical predicates with precise requirements. In
 particular, define the class meant by “natural”; for “explicit”, specify the

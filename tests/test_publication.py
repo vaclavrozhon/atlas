@@ -30,6 +30,17 @@ def assert_export_parity(site, payload, *, independent_build=False):
     else:
         assert data['meta'] == payload['meta']
     assert data['areas'] == payload['areas']
+    for key in ['shared_definitions', 'selection_snapshot', 'public_comments_snapshot']:
+        assert data[key] == payload[key]
+    assert read_json(site / 'definitions.json') == data['shared_definitions']
+    selected = read_json(site / 'selected-green.json')
+    assert selected['shared_definitions'] == data['shared_definitions']
+    choices = {c['problem_id']: c for c in data['selection_snapshot']['choices']}
+    expected_green = [c for c in data['cards']
+                      if choices.get(c['id'], c['selection'])['color'] == 'green']
+    assert [c['id'] for c in selected['cards']] == [c['id'] for c in expected_green]
+    for selected_card, card in zip(selected['cards'], expected_green):
+        assert {k: v for k, v in selected_card.items() if k != 'effective_selection'} == card
     wrapper = (site / 'data.js').read_text()
     offline = json.loads(wrapper[len('window.TCS_ATLAS='):-2].replace('<\\/', '</'))
     assert offline == data
@@ -48,6 +59,7 @@ def assert_export_parity(site, payload, *, independent_build=False):
         assert row['statement_review_issue'] == card.get('statement_review', {}).get('remaining_issue', '')
         assert json.loads(row['textbook_notes']) == card.get('textbook_notes', [])
         assert json.loads(row['related_problem_ids']) == card.get('related_problem_ids', [])
+        assert row['definition_refs'] == ';'.join(card.get('definition_refs', []))
         summary = card.get('working_summary', {})
         assert row['working_summary'] == ' '.join(summary.get('sentences', []))
         assert row['working_summary_date'] == summary.get('written_on', '')
@@ -56,6 +68,7 @@ def assert_export_parity(site, payload, *, independent_build=False):
     for name in ['top100', 'top500', 'top1000']:
         subset = read_json(site / (name + '.json'))
         assert subset['subbenchmark'] == data['meta']['benchmarks'][name]
+        assert subset['shared_definitions'] == data['shared_definitions']
         quotas = subset['subbenchmark']['quotas']
         assert subset['cards'] == [card for card in data['cards']
             if eligible_candidate(card)
@@ -63,10 +76,12 @@ def assert_export_parity(site, payload, *, independent_build=False):
     top = read_json(site / 'top100.json')
     statements = read_json(site / 'top100-statements.json')
     assert statements['subbenchmark'] == top['subbenchmark']
+    assert statements['shared_definitions'] == data['shared_definitions']
     assert [c['id'] for c in statements['cards']] == [c['id'] for c in top['cards']]
     for statement, card in zip(statements['cards'], top['cards']):
         assert set(statement) <= {'id','title','area','question_type','formal','definitions',
-                                 'answer_criterion','status','status_note','statement_review','references'}
+                                 'answer_criterion','status','status_note','statement_review','references',
+                                 'definition_refs','definition_revision'}
         for field in ('formal','definitions','answer_criterion','statement_review'):
             assert statement.get(field) == card.get(field)
 
@@ -107,6 +122,12 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     plan_update['meta']['benchmarks']['top500']['tentative'] = True
     publish.update_metadata(plan_update, first['meta']['updated_at'])
     assert plan_update['meta']['version'] != first['version']
+
+    # An edit to a shared definition must reach readers even if no card changes.
+    definition_update = copy.deepcopy(first)
+    definition_update['shared_definitions']['entries'][0]['text'] += ' Editorial fixture.'
+    publish.update_metadata(definition_update, first['meta']['updated_at'])
+    assert definition_update['meta']['version'] != first['version']
 
     # Statement and summary edits in the same source file both reach the reader.
     card = copy.deepcopy(next(c for c in first['cards'] if c['evidence'] == 'reviewed' and c.get('working_summary')))

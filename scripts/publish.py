@@ -19,6 +19,7 @@ from taxonomy import apply_taxonomy
 from card_activity import read_inactive, active_card_paths, eligible_candidate
 from related_problems import apply_related_problems
 from final_selection import apply_final_selection
+from shared_definitions import attach_shared_definitions
 
 BASE, SITE, CARDS = ROOT, BUILD, DATA / 'cards'
 
@@ -177,6 +178,8 @@ def update_metadata(data, now):
     )
     version_content = dict(cards=data['cards'], areas=data['areas'], taxonomy=data['meta']['taxonomy'],
                            benchmarks=data['meta']['benchmarks'], methodology=data['meta']['methodology'])
+    for key in ['shared_definitions', 'selection_snapshot', 'public_comments_snapshot']:
+        version_content[key] = data.get(key)
     data['meta']['version'] = hashlib.sha256(jsdump(version_content).encode()).hexdigest()[:20]
 
 
@@ -198,6 +201,7 @@ def _publish(site=SITE):
     apply_taxonomy(data)
     apply_final_selection(data)
     apply_importance(data)
+    attach_shared_definitions(data)
     report = textbook_report(data)
     data['meta']['working_summary_count'] = sum(bool(c.get('working_summary')) for c in data['cards'])
     changed = [c['id'] for c in data['cards'] if previous_cards.get(c['id']) != jsdump(c)]
@@ -206,7 +210,8 @@ def _publish(site=SITE):
     site.mkdir(parents=True, exist_ok=True)
     # A complete build works offline and needs no previously generated files.
     for name in ['index.html', 'app.js', 'community.js', 'votes.js', 'selection.js', 'math.js', 'style.css',
-                 'map.html', 'map.js', 'map.css', 'problem-age.js', '.nojekyll']:
+                 'map.html', 'map.js', 'map.css', 'problem-age.js',
+                 'definitions.html', 'definitions.js', '.nojekyll']:
         atomic(site / name, (WEB / name).read_text())
     shutil.copytree(WEB / 'vendor', site / 'vendor', dirs_exist_ok=True)
     write_catalog_exports(site, data, report)
