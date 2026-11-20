@@ -83,9 +83,10 @@ def assert_export_parity(site, payload, *, independent_build=False):
     assert statements['shared_definitions'] == data['shared_definitions']
     assert [c['id'] for c in statements['cards']] == [c['id'] for c in top['cards']]
     for statement, card in zip(statements['cards'], top['cards']):
-        assert set(statement) <= {'id','title','area','question_type','formal','definitions',
+        assert set(statement) <= {'id','title','area','question_type','answer_parts','formal','definitions',
                                  'answer_criterion','status','status_note','statement_review','references',
                                  'definition_refs','definition_revision'}
+        assert statement.get('answer_parts') == card.get('answer_parts')
         for field in ('formal','definitions','answer_criterion','statement_review'):
             assert statement.get(field) == card.get(field)
 

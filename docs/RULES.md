@@ -177,7 +177,10 @@ supported `question_type` values are:
 
 - `yes_no`: specify inputs, promises, model, guarantees and parameter dependence.
   State what proof or refutation establishes. A universal asymptotic claim's
-  negation need not have a finite counterexample.
+  negation need not have a finite counterexample. When the source asks for
+  separate decisions, list the components in `answer_parts`. Each component
+  then requires its own proved truth value. An ordinary conjunction takes one
+  truth value and a refutation of either conjunct refutes it.
 - `asymptotic_complexity`: specify the task or fixed algorithm, cost measure,
   worst-case/expected/amortized convention, randomness, error, parameters and
   requested precision, such as matching bounds up to constant factors.

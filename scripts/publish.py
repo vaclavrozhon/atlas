@@ -37,6 +37,12 @@ def validate_card(card, path, criteria):
         raise ValueError(f'{path.name}: unsupported question type; see docs/RULES.md')
     if not isinstance(card['answer_criterion'], str):
         raise ValueError(f'{path.name}: answer criterion must be text')
+    if 'answer_parts' in card:
+        parts = card['answer_parts']
+        if (card['question_type'] != 'yes_no' or not isinstance(parts, list)
+                or len(parts) < 2 or any(not isinstance(p, str) or not p.strip() for p in parts)
+                or len(set(parts)) != len(parts)):
+            raise ValueError(f'{path.name}: answer_parts requires distinct, named yes/no questions')
     statement_review = card.get('statement_review')
     if statement_review:
         if statement_review.get('status') not in {'revised', 'needs_specification'}:

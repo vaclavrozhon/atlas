@@ -166,7 +166,7 @@ def write_exports(site, data, atomic):
         atomic(site / (name + '.json'), json.dumps(payload, ensure_ascii=False, indent=2))
     # Solver-facing statements keep definitions and unfinished-formulation flags,
     # without explanatory context, progress notes or research advice.
-    fields = ('id', 'title', 'area', 'question_type', 'formal', 'definitions',
+    fields = ('id', 'title', 'area', 'question_type', 'answer_parts', 'formal', 'definitions',
               'answer_criterion', 'status', 'status_note', 'statement_review', 'references',
               'definition_refs', 'definition_revision')
     statements = [{key: card[key] for key in fields if key in card}

@@ -19,6 +19,10 @@ archived the every-degree Ramanujan graph question after verifying its pre-cutof
 resolution. The reader bundles a dated offline selection and can load newer
 choices from the shared service. [Green-card review and category counts](editorial/green-card-review-2026-11-20.md).
 
+The formulation audit records a verdict for each of the 517 green cards,
+including the model and answer-criterion changes made during the review.
+[Per-card formulation audit](editorial/green-formulation-audit-2026-11-20.md)
+
 The [project manifest](docs/MANIFEST.md) allows proposition, numerical and curve
 questions, with Lean-checked answers and default absolute accuracy 0.01 for
 numerical targets, including integers. Explicit exact targets such as BB(6)
