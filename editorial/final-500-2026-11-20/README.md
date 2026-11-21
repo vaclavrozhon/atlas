@@ -47,15 +47,15 @@ The 500 green cards have 73 documented solutions above the editorial 90% thresho
 
 The scenario moves each researcher-led public date two calendar months earlier and keeps lab dates at first documented disclosure. Two February results consequently count at the January 1 starting boundary. On October 6, 25 green cards have documented solutions from OpenAI's release. The scenario adds 50 further, hypothetical solutions that day, ten percent of the entire cohort, bringing the November 20 total to 123. Those 50 have no individual card assignments. [OpenAI announcement](https://openai.com/index/sharing-ai-progress-in-mathematics/)
 
-Both curves minimize squared error against daily cumulative percentages between January 1 and November 20, with each date weighted equally and a ceiling of 100%. The log-logistic curve starts with the two backdated cases already solved and applies a power-law tail to the rest. Displayed dates round continuous thresholds to the nearest day. These dates depend on the model and the assumed 50 additional solves.
+The two logistic fits and the supplementary log-logistic fit minimize squared error against daily cumulative percentages between January 1 and November 20, with each date weighted equally and a ceiling of 100%. The log-logistic curve starts with the two backdated cases already solved and applies a power-law tail to the rest. Displayed dates round continuous thresholds to the nearest day. These dates depend on the model and the assumed 50 additional solves.
 
-| Remaining out of 500 | Logistic | Log-logistic |
-| ---: | --- | --- |
-| 250 | Jan 3, 2027 | Jan 16, 2027 |
-| 25 (5%) | Jun 4, 2027 | Oct 14, 2027 |
-| 20 | Jun 17, 2027 | Nov 12, 2027 |
-| 1 | Nov 21, 2027 | Mar 29, 2029 |
+| Remaining out of 500 | Raw logistic | Adjusted logistic | Adjusted log-logistic |
+| ---: | --- | --- | --- |
+| 250 | Feb 4, 2027 | Jan 3, 2027 | Jan 16, 2027 |
+| 25 (5%) | Jun 29, 2027 | Jun 4, 2027 | Oct 14, 2027 |
+| 20 | Jul 10, 2027 | Jun 17, 2027 | Nov 12, 2027 |
+| 1 | Dec 6, 2027 | Nov 21, 2027 | Mar 29, 2029 |
 
-The midpoint of the two continuous estimates for 20 remaining rounds to August 30, 2027. The ordinary logistic curve appears in the Substack draft. [Logistic figure](atlas-logistic-500.png) · [Power-law-tail figure](atlas-loglogistic-500.png) · [Fit parameters, milestones and per-card dates](fit.json)
+The midpoint of the two adjusted models’ continuous estimates for 20 remaining rounds to August 30, 2027. The article shows independent logistic fits to the observed and adjusted series. [Raw logistic figure](atlas-logistic-raw-500.png) · [Adjusted logistic figure](atlas-logistic-500.png) · [Power-law-tail figure](atlas-loglogistic-500.png) · [Fit parameters, milestones and per-card dates](fit.json)
 
 To reproduce the figures, run `make publish` at the repository root, then run `python3 editorial/final-500-2026-11-20/fit.py` in an environment with NumPy, SciPy and Matplotlib. The script checks the parent selection and cutoff before fitting. The final green, yellow and nested selections also have standalone JSON exports in the local reader. [Nested selections by category](subsets.md)

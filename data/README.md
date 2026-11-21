@@ -1,10 +1,10 @@
-# Canonical atlas data
+# Canonical TCS500 benchmark data
 
 `cards/TCS-XXXX.json` is the editable source for an **active** problem. Each file contains
 its statement, definitions, answer criterion, background, source references,
 review status, category, importance assessment and optional working summary.
 Drafts remain drafts: moving them into this directory does not certify their
-formulation or current open status. Follow [the atlas rules](../docs/RULES.md).
+formulation or current open status. Follow [the benchmark rules](../docs/RULES.md).
 
 **Inactive** cards live separately in `archive/cards/TCS-XXXX.json`. Preserve
 their complete contents, but exclude them from routine improvements, source

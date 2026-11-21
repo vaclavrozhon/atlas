@@ -1,4 +1,4 @@
-# Atlas public notes
+# TCS500 benchmark public notes
 
 Small Cloudflare Worker with durable D1 storage, deployed through Sites. The
 catalogue stays on GitHub Pages. This service accepts public notes without a
@@ -13,7 +13,7 @@ The Sites project is recorded in `.openai/hosting.json`, with the D1 binding `DB
 Tables are created on first access. Redeployments reuse the database. Package the
 build output and `.openai/hosting.json`, push this directory's exact source to the
 Sites source repository, then save and deploy the matching full commit SHA.
-Do not include tests, credentials, or the Atlas catalogue in the deployment archive.
+Do not include tests, credentials, or the benchmark catalogue in the deployment archive.
 The service must have public access for visitors without an account.
 
 Configure `NOTES_ADMIN_TOKEN` as a secret runtime variable: 32 random bytes encoded
@@ -35,9 +35,22 @@ use the administrator secret with this endpoint; never paste it into a public no
 
 Creation is limited to five notes per client IP in each ten-minute window, with an
 empty honeypot field. Raw IPs are not stored; hashes expire from the rate table on
-subsequent accepted posts. CORS allows the Atlas GitHub Pages origin and this
+subsequent accepted posts. CORS allows the benchmark’s GitHub Pages origin and this
 service's origin. `NOTES_ALLOWED_ORIGINS` is only needed for local development.
 Notes are plain text, escaped by the reader. No login or cookies are required.
+
+## Current public comments
+
+The restored reader uses `GET/POST /api/comments` and
+`DELETE /api/comments/<id>`, with the same request, response, pagination,
+retry, moderation and rate-limit rules as notes above. The response keys remain
+`notes` (list) and `note` (submission). These endpoints use a separate
+`public_comments` table. No legacy note, GitHub issue, editorial review or archived
+feedback is imported. The original `/api/notes` API and its stored records remain
+unchanged for compatibility; they are not a source for the current reader.
+
+The browser also uses separate comment cache, ownership and draft keys. Local
+private notes and old note drafts are never prefilled into the public form.
 
 ## Votes
 
@@ -79,7 +92,7 @@ Use the existing site and D1 binding when deploying this extension.
 
 ## Shared final selection
 
-`selection-manifest.mjs` is generated from the Atlas source with
+`selection-manifest.mjs` is generated from the benchmark source with
 `python3 scripts/final_selection.py --manifest services/notes/selection-manifest.mjs`.
 It contains the initial green, yellow reserve and red choices and each card's one or two allowed
 categories. Regenerating defaults never updates or deletes saved manual choices.
@@ -108,5 +121,6 @@ color, category or revision. The existing origin policy still applies.
 Retired card rows remain in storage, but disappear from public reads until restored.
 
 Deployment preserves the existing site, D1 binding, notes, proposals and votes.
-The final catalogue reader no longer displays community feedback; the preserved
-feedback archive is maintained separately in the Atlas research directory.
+The final catalogue reader displays only the separate public-comment stream.
+The preserved feedback archive remains in the benchmark research directory and is
+excluded from reader exports.

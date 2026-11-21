@@ -1,6 +1,6 @@
-# Atlas rules
+# TCS500 benchmark rules
 
-Confirmed editorial and repository decisions, updated on 5 November 2026.
+Confirmed editorial and repository decisions, updated on 20 November 2026.
 This is the authoritative policy document. Current category names, quotas and
 focus choices live in the linked data registries. Dated research observations
 live in [research/review-notes.md](../research/review-notes.md) and individual
@@ -9,13 +9,13 @@ All project-authored content, including cards, documentation and UI, is English.
 
 ## Purpose and selection
 
-The atlas benchmarks AI research capabilities through important open problems in
+The TCS500 benchmark tracks AI research capabilities through important open problems in
 theoretical computer science. Each problem must explain what is being asked,
 why it matters, and what would count as solving it. Prefer major, long-standing
 challenges; strongly motivated newer questions remain eligible.
 
-Our primary goal is a benchmark of **500 problems**. The **Top 100** is a
-priority subset of those same 500, with secondary editorial attention. Organize
+The current benchmark contains **500 green problems**, with nested priority
+subsets of 200, 100 and 50 problems. Organize
 categories and rank their problems once for these nested selections. A
 1,000-problem benchmark is no longer an active goal.
 
@@ -204,7 +204,7 @@ description can qualify if it establishes the requested values and precision;
 merely renaming the defining optimization or limit does not. Lack of an
 anticipated closed form is not grounds for deletion.
 
-The `formal` statement, local `definitions`, and explicitly referenced Atlas
+The `formal` statement, local `definitions`, and explicitly referenced TCS500 benchmark
 shared definitions must together be self-contained. On 20 November 2026 the user
 requested a common vocabulary for selected cards. Store these definitions in
 `data/definitions.json` and reference their stable IDs in `definition_refs`;
@@ -284,10 +284,10 @@ entries there without changing stable identities. Historical source subjects
 remain provenance. Category assignments are explicit editorial decisions,
 not keyword guesses. Quotas are selection targets, not candidate-pool limits.
 
-The current plan has ten large and twenty-five small categories. They contribute
-25/10 problems each to the initial green selection. Shared manual edits may
-change those counts. Green/red selection is distinct from scientific status
-and votes. `data/final_selection.json` records the initial proposal; manual
+The 20 November edition has ten large and twenty-five small categories. Each
+large category contributes 25 green problems and each small category contributes 10.
+Yellow places a card in the reserve. Shared edits may change these counts.
+Selection color is independent of scientific status and votes. `data/final_selection.json` records the initial proposal; manual
 overrides persist in the service and must not be overwritten by publication.
 Prioritize upvoted cards, explicitly explain every upvoted red choice, and retain
 topic diversity without applying the suggested square-root intuition as a formula.
@@ -476,7 +476,7 @@ Cards have two editorial activity states, determined by directory placement:
 separate from scientific `status`, evidence, importance and formulation review.
 Every routine editorial task, source search, improvement pass, validation,
 ranking, selection and publication operates on active cards only. Treat the
-archive as absent from the working atlas. Do not recursively include it when
+archive as absent from the working catalogue. Do not recursively include it when
 searching for cards, allocate review effort to it, repair old archive schemas,
 or use it to fill category quotas. Consult or reactivate an inactive card only
 when explicitly requested by the user.

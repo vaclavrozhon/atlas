@@ -1,8 +1,7 @@
-# Atlas
+# TCS500 benchmark
 
-An atlas of open problems in theoretical computer science, with a research source
-library. Its purpose is to benchmark AI research on significant mathematical
-questions. The catalogue contains candidates at different review stages;
+The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
+computer science. Its source library documents the problems and their solutions. The catalogue contains candidates at different review stages;
 inclusion alone does not certify current openness.
 
 The 20 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The 18 yellow cards form a recoverable reserve. The other 638 active cards are red. The catalogue includes 33 shared definitions. The earlier formulation pass covered 517 green cards and archived the pre-cutoff Ramanujan problem. [Final edition and reserve decisions](editorial/final-500-2026-11-20/README.md)
@@ -76,7 +75,7 @@ builds `definitions.html`, and writes `selected-green.json`, `selected-yellow.js
 
 ## Deployment
 
-The reader is published at **https://vaclavrozhon.github.io/atlas/**.
+The reader is published at [TCS500 benchmark](https://vaclavrozhon.github.io/atlas/?selection=green).
 `make deploy` copies `build/` into a temporary checkout and pushes an ordinary
 commit to `origin`'s `gh-pages` branch. The source checkout and index stay unchanged.
 In GitHub Settings → Pages, use branch `gh-pages`, directory `/`.

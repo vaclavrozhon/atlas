@@ -44,7 +44,7 @@
     if(!commentsEnabled()||loading)return;
     if(!force&&Date.now()-lastAttempt<60000)return;
     if(!force&&loadedAt&&Date.now()-loadedAt<300000)return;
-    if(location.protocol==='file:'){notesStatus='Offline snapshot. Saved public comments are shown; use the online atlas to refresh them.';render();return;}
+    if(location.protocol==='file:'){notesStatus='Offline snapshot. Open the TCS500 benchmark online to refresh saved public comments.';render();return;}
     loading=true;lastAttempt=Date.now();notesStatus='Loading comments…';render();
     try{
       const notes=[],revision=notesRevision;

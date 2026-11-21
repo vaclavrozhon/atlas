@@ -9,9 +9,11 @@ const math = require('../web/math.js');
 process.chdir(path.resolve(__dirname, '..'));
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const first = read('editorial/definitions-2026-11-20/manifest.json');
-const baseline = JSON.parse(execFileSync('git', ['show', first.base_commit + ':catalog.json'], {
+const baselineJSON = execFileSync('git', ['show', first.base_commit + ':catalog.json'], {
   encoding: 'utf8', maxBuffer: 40 * 1024 * 1024
-}));
+});
+// The downloaded snapshot predates the public rename. URLs and file paths keep their original slugs.
+const baseline = JSON.parse(baselineJSON.replace(/ [Aa]tlas(?=[ ’'])/g, ' TCS500 benchmark'));
 const data = read('build/catalog.json');
 const selected = new Set(first.green_ids);
 assert.equal(selected.size, 518);

@@ -1,20 +1,21 @@
-# Atlas manifest
+# TCS500 benchmark manifest
 
-Atlas benchmarks AI research on significant open problems in theoretical
+The TCS500 benchmark tracks AI research on significant open problems in theoretical
 computer science. Scientific importance and a clear mathematical target guide
 selection.
 
-The 5 November 2026 finalization uses a **500-problem green selection**: 25 per
-large category and 10 per small category, across ten large and twenty-five small
-categories. All active candidates are marked green or red, independently of votes
-and scientific status. Shared manual decisions may exceed or fall short of these
-targets. Top 100, Top 500 and Top 1000 remain older ranking views; their prefixes
-do not define the final green dataset. Problems open at the start of 2026 may
-remain eligible after a later solution, with evidence recorded on the card.
+The 20 November 2026 edition has **500 green problems** across 35 categories.
+Each of the ten large categories contributes 25 problems and each of the
+twenty-five small categories contributes 10. Yellow cards form the reserve.
+Green, yellow and red record selection independently of votes and scientific
+status. Manual edits may change the counts after the dated release.
 
-The whole-catalogue solvedness and numerical-precision audit is deferred until
-the user finalizes the green choices. Remind the user then; the initial AI proposal
-does not itself complete that human review.
+The edition includes nested selections of 200, 100 and 50 green cards distributed
+across categories. Historical ranking exports remain available. Problems open
+on January 1, 2026 remain eligible after a later solution. Each documented
+solution in the green set has a public date, attribution and source. The
+broader catalogue-wide audit is a separate task.
+[Edition, reserve and evidence](../editorial/final-500-2026-11-20/README.md)
 
 Cards have exactly two editorial activity states: **active** and **inactive**.
 Active cards live in `data/cards/`. Inactive cards retain their complete content
@@ -23,7 +24,7 @@ Deactivation moves a card into the archive; it does not erase it.
 
 All routine improvement, source checking, formulation review, ranking, selection,
 validation and publication work targets **active cards only**. Inactive cards
-are treated as absent from the working atlas: do not spend time reviewing,
+are treated as absent from the working catalogue: do not spend time reviewing,
 repairing, updating or importing them. The archive is excluded from the reader,
 exports and benchmark quotas. Consult or reactivate an archived card only when
 the user explicitly asks; preserve its identity and record the new decision.

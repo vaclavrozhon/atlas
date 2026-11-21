@@ -1,4 +1,4 @@
-"""Reproduce both fixed-ceiling curves from the final 500 and the dated assessments."""
+"""Fit the final 500 on public dates and on the adjusted timeline."""
 import calendar
 import hashlib
 import json
@@ -39,12 +39,12 @@ def cumulative(events, dates):
     return 100 * (prior + np.cumsum([events[day] for day in dates])) / N
 
 
-def draw(name, fn, params, milestones, dates, actual, scenario):
+def draw_power_tail(fn, params, milestones, dates, actual, scenario):
     ink, muted, raw, adjusted, fit = '#162e30', '#425c60', '#006b60', '#3066a1', '#9c461c'
     fig = plt.figure(figsize=(11.5, 7.55), facecolor='white')
     ax = fig.add_axes([.077, .322, .866, .465])
-    fig.text(.077, .924, 'How fast are 500 Atlas problems being solved?', fontsize=24, weight='bold', color=ink)
-    subtitle = 'Logistic fit' if name == 'logistic' else 'Log-logistic fit with a power-law tail'
+    fig.text(.077, .924, 'How fast are TCS500 benchmark problems being solved?', fontsize=24, weight='bold', color=ink)
+    subtitle = 'Log-logistic fit with a power-law tail'
     fig.text(.077, .865, subtitle + '  ·  100% eventually solved', fontsize=15, color=muted)
     ax.set_xlim(START, END)
     ax.set_ylim(0, 100)
@@ -82,7 +82,56 @@ def draw(name, fn, params, milestones, dates, actual, scenario):
         fig.text(x,.160,f'{when:%b} {when.day}, {when.year}',fontsize=16,weight='bold',color=ink)
     fig.text(.077,.088,'Scenario: researcher-led results are dated two months earlier. Lab results keep their public dates.',fontsize=11,color=muted)
     fig.text(.077,.052,'50 hypothetical solves are added on Oct 6, 2026. Observations end Nov 20, 2026.',fontsize=11,color=muted)
-    fig.savefig(OUT / f'atlas-{name}-500.png', dpi=175, metadata={'Software':'Matplotlib'})
+    fig.savefig(OUT / 'atlas-loglogistic-500.png', dpi=175, metadata={'Software':'Matplotlib'})
+    plt.close(fig)
+
+
+def logistic(t, rate, midpoint):
+    return 100 * expit(rate * (t - midpoint))
+
+
+def draw_logistic(filename, title, note, params, milestones, dates, series):
+    ink, muted, green, rust = '#172f31', '#425c60', '#006b60', '#a6481b'
+    fig = plt.figure(figsize=(8.8, 5), facecolor='white')
+    ax = fig.add_axes([.095, .31, .845, .51])
+    fig.text(.095, .916, title, color=ink, fontsize=19, weight='bold')
+    fig.text(.095, .855, note, color=muted, fontsize=10.5)
+    ax.set_xlim(START, END)
+    ax.set_ylim(0, 100)
+    ax.set_yticks(np.arange(0, 101, 25))
+    ax.yaxis.set_major_formatter(PercentFormatter(decimals=0))
+    ax.set_axisbelow(True)
+    ax.grid(axis='y', color='#dbe4e3', linewidth=.8)
+    ax.spines[['top', 'left', 'right']].set_visible(False)
+    ax.spines['bottom'].set_color('#a8b9b7')
+    ticks = [date(year, 1, 1) for year in range(START.year, END.year + 1)]
+    ax.set_xticks(ticks, labels=[day.strftime('%b %Y') for day in ticks])
+    ax.tick_params(colors=muted, labelsize=10, length=0, pad=7)
+
+    t = np.arange((END - START).days + 1)
+    curve_dates = [START + timedelta(days=int(day)) for day in t]
+    split = len(dates) - 1
+    curve = logistic(t, *params)
+    step, = ax.step(dates, series, where='post', color=green, lw=2.2, zorder=4)
+    ax.plot(curve_dates[:split + 1], curve[:split + 1], color=rust, lw=2.4)
+    projection, = ax.plot(curve_dates[split:], curve[split:], color=rust, lw=2.4,
+                          linestyle=(0, (4, 2.1)))
+    ax.legend([step, projection], ['Data', 'Logistic fit'], loc='upper left',
+              frameon=False, labelcolor=ink, fontsize=10.5, ncols=2,
+              handlelength=1.8, columnspacing=1.5)
+    ax.scatter(CUTOFF, series[-1], color=green, s=28, edgecolor='white', lw=.8, zorder=5)
+    ax.annotate(f'{round(series[-1] * N / 100)}/{N}', (CUTOFF, series[-1]),
+                xytext=(7, -7), textcoords='offset points', va='top', color=green, fontsize=10)
+    day95 = mdates.date2num(START) + milestones[1]['days_from_start']
+    ax.scatter(day95, 95, color=rust, s=35, edgecolor='white', lw=.8, zorder=5)
+
+    for x, label, mark in zip((.095, .32, .55, .77),
+                              ('Half left', '25 left (5%)', '20 left', '1 left'), milestones):
+        day = date.fromisoformat(mark['nearest_date'])
+        color = rust if mark['remaining'] == 25 else ink
+        fig.text(x, .156, label, fontsize=10.5, color=color)
+        fig.text(x, .091, f'{day:%b} {day.day}, {day.year}', fontsize=14.2, color=color, weight='bold')
+    fig.savefig(OUT / filename, dpi=180, metadata={'Software': 'Matplotlib'})
     plt.close(fig)
 
 
@@ -120,28 +169,38 @@ def main():
                   calendar_months_subtracted_from_academic=2, pre_origin_count=round(prior*N/100),
                   hypothetical=dict(date=BATCH.isoformat(), count=bonus, share_of_all=.10,
                       announcement='https://openai.com/index/sharing-ai-progress-in-mathematics/'),
-                  objective='Unweighted nonlinear least squares on daily cumulative percentage from Jan 1 through Nov 20 inclusive. Each calendar day is weighted equally. Both asymptotes are 100%. Dates are rounded to the nearest day.',
+                  objective='Unweighted nonlinear least squares on daily cumulative percentage from Jan 1 through Nov 20 inclusive. Each curve is fitted to its own input series with a 100% upper asymptote. Dates are rounded to the nearest day.',
                   fits={}, documented_events=sorted(rows,key=lambda row:(row['public_date'],row['id'])))
-    def logistic(t, rate, half):
-        return 100 * expit(rate*(t-half))
-
     def loglogistic(t, exponent, scale):
         return prior + (100-prior)*fisk.cdf(t, exponent, scale=scale)
 
-    for name, fn, guess, bounds in [('logistic',logistic,[.02,400],([1e-8,-np.inf],[np.inf,np.inf])),
-                                   ('loglogistic',loglogistic,[4,400],([1,.001],[np.inf,np.inf]))]:
-        params,_=curve_fit(fn, days, scenario, p0=guess, bounds=bounds, ftol=1e-13,xtol=1e-13,gtol=1e-13)
+    logistic_bounds = ([1e-8, -np.inf], [np.inf, np.inf])
+    for name, series, fn, guess, bounds in [
+        ('raw_logistic', actual, logistic, [.02, 400], logistic_bounds),
+        ('logistic', scenario, logistic, [.02, 400], logistic_bounds),
+        ('loglogistic', scenario, loglogistic, [4, 400], ([1, .001], [np.inf, np.inf])),
+    ]:
+        params,_=curve_fit(fn, days, series, p0=guess, bounds=bounds, ftol=1e-13,xtol=1e-13,gtol=1e-13)
         a,b = params
         milestones=[]
         for remaining in (N//2,25,20,1):
             target=100*(1-remaining/N)
-            offset=b+logit(target/100)/a if name=='logistic' else b*((target-prior)/(100-target))**(1/a)
+            offset=b+logit(target/100)/a if fn is logistic else b*((target-prior)/(100-target))**(1/a)
             assert abs(fn(offset,*params)-target)<1e-7
             milestones.append(dict(remaining=remaining,percent=target,days_from_start=float(offset),
                                    nearest_date=(START+timedelta(days=round(offset))).isoformat()))
-        parameters=dict(rate_per_day=a,midpoint_days=b) if name=='logistic' else dict(exponent=a,scale_days=b,initial_percent=prior)
-        report['fits'][name]=dict(parameters=parameters,rmse_percentage_points=float(np.sqrt(np.mean((fn(days,*params)-scenario)**2))),milestones=milestones)
-        draw(name,fn,params,milestones,dates,actual,scenario)
+        parameters=dict(rate_per_day=a,midpoint_days=b) if fn is logistic else dict(exponent=a,scale_days=b,initial_percent=prior)
+        report['fits'][name]=dict(input_series='raw' if name=='raw_logistic' else 'adjusted',
+                                  parameters=parameters,rmse_percentage_points=float(np.sqrt(np.mean((fn(days,*params)-series)**2))),milestones=milestones)
+        if name == 'raw_logistic':
+            draw_logistic('atlas-logistic-raw-500.png', 'TCS500 benchmark · raw data',
+                          'Share solved, using public solution dates through Nov 20, 2026', params, milestones, dates, series)
+        elif name == 'logistic':
+            draw_logistic('atlas-logistic-500.png', 'TCS500 benchmark · adjusted data',
+                          'Share solved · Academic dates shifted back two months · 50 hypothetical solves on Oct 6',
+                          params, milestones, dates, series)
+        else:
+            draw_power_tail(fn, params, milestones, dates, actual, scenario)
     (OUT/'fit.json').write_text(json.dumps(report, ensure_ascii=False,indent=2)+'\n')
     for name,v in report['fits'].items(): print(name, [(m['remaining'],m['nearest_date']) for m in v['milestones']])
 

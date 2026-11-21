@@ -27,7 +27,7 @@ def summary_markdown(data, group='small'):
             sources = [refs[ref] for ref in summary['source_refs']] + summary.get('extra_sources', [])
             links = [f"[{ref['title'].replace('[', '(').replace(']', ')')}]({ref['url']})" for ref in sources]
             lines.extend([
-                f"[Read in atlas](index.html#{card['id']}) · " + ' · '.join(links),
+                f"[Read in the TCS500 benchmark](index.html#{card['id']}) · " + ' · '.join(links),
                 f"Existing status: `{card['status']}` · Summary written: {summary['written_on']}", '',
             ])
     return '\n'.join(lines)

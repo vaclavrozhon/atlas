@@ -71,7 +71,7 @@ def main():
         if changes not in (0, 1):
             raise RuntimeError('Cannot compare the deployment snapshot')
         if changes:
-            git(checkout, 'commit', '--quiet', '-m', f"Publish atlas {report['version']}")
+            git(checkout, 'commit', '--quiet', '-m', f"Publish TCS500 benchmark {report['version']}")
             # A concurrent deployment is rejected by this ordinary, non-forced push.
             git(checkout, 'push', 'origin', f'HEAD:{reference}')
         report.update(branch=args.branch, commit=git(checkout, 'rev-parse', 'HEAD'), changed=bool(changes))
