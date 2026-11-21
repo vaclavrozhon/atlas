@@ -20,7 +20,7 @@ def apply_final_selection(data):
             # invents green choices or rewrites previous human choices.
             entry = {'color': 'red'}
             unreviewed.append(identifier)
-        if entry.get('color') not in {'green', 'red'}:
+        if entry.get('color') not in {'green', 'yellow', 'red'}:
             raise ValueError(f'{identifier}: invalid selection color')
         options = [area]
         alternate = entry.get('alternate_area')
@@ -28,7 +28,12 @@ def apply_final_selection(data):
             if alternate == area or alternate not in areas or areas[alternate]['group'] == areas[area]['group']:
                 raise ValueError(f'{identifier}: category pair needs one large and one small category')
             options.append(alternate)
-        value = dict(color=entry['color'], area=area, area_options=options)
+        selected_area = entry.get('selected_area', area)
+        if selected_area not in options:
+            raise ValueError(f'{identifier}: selected area outside category pair')
+        value = dict(color=entry['color'], area=selected_area, area_options=options)
+        if entry.get('reserve_reason'):
+            value['reserve_reason'] = entry['reserve_reason']
         if entry.get('upvoted_red_reason'):
             value['upvoted_red_reason'] = entry['upvoted_red_reason']
         manifest['cards'][identifier] = value
@@ -41,6 +46,7 @@ def apply_final_selection(data):
     data['meta']['final_selection'] = dict(version=manifest['version'],
         reviewed_on=source['reviewed_on'], targets=source['targets'],
         green=sum(c['color']=='green' for c in manifest['cards'].values()),
+        yellow=sum(c['color']=='yellow' for c in manifest['cards'].values()),
         red=sum(c['color']=='red' for c in manifest['cards'].values()),
         unreviewed_ids=unreviewed)
     data['meta']['community_public'] = False

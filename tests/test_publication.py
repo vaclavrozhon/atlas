@@ -45,6 +45,18 @@ def assert_export_parity(site, payload, *, independent_build=False):
     assert [c['id'] for c in selected['cards']] == [c['id'] for c in expected_green]
     for selected_card, card in zip(selected['cards'], expected_green):
         assert {k: v for k, v in selected_card.items() if k != 'effective_selection'} == card
+    yellow = read_json(site / 'selected-yellow.json')
+    assert [c['id'] for c in yellow['cards']] == [c['id'] for c in data['cards']
+            if choices.get(c['id'], c['selection'])['color'] == 'yellow']
+    green_by_id = {c['id']: c for c in selected['cards']}
+    frozen = data['meta']['green_subsets']['member_ids']
+    assert set(frozen['50']) < set(frozen['100']) < set(frozen['200'])
+    for size, members in frozen.items():
+        subset = read_json(site / f'selected-green-top{size}.json')
+        assert len(members) == len(set(members)) == int(size)
+        assert subset['subset']['member_ids'] == members
+        assert subset['cards'] == [green_by_id[i] for i in members if i in green_by_id]
+        assert subset['subset']['missing_from_current_green'] == [i for i in members if i not in green_by_id]
     wrapper = (site / 'data.js').read_text()
     offline = json.loads(wrapper[len('window.TCS_ATLAS='):-2].replace('<\\/', '</'))
     assert offline == data

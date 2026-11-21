@@ -59,7 +59,7 @@
     const kinds={question:'Question',conjecture:'Conjecture',research_direction:'Research direction'};
     return `<section class="textbook-notes"><h3>Questions recorded in textbooks and surveys</h3><p class="small muted">Dated paraphrases; definitions and assumptions are at the cited locations. A source note does not override a later review of this card.</p><ol>${c.textbook_notes.map(n=>`<li><p><strong>${esc(kinds[n.kind]||n.kind)}.</strong> ${esc(n.summary)}</p><p class="small">${esc(n.reference.authors)} · ${esc(n.reference.year)} · ${link(n.reference)} · ${esc(n.reference.locator)} · ${link({url:n.reference.pdf_url},'Original PDF ↗')}</p><p class="small muted">${esc(n.status_note)}</p>${n.caution?`<p class="small muted">Source caveat: ${esc(n.caution)}</p>`:''}</li>`).join('')}</ol></section>`;
   }
-  const focusPosition=c=>!c.selection||c.area===c.selection.area?(c.benchmark_focus?.position??Infinity):Infinity;
+  const focusPosition=c=>!c.selection||c.area===c.selection.area_options[0]?(c.benchmark_focus?.position??Infinity):Infinity;
   const importanceOrder=(a,b)=>focusPosition(a)-focusPosition(b)||(b.importance?.score??50)-(a.importance?.score??50)||a.id.localeCompare(b.id,'en');
   const votedOrder=(a,b)=>(window.ATLAS_VOTES?.score(b.id)||0)-(window.ATLAS_VOTES?.score(a.id)||0)||importanceOrder(a,b);
   const catalogueOrder=(a,b)=>(areaPositions.get(a.area)??Infinity)-(areaPositions.get(b.area)??Infinity)||votedOrder(a,b);
@@ -77,7 +77,10 @@
   const target=a=>data.meta.final_selection?.targets?.[a.group]||(a.group==='large'?25:10);
   function selectedByFilter(c){
     const color=$('selection-filter').value,solution=$('solution-filter').value;
-    if(color&&selectionColor(c)!==color)return false;
+    const subset=data.meta.green_subsets?.member_ids[color.replace('top','')];
+    if(subset){
+      if(selectionColor(c)!=='green'||!subset.includes(c.id))return false;
+    }else if(color&&selectionColor(c)!==color)return false;
     if(!solution)return true;
     if(!c.solution_assessment)return false;
     return c.solution_assessment.solved===({solved:true,open:false,uncertain:null})[solution];
@@ -88,8 +91,10 @@
     const state=a.solved===true?'Likely solved':a.solved===false?'Likely open':'Uncertain';
     const date=a.public_date?' · First documented '+esc(a.public_date):'';
     const proof=a.solution_url?' · '+link({url:a.solution_url},'Solution ↗'):'';
+    const credit=a.attribution;
+    const provenance=credit?`<p><strong>${credit.group==='ai_lab'?'AI lab':'Academic or independent researcher'}</strong> · ${link({url:credit.source_url},credit.credit)}. ${esc(credit.basis)}</p>`:'';
     const evidence=a.sources.map(r=>link(r)).join(' · ');
-    return `<section class="solution-assessment" aria-label="Solution assessment"><p><strong>${state}</strong>${date}${proof}</p><details><summary>Assessment · ${Math.round(a.probability_solved*100)}% probability solved · ${esc(a.reviewed_on)}</summary>${paragraphs(a.reason)}<p class="small">${evidence}</p>${a.date_source?'<p class="small">'+link({url:a.date_source},a.date_basis)+'</p>':''}</details></section>`;
+    return `<section class="solution-assessment" aria-label="Solution assessment"><p><strong>${state}</strong>${date}${proof}</p><details><summary>Assessment · ${Math.round(a.probability_solved*100)}% probability solved · ${esc(a.reviewed_on)}</summary>${paragraphs(a.reason)}${provenance}<p class="small">${evidence}</p>${a.date_source?'<p class="small">'+link({url:a.date_source},a.date_basis)+'</p>':''}</details></section>`;
   }
   function renderCompactCard(c){
     const r=c.references?.[0],draft=c.evidence!=='reviewed';
@@ -140,7 +145,7 @@
     if($('view').value==='full')url.searchParams.set('view','full');else url.searchParams.delete('view');
     if(url.href!==location.href)history.replaceState(null,'',url);
     const chips=data.areas.filter(a=>state.areas.has(a.area)).map(a=>`<button class="filter-chip" data-area="${esc(a.area)}" aria-label="Remove category filter: ${esc(a.label)}">${esc(a.label)} ×</button>`);
-    if($('selection-filter').value)chips.push(`<button class="filter-chip" data-filter="selection">${$('selection-filter').value==='green'?'Green':'Red'} ×</button>`);
+    if($('selection-filter').value)chips.push(`<button class="filter-chip" data-filter="selection">${esc($('selection-filter').selectedOptions[0].textContent)} ×</button>`);
     if($('solution-filter').value)chips.push(`<button class="filter-chip" data-filter="solution">${esc($('solution-filter').selectedOptions[0].textContent)} ×</button>`);
     if(b)chips.push(`<button class="filter-chip" data-filter="benchmark">${b.label} ×</button>`);
     $('active-filters').innerHTML=chips.join('');
@@ -231,7 +236,7 @@
   history.replaceState(null,'',url);
   if(benchmarks[params.get('benchmark')])$('benchmark').value=params.get('benchmark');
   if(['solved','open','uncertain'].includes(params.get('solution')))$('solution-filter').value=params.get('solution');
-  if(['green','red'].includes(params.get('selection')))$('selection-filter').value=params.get('selection');
+  if([...$('selection-filter').options].some(o=>o.value===params.get('selection')))$('selection-filter').value=params.get('selection');
   $('view').value=params.get('view')==='full'?'full':'compact';
   rebuildVoteRanks();renderAreas();filter();updateCoverage();const hash=decodeURIComponent(location.hash.slice(1));if(cardsById.has(hash))go(hash);else revealSection(hash);
   let voteFrame=0;

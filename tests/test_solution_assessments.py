@@ -23,10 +23,12 @@ def main():
     catalogue = read('build/catalog.json')
     green = read('build/selected-green.json')
     snapshot = green['selection_snapshot']
-    if (snapshot['version'], snapshot['captured_on']) == (review['selection_version'], review['as_of']):
-        assert set(ids) == {c['id'] for c in green['cards']}
-        for c in green['cards']:
-            assert records[c['id']]['area_at_review'] == c['effective_selection']['area']
+    if (green['meta']['final_selection']['version'], snapshot['version'], snapshot['captured_on']) == (
+            review['selection_version'], review['shared_choices_version'], review['as_of']):
+        yellow = read('build/selected-yellow.json')
+        assert set(ids) == {c['id'] for c in green['cards'] + yellow['cards']}
+        areas = {a['area'] for a in catalogue['areas']}
+        assert all(v['area_at_review'] in areas for v in records.values())
     assert records == {c['id']: c['solution_assessment'] for c in catalogue['cards']
                        if 'solution_assessment' in c}
     rows = read('build/solution-assessments.json')
@@ -44,9 +46,11 @@ def main():
         assert float(flat['probability_solved']) == record['probability_solved']
         assert flat['public_date'] == (record.get('public_date') or '')
         assert flat['solution_url'] == (record.get('solution_url') or '')
+        assert flat['solver_group'] == record.get('attribution', {}).get('group', '')
+        assert flat['attribution_source'] == record.get('attribution', {}).get('source_url', '')
         assert record['search_query'].strip()
     undecided = dict(next(iter(records.values())), solved=None)
-    for key in ('solution_url', 'public_date', 'date_basis', 'date_source'):
+    for key in ('solution_url', 'public_date', 'date_basis', 'date_source', 'attribution'):
         undecided.pop(key, None)
     for probability in (.10, .90):
         validate_assessment('boundary', dict(undecided, probability_solved=probability))

@@ -16,7 +16,9 @@ is separate from the scientific `status` field.
 
 - `categories.json`: category IDs, stable keys, labels, order and quotas.
 - `benchmark_selection.json`: ordered focus choices for the older ranking views.
-- `final_selection.json`: the initial green/red proposal, targets, optional paired category and upvoted-red explanations. Shared manual overrides live in the selection service.
+- `final_selection.json` stores green, yellow reserve and red choices, category pairs, effective placements and editorial reasons. Shared overrides live in the selection service.
+- `green_subsets.json` preserves the dated top 50, 100 and 200 from the 500 green cards, ordered within each category.
+- `solution_assessments.json` stores each reviewed status, evidence and earliest public date. Solved cards also record who directed the discovery and the primary source for that attribution.
 - `criteria.json`: scientific selection criteria and labels.
 - `metadata.json`: dataset background and methodology.
 - `definitions.json`: shared mathematical vocabulary and encoding conventions; green cards link entries through `definition_refs`.

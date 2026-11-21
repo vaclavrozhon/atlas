@@ -5,21 +5,13 @@ library. Its purpose is to benchmark AI research on significant mathematical
 questions. The catalogue contains candidates at different review stages;
 inclusion alone does not certify current openness.
 
-The final-selection target is **500 green problems**: 25 in each of ten
-large categories and 10 in each of twenty-five small categories. Every other
-active card is red. Green/red decisions are separate from scientific status,
-votes and the older Top 100/500/1000 ranking views. Editors can change colors and
-move suitable cards between one specific large and one specific small category;
-shared counts may be above or below target. See the
-[finalization record](research/final-selection-20261105/README.md).
+The 20 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The 18 yellow cards form a recoverable reserve. The other 638 active cards are red. The catalogue includes 33 shared definitions. The earlier formulation pass covered 517 green cards and archived the pre-cutoff Ramanujan problem. [Final edition and reserve decisions](editorial/final-500-2026-11-20/README.md)
 
-The 20 November 2026 edition contains **517 green cards** and **33 shared
-definitions**. The downloaded selection had 518 green cards. The follow-up review
-archived the every-degree Ramanujan graph question after verifying its pre-cutoff
-resolution. The reader bundles a dated offline selection and can load newer
-choices from the shared service. [Green-card review and category counts](editorial/green-card-review-2026-11-20.md).
+The top 50, 100 and 200 are nested selections from those 500, with places allocated across all 35 categories. Their dated membership is preserved alongside the previous ranking views. [Subsets by category](editorial/final-500-2026-11-20/subsets.md)
 
-The formulation audit records a verdict for each of the 517 green cards,
+Each documented solution has a public date, solver credit and a primary attribution source. The scenario moves academic and independent discoveries two calendar months earlier and adds 50 hypothetical solves to the October 6 OpenAI announcement. [Model inputs and milestones](editorial/final-500-2026-11-20/fit.json)
+
+The preceding formulation audit records a verdict for the 517 cards then marked green,
 including the model and answer-criterion changes made during the review.
 [Per-card formulation audit](editorial/green-formulation-audit-2026-11-20.md)
 
@@ -80,8 +72,7 @@ See [data/README.md](data/README.md) for imports and removals.
 Shared terminology lives in `data/definitions.json`; cards reference stable
 entry IDs in `definition_refs`. Keep card-specific models and exceptions in
 their `definitions` field. Publication includes the glossary in JSON exports,
-builds `definitions.html`, and writes `selected-green.json` from the saved human
-selection rather than the historical Top 500 ranking.
+builds `definitions.html`, and writes `selected-green.json`, `selected-yellow.json`, and the three `selected-green-top*.json` files from the editorial selection.
 
 ## Deployment
 
@@ -96,7 +87,7 @@ published directory.
 
 Votes and shared selection use the separately deployed
 [service](services/notes/README.md). Thumbs-up/down scores determine live order
-within categories, with editorial priority breaking ties. Green/red decisions
+within categories, with editorial priority breaking ties. Selection colors
 persist independently and can be edited by everyone directly on each card,
 without a login or editor key. Existing community
 feedback is preserved in `research/community-feedback-20261105/` and in the

@@ -26,11 +26,14 @@ def validate_assessment(card_id, record):
     sources = record['sources']
     require(sources and all(s['title'] and http(s['url']) for s in sources), 'missing evidence')
     if record['solved'] is True:
+        credit = record.get('attribution') or {}
+        require(credit.get('group') in {'ai_lab', 'academic'} and credit.get('credit')
+                and credit.get('basis') and http(credit.get('source_url')), 'missing solver provenance')
         require(record['solution_url'] in {s['url'] for s in sources}, 'missing solution reference')
         require(datetime.date.fromisoformat(record['public_date']) <= reviewed, 'invalid solution date')
         require(record['date_basis'] and http(record['date_source']), 'missing date provenance')
     else:
-        require(all(record.get(key) is None for key in ('solution_url', 'public_date', 'date_basis', 'date_source')),
+        require(all(record.get(key) is None for key in ('solution_url', 'public_date', 'date_basis', 'date_source', 'attribution')),
                 'unconfirmed solution on the timeline')
 
 
@@ -52,7 +55,12 @@ def write_solution_exports(site, cards, atomic, csvtext):
     rows.sort(key=lambda row: (row.get('public_date') or '9999', row['id']))
     atomic(site / 'solution-assessments.json', json.dumps(rows, ensure_ascii=False, indent=2) + '\n')
     fields = ['id', 'title', 'area_at_review', 'solved', 'probability_solved', 'reviewed_on', 'public_date',
-              'date_basis', 'date_source', 'solution_url', 'reason', 'sources']
+              'date_basis', 'date_source', 'solution_url', 'solver_group', 'solver_credit', 'attribution_source',
+              'attribution_basis', 'reason', 'sources']
     export = [dict(row, solved={True: 'true', False: 'false', None: 'uncertain'}[row['solved']],
+                   solver_group=row.get('attribution', {}).get('group', ''),
+                   solver_credit=row.get('attribution', {}).get('credit', ''),
+                   attribution_source=row.get('attribution', {}).get('source_url', ''),
+                   attribution_basis=row.get('attribution', {}).get('basis', ''),
                    sources=' | '.join(s['url'] for s in row['sources'])) for row in rows]
     atomic(site / 'solution-assessments.csv', csvtext(export, fields))

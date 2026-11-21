@@ -185,6 +185,7 @@ def update_metadata(data, now):
     )
     version_content = dict(cards=data['cards'], areas=data['areas'], taxonomy=data['meta']['taxonomy'],
                            benchmarks=data['meta']['benchmarks'], methodology=data['meta']['methodology'])
+    version_content['green_subsets'] = data['meta']['green_subsets']
     for key in ['shared_definitions', 'selection_snapshot', 'public_comments_snapshot']:
         version_content[key] = data.get(key)
     data['meta']['version'] = hashlib.sha256(jsdump(version_content).encode()).hexdigest()[:20]

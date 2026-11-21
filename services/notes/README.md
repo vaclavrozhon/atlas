@@ -81,7 +81,7 @@ Use the existing site and D1 binding when deploying this extension.
 
 `selection-manifest.mjs` is generated from the Atlas source with
 `python3 scripts/final_selection.py --manifest services/notes/selection-manifest.mjs`.
-It contains the initial green/red proposal and each card's one or two allowed
+It contains the initial green, yellow reserve and red choices and each card's one or two allowed
 categories. Regenerating defaults never updates or deletes saved manual choices.
 
 Selection editing is public by explicit owner request. Every reader sees color
@@ -89,8 +89,7 @@ and paired-category buttons immediately, with no login or editor key. The former
 `SELECTION_EDITOR_TOKEN` is no longer used. Moderation of notes and proposals
 continues to require their existing author or administrator token.
 
-`GET /api/selection` returns the manifest version and durable overrides from
-`selection_choices`. `POST /api/selection` accepts anonymous JSON requests with
+`GET /api/selection` returns the manifest version, the selection format (2) and durable overrides. The worker widens the color constraint on `selection_choices` in one transaction, preserving every saved color, area, revision and timestamp. `POST /api/selection` accepts anonymous JSON requests with
 `problem_id`, `color`, `area`, and `revision` (previous + 1). The reader also
 sends `previous: {color, area}` for the state it displayed, and a service
 `version` for compatibility with older deployments.

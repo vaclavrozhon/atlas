@@ -29,7 +29,10 @@ assert(read('data/archive/index.json')[archived]);
 const oldById = new Map(baseline.cards.map(c => [c.id, c]));
 const byId = new Map(data.cards.map(c => [c.id, c]));
 const surviving = baseline.cards.filter(c => c.id !== archived);
-assert.deepEqual(data.cards.map(c => c.id), surviving.map(c => c.id));
+const ramsey = byId.get('TCS-7534');
+assert(ramsey);
+assert.deepEqual(data.cards.filter(c => c !== ramsey).map(c => c.id), surviving.map(c => c.id));
+const editorial = read('data/final_selection.json').cards;
 const terms = new Set(data.shared_definitions.entries.map(d => d.id));
 assert.equal(terms.size, data.shared_definitions.entries.length);
 const removed = oldById.get(archived);
@@ -41,8 +44,19 @@ for (const source of surviving) {
     expected.importance_count--;
     if (source.importance_rank > removed.importance_rank) expected.importance_rank--;
   }
+  if (source.area === ramsey.area) {
+    expected.importance_count++;
+    if (expected.importance_rank >= ramsey.importance_rank) expected.importance_rank++;
+  }
+  const entry = editorial[source.id];
+  expected.selection = {color: entry.color, area: entry.selected_area || source.area,
+    area_options: [source.area, ...(entry.alternate_area ? [entry.alternate_area] : [])]};
+  for (const key of ['reserve_reason','upvoted_red_reason']) {
+    if (entry[key]) expected.selection[key] = entry[key];
+  }
   if (source.related_problem_ids) {
     expected.related_problem_ids = source.related_problem_ids.filter(id => id !== archived);
+    if (ramsey.related_problem_ids.includes(source.id)) expected.related_problem_ids.push(ramsey.id);
   }
   if (!selected.has(card.id)) {
     assert.deepEqual(card, expected, 'Unselected content changed on ' + card.id);
@@ -63,12 +77,16 @@ assert.equal(red, 638);
 const bundled = fs.readFileSync('build/data.js', 'utf8').replace(/^window\.TCS_ATLAS=/, '').trim().replace(/;$/, '');
 assert.deepEqual(JSON.parse(bundled), data);
 const green = read('build/selected-green.json');
-assert.deepEqual(green.cards.map(c => c.id), surviving.filter(c => selected.has(c.id)).map(c => c.id));
+const yellow = read('build/selected-yellow.json');
+const reviewed = [...green.cards, ...yellow.cards];
+assert.deepEqual(new Set(reviewed.map(c => c.id)), new Set([...selected, ramsey.id]));
+assert.equal(green.cards.length, 500);
+assert.equal(yellow.cards.length, 18);
 assert.deepEqual(green.shared_definitions, data.shared_definitions);
 assert.equal(new Set(green.cards.map(c => c.effective_selection.area)).size, 35);
 assert.equal(data.selection_snapshot.catalog_version, data.meta.final_selection.version);
 const choices = new Map(data.selection_snapshot.choices.map(c => [c.problem_id, c]));
-for (const {effective_selection: choice, ...card} of green.cards) {
+for (const {effective_selection: choice, ...card} of reviewed) {
   assert.deepEqual(card, byId.get(card.id));
   const saved = choices.get(card.id) || card.selection;
   assert.deepEqual(choice, {color: saved.color, area: saved.area, revision: saved.revision || 0});
@@ -100,7 +118,7 @@ function validateText(text, label, refs) {
   return expressions.length;
 }
 let formulas = 0;
-for (const card of green.cards) {
+for (const card of reviewed) {
   const texts = ['title','formal','definitions','answer_criterion','context','why','status_note'].map(k => card[k]);
   texts.push(...(card.context_blocks || []).map(x => x.text), ...(card.progress || []).map(x => x.text),
              ...(card.working_summary?.sentences || []));
@@ -122,4 +140,4 @@ assert(byId.get('TCS-6595').formal.includes('2^{(1-\\varepsilon)n(F)}(N(F)+1)^d'
 assert(byId.get('TCS-7532').formal.includes('polynomial-time computable maps'));
 assert(byId.get('TCS-7524').context.includes('NEXP/poly'));
 assert(byId.get('TCS-6558').answer_criterion.includes('(n-1)^2'));
-console.log(JSON.stringify({green: selected.size, red, categories: 35, archived, terms: terms.size, formulas}));
+console.log(JSON.stringify({green: green.cards.length, yellow: yellow.cards.length, red, categories: 35, archived, terms: terms.size, formulas}));

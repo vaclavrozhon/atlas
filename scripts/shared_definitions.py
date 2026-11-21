@@ -4,6 +4,7 @@ import json
 import re
 
 from paths import DATA
+from green_subsets import load_green_subsets, write_green_subsets
 
 
 def attach_shared_definitions(data):
@@ -21,6 +22,7 @@ def attach_shared_definitions(data):
                 links = re.findall(r'\]\(definitions\.html#([a-z-]+)\)', text)
                 if not set(links) <= set(identifiers):
                     raise ValueError(f"{card['id']}: broken definition link")
+    data['meta']['green_subsets'] = load_green_subsets()
     data['shared_definitions'] = glossary
     data['meta']['definition_revision'] = json.loads((DATA / 'definition_revision.json').read_text())
     snapshot = json.loads((DATA / 'selection_snapshot.json').read_text())
@@ -42,15 +44,18 @@ def write_shared_exports(site, data, atomic, jsdump):
     # This is a dated human-selection snapshot, separate from ranked Top 500.
     snapshot = data['selection_snapshot']
     choices = {choice['problem_id']: choice for choice in snapshot['choices']}
-    cards = []
+    by_color = {'green': [], 'yellow': []}
     for card in data['cards']:
         choice = choices.get(card['id'], card.get('selection', {}))
-        if choice.get('color') != 'green':
+        color = choice.get('color')
+        if color not in by_color:
             continue
         selected = copy.deepcopy(card)
-        selected['effective_selection'] = dict(color='green', area=choice['area'],
+        selected['effective_selection'] = dict(color=color, area=choice['area'],
                                                revision=choice.get('revision', 0))
-        cards.append(selected)
-    atomic(site / 'selected-green.json', json.dumps(dict(
-        meta=data['meta'], selection_snapshot=snapshot,
-        shared_definitions=glossary, cards=cards), ensure_ascii=False, indent=2))
+        by_color[color].append(selected)
+    for color, cards in by_color.items():
+        atomic(site / f'selected-{color}.json', json.dumps(dict(
+            meta=data['meta'], selection_snapshot=snapshot,
+            shared_definitions=glossary, cards=cards), ensure_ascii=False, indent=2))
+    write_green_subsets(site, data, by_color['green'], atomic)

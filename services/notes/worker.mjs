@@ -8,6 +8,28 @@ const publicColumns = 'seq, id, problem_id, author, text, created_at';
 const proposalFields = ['title', 'category', 'statement', 'sources', 'author'];
 const proposalColumns = 'seq, id, title, category, statement, sources, author, created_at';
 
+const selectionSchema = `(
+  problem_id TEXT PRIMARY KEY,
+  color TEXT NOT NULL CHECK(color IN ('green', 'yellow', 'red')),
+  area TEXT NOT NULL,
+  revision INTEGER NOT NULL CHECK(revision >= 1),
+  updated_at TEXT NOT NULL
+)`;
+
+async function upgradeSelectionColors(db) {
+  const table = await db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'selection_choices'").first();
+  if (table.sql.includes("'yellow'")) return;
+  // SQLite needs a table rebuild to widen a CHECK constraint. Copy and rename
+  // in one transaction so every reader and writer continues using the same table.
+  await db.batch([
+    db.prepare(`CREATE TABLE selection_choices_upgrade ${selectionSchema}`),
+    db.prepare(`INSERT INTO selection_choices_upgrade(problem_id, color, area, revision, updated_at)
+      SELECT problem_id, color, area, revision, updated_at FROM selection_choices`),
+    db.prepare('DROP TABLE selection_choices'),
+    db.prepare('ALTER TABLE selection_choices_upgrade RENAME TO selection_choices'),
+  ]);
+}
+
 async function initialize(db) {
   if (!initialized.has(db)) {
     const pending = db.batch([
@@ -38,14 +60,8 @@ async function initialize(db) {
         sources TEXT NOT NULL, author TEXT NOT NULL, created_at TEXT NOT NULL,
         owner_hash TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
       )`),
-      db.prepare(`CREATE TABLE IF NOT EXISTS selection_choices (
-        problem_id TEXT PRIMARY KEY,
-        color TEXT NOT NULL CHECK(color IN ('green', 'red')),
-        area TEXT NOT NULL,
-        revision INTEGER NOT NULL CHECK(revision >= 1),
-        updated_at TEXT NOT NULL
-      )`),
-    ]).catch(error => { initialized.delete(db); throw error; });
+      db.prepare(`CREATE TABLE IF NOT EXISTS selection_choices ${selectionSchema}`),
+    ]).then(() => upgradeSelectionColors(db)).catch(error => { initialized.delete(db); throw error; });
     initialized.set(db, pending);
   }
   return initialized.get(db);
@@ -151,18 +167,18 @@ export default {
         const result = await env.DB.prepare('SELECT problem_id, color, area, revision, updated_at FROM selection_choices ORDER BY problem_id').all();
         // Retiring a catalogue card does not delete its shared choice. It simply
         // stops exposing the row until that same stable ID is active again.
-        return reply({version: selectionManifest.version,
+        return reply({version: selectionManifest.version, selection_format: 2,
           choices: result.results.filter(row => Object.hasOwn(selectionManifest.cards, row.problem_id))});
       }
       if (url.pathname === '/api/selection' && request.method === 'POST') {
         const input = await bodyJSON(request);
         if (!input || typeof input !== 'object' || Array.isArray(input) ||
             typeof input.problem_id !== 'string' || !Object.hasOwn(selectionManifest.cards, input.problem_id) ||
-            !['green', 'red'].includes(input.color) || !Number.isSafeInteger(input.revision) || input.revision < 1)
+            !['green', 'yellow', 'red'].includes(input.color) || !Number.isSafeInteger(input.revision) || input.revision < 1)
           return reply({error: 'Invalid selection change.'}, 400);
         const previous = input.previous;
         if (previous !== undefined && (!previous || typeof previous !== 'object' || Array.isArray(previous) ||
-            !['green', 'red'].includes(previous.color) || typeof previous.area !== 'string'))
+            !['green', 'yellow', 'red'].includes(previous.color) || typeof previous.area !== 'string'))
           return reply({error: 'Invalid previous selection.'}, 400);
         const initial = selectionManifest.cards[input.problem_id];
         if (!initial.area_options.includes(input.area)) return reply({error: 'This card cannot be moved to that category.'}, 400);

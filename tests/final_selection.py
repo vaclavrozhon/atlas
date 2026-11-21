@@ -17,21 +17,19 @@ areas = {a['area']: a for a in data['areas']}
 assert collections.Counter(a['group'] for a in areas.values()) == {'large': 10, 'small': 25}
 source = json.loads((ROOT / 'data/final_selection.json').read_text())
 assert set(source['cards']) == {c['id'] for c in data['cards']}
-counts = collections.Counter(c['area'] for c in data['cards'] if c['selection']['color'] == 'green')
-# The user explicitly added green cards after the balanced 500-card proposal.
-# Targets are not caps: additions must not silently turn another card red.
-# One initially green Structural graph theory card was archived after its
-# pre-cutoff resolution was verified. The original additions retain their places.
+counts = collections.Counter(c['selection']['area'] for c in data['cards'] if c['selection']['color'] == 'green')
+colors = collections.Counter(c['color'] for c in manifest['cards'].values())
+assert colors == {'green': 500, 'yellow': 18, 'red': 638}
 assert 'TCS-6874' not in manifest['cards']
-assert sum(counts.values()) == 503
+assert manifest['cards']['TCS-7534']['area'] == 'Miscellaneous'
 for area, metadata in areas.items():
-    target = 25 if metadata['group'] == 'large' else 10
-    extra = int(area in {'Fine-grained complexity', 'Computational complexity', 'Graph algorithms', 'Distributed, parallel and sublinear algorithms'})
-    assert counts[area] == target + extra - int(area == 'Structural graph theory'), area
+    assert counts[area] == source['targets'][metadata['group']], area
 for c in data['cards']:
     selection = c['selection']
-    assert selection['color'] in {'green', 'red'}
-    assert selection['area'] == c['area']
+    assert selection['color'] in {'green', 'yellow', 'red'}
+    assert selection['area'] in selection['area_options'] and selection['area_options'][0] == c['area']
+    if selection['color'] == 'yellow':
+        assert selection['reserve_reason'].strip()
     options = selection['area_options']
     assert len(set(options)) == len(options) and len(options) in {1, 2}
     assert all(a in areas for a in options)
@@ -53,6 +51,6 @@ assert manifest['cards']['TCS-7524'] == {
 assert manifest['cards']['TCS-6168']['color'] == 'red'
 assert 'TCS-4786' in manifest['cards']['TCS-6168']['upvoted_red_reason']
 assert any(c['status'] == 'resolved' and c['selection']['color'] == 'green' for c in data['cards'])
-print(json.dumps({'green': sum(counts.values()), 'red': len(data['cards'])-sum(counts.values()),
+print(json.dumps({'green': sum(counts.values()), 'yellow': colors['yellow'], 'red': colors['red'],
     'categories': len(areas), 'paired_cards': sum(len(c['area_options'])==2 for c in manifest['cards'].values()),
     'manifest_version': manifest['version']}))

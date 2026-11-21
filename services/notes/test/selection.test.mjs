@@ -17,7 +17,7 @@ const call=(db,method='GET',body,path='/api/selection')=>worker.fetch(new Reques
 test('anonymous visitors can edit; reads expose neither moderation keys nor individual votes',async()=>{
   const db=database();
   try{
-    assert.deepEqual(await (await call(db)).json(),{version:manifest.version,choices:[]});
+    assert.deepEqual(await (await call(db)).json(),{version:manifest.version,selection_format:2,choices:[]});
     assert.equal((await call(db,'POST',{},'/api/selection/auth')).status,200);
     assert.equal((await call(db,'POST',change())).status,200);
     const result=await (await call(db)).json();
@@ -111,5 +111,23 @@ test('a publication changing this card default cannot be overwritten by its firs
         assert.deepEqual((await (await call(db)).json()).choices,[]);
       }finally{initial[field]=old;}
     }
+  }finally{db.close();}
+});
+
+test('an existing selection can enter and leave the yellow reserve after an upgrade',async()=>{
+  const db=database();
+  try{
+    await db.prepare(`CREATE TABLE selection_choices (
+      problem_id TEXT PRIMARY KEY, color TEXT NOT NULL CHECK(color IN ('green','red')),
+      area TEXT NOT NULL, revision INTEGER NOT NULL, updated_at TEXT NOT NULL)`).run();
+    await db.prepare('INSERT INTO selection_choices VALUES (?, ?, ?, ?, ?)').bind(id,'green',initial.area,7,'2026-11-19').run();
+    const migrated=(await (await call(db)).json()).choices[0];
+    assert.equal(migrated.revision,7);
+    const reserve=change({color:'yellow',revision:8,previous:{color:'green',area:initial.area}});
+    assert.equal((await call(db,'POST',reserve)).status,200);
+    assert.equal((await call(db,'POST',reserve)).status,200);
+    const restored=change({color:'green',revision:9,previous:{color:'yellow',area:initial.area}});
+    assert.equal((await call(db,'POST',restored)).status,200);
+    assert.equal((await (await call(db)).json()).choices[0].revision,9);
   }finally{db.close();}
 });
