@@ -23,8 +23,8 @@ is separate from the scientific `status` field.
 - `metadata.json`: dataset background and methodology.
 - `definitions.json`: shared mathematical vocabulary and encoding conventions; green cards link entries through `definition_refs`.
 - `definition_revision.json`: dated scope and provenance of the terminology pass, separate from scientific review status.
-- `selection_snapshot.json`: read-only saved human choices for offline display and `selected-green.json`; it does not overwrite the service.
-- `public_comments_snapshot.json`: saved public notes for an offline reader.
+- `selection_snapshot.json`: historical editing snapshot retained in the source archive. The public edition uses `final_selection.json`.
+- `public_comments_snapshot.json`: historical comment archive, excluded from the reader and all downloads.
 - `archive/index.json`: inactive IDs mapped to archival reasons, including legacy removals.
 - `archive/cards/`: complete inactive cards, excluded from ordinary work and publication.
 - `archive/activity.jsonl`: archival and explicit restoration decisions.

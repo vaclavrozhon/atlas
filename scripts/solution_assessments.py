@@ -54,7 +54,7 @@ def write_solution_exports(site, cards, atomic, csvtext):
             rows.append(dict(id=card['id'], title=card['title'], **a))
     rows.sort(key=lambda row: (row.get('public_date') or '9999', row['id']))
     atomic(site / 'solution-assessments.json', json.dumps(rows, ensure_ascii=False, indent=2) + '\n')
-    fields = ['id', 'title', 'area_at_review', 'solved', 'probability_solved', 'reviewed_on', 'public_date',
+    fields = ['id', 'title', 'area_at_review', 'solved', 'probability_solved', 'probability_solved_upper_bound', 'reviewed_on', 'public_date',
               'date_basis', 'date_source', 'solution_url', 'solver_group', 'solver_credit', 'attribution_source',
               'attribution_basis', 'reason', 'sources']
     export = [dict(row, solved={True: 'true', False: 'false', None: 'uncertain'}[row['solved']],

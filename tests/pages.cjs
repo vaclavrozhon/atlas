@@ -41,13 +41,13 @@ const path=require('node:path');
     const data=await page.evaluate(()=>({version:ATLAS_DEBUG.data.meta.version,total:ATLAS_DEBUG.data.meta.benchmarks.top100.total,categories:ATLAS_DEBUG.data.areas.length}));
     assert.equal(await page.evaluate(()=>ATLAS_DEBUG.state.matches.length),data.total);
     assert(await page.locator('#'+testId).count());
-    assert(await page.evaluate(()=>typeof ATLAS_COMMUNITY?.refresh==='function'));
+    assert.equal(await page.locator('.selection-controls,.vote-button,.community-thread').count(),0);
     assert.equal(await page.locator('[data-public-note],.public-notes').count(),0);
     assert(await page.locator('#community').isHidden());
     await page.locator('#new-problem').click();
     assert.equal(await page.locator('#proposal-category option').count(),data.categories+1);
     await page.locator('#close-contribution').click();
-    for(const name of ['version.json','top100.json','top500.json','top1000.json','benchmark-selection.md','community.js','.nojekyll']){
+    for(const name of ['version.json','top100.json','top500.json','top1000.json','selected-green.json','proposal.js','.nojekyll']){
       const response=await page.request.get(base+name);assert.equal(response.status(),200,name);
     }
     const selections={};
@@ -59,10 +59,13 @@ const path=require('node:path');
       const exported=await (await page.request.get(base+name+'.json')).json();
       selections[name]=await page.evaluate(()=>ATLAS_DEBUG.state.matches.map(c=>c.id));
       assert.deepEqual(new Set(selections[name]),new Set(exported.cards.map(c=>c.id)));
-      for(const area of exported.areas){
-        const ordered=exported.cards.filter(c=>c.area===area.area).map(c=>c.id),ids=new Set(ordered);
-        assert.deepEqual(selections[name].filter(id=>ids.has(id)),ordered);
-      }
+      const areaPosition = new Map(exported.areas.map((area, i) => [area.area, i]));
+      const area = card => card.selection?.area || card.area;
+      const focus = card => area(card) === card.area ? card.benchmark_focus?.position ?? Infinity : Infinity;
+      const ordered = exported.cards.slice().sort((a, b) =>
+        areaPosition.get(area(a)) - areaPosition.get(area(b)) || focus(a) - focus(b) ||
+        b.importance.score - a.importance.score || a.id.localeCompare(b.id, 'en'));
+      assert.deepEqual(selections[name], ordered.map(c => c.id));
       assert.deepEqual(await page.locator('#areas input').evaluateAll(inputs=>inputs.map(input=>input.value)),categoryOrder);
     }
     for(const [small,large] of [['top100','top500'],['top500','top1000']]){
@@ -75,7 +78,9 @@ const path=require('node:path');
     assert.equal(await page.locator('#benchmark').inputValue(),'top500');
     assert.deepEqual(await page.evaluate(()=>ATLAS_DEBUG.state.matches.map(c=>c.id)),selections.top500);
     await page.locator('#areas input').first().check();
-    assert.equal(await page.evaluate(()=>ATLAS_DEBUG.state.matches.length),25);
+    const top500Cards=(await (await page.request.get(base+'top500.json')).json()).cards;
+    const groupCount=area=>top500Cards.filter(c=>(c.selection?.area||c.area)===area).length;
+    assert.equal(await page.evaluate(()=>ATLAS_DEBUG.state.matches.length),groupCount(categoryOrder[0]));
     const outside=await page.evaluate(()=>ATLAS_DEBUG.data.cards.find(c=>c.area===ATLAS_DEBUG.data.areas[0].area&&c.importance_rank===26)?.id);
     if(outside){await page.locator('#search').fill(outside);await page.waitForFunction(()=>ATLAS_DEBUG.state.matches.length===0);}
     await page.locator('#clear').click();
@@ -83,11 +88,11 @@ const path=require('node:path');
     await page.locator('#benchmark').selectOption('top500');
     const smallIndex=await page.evaluate(()=>ATLAS_DEBUG.data.areas.findIndex(a=>a.group==='small'&&a.count>=10));
     await page.locator('#areas input').nth(smallIndex).check();
-    assert.equal(await page.evaluate(()=>ATLAS_DEBUG.state.matches.length),10);
+    assert.equal(await page.evaluate(()=>ATLAS_DEBUG.state.matches.length),groupCount(categoryOrder[smallIndex]));
     await page.locator('#clear').click();
     await page.locator('#methodology').evaluate(el=>el.open=true);
     await page.locator('#benchmark').selectOption('top100');
-    assert.match(await page.locator('#benchmark-goal').textContent(), /initial proposal selects 500 green problems/);
+    assert.match(await page.locator('#benchmark-goal').textContent(), /edition contains 500 selected problems/);
     assert((await page.locator('#selection-plan').textContent()).includes('10 large categories × 25 and 25 small categories × 10'));
     assert.equal(await page.locator('#coverage-table thead th').count(),4);
     assert.equal(await page.locator('#export,#export-community,#live-status,#sort').count(),0);
@@ -146,7 +151,7 @@ const path=require('node:path');
     assert.equal(await page.evaluate(()=>ATLAS_DEBUG.data.cards.length),snapshot.cards.length);
     assert.equal(await page.locator('#proposal-statement').inputValue(),'Keep this draft during publication.');
     assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
-    console.log(JSON.stringify({base,...data,benchmarks:Object.fromEntries(Object.entries(selections).map(([name,ids])=>[name,ids.length])),community_status:await page.locator('#community-status').textContent(),checks:['project subdirectory asset loading','Top 100 and direct problem link','all three nested selections match exports and preserve order','Top 500 reload, large/small quotas and no search backfill','green selection separated from previous ranking views','feedback hidden and new problem form retained','static downloads','both layouts and simplified controls','mobile layout','missed delta uses full catalogue','incomplete publication retries without changing cards','snapshot deletion preserves contribution draft','no browser or HTTP errors']}));
+    console.log(JSON.stringify({base,...data,benchmarks:Object.fromEntries(Object.entries(selections).map(([name,ids])=>[name,ids.length])),checks:['project subdirectory asset loading','Top 100 and direct problem link','all three nested selections match exports and preserve order','Top 500 reload, large/small quotas and no search backfill','green selection separated from previous ranking views','feedback hidden and new problem form retained','static downloads','both layouts and simplified controls','mobile layout','missed delta uses full catalogue','incomplete publication retries without changing cards','snapshot deletion preserves contribution draft','no browser or HTTP errors']}));
   }finally{
     if(browser)await browser.close();
     if(server)await new Promise(resolve=>server.close(resolve));

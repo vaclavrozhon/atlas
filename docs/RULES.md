@@ -413,16 +413,9 @@ not approved new categories.
 
 ## Ranking and benchmark selection
 
-In the live reader, order active problems within each category by decreasing
-shared vote score (thumbs up minus thumbs down), breaking ties by the editorial
-order below. This same order determines membership in Top 100, Top 500 and the
-legacy Top 1000 view, using the existing quotas. Calculate selection before search
-filters, preserve category order and subset nesting, and never promote retired
-records. Keep one changeable vote per browser identity; clicking the selected
-thumb cancels it. Repeated or retried submissions must not multiply votes.
-Shared votes persist independently of catalogue publications. Canonical editorial
-data and static exports retain the reproducible editorial ranking; the live
-reader applies the current shared votes on top of it.
+The public reader uses the fixed editorial ranking and selection for each edition.
+Public cards and downloads contain mathematical statements, references and assessments.
+Keep editorial conversations, vote records and selection controls in the working archive.
 
 [data/benchmark_selection.json](../data/benchmark_selection.json) stores ordered
 focus IDs, topics and reasons. Choose the first five/two jointly for importance

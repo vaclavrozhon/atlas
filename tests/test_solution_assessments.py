@@ -22,15 +22,12 @@ def main():
     assert hashlib.sha256(('\n'.join(ids) + '\n').encode()).hexdigest() == review['cohort_sha256']
     catalogue = read('build/catalog.json')
     green = read('build/selected-green.json')
-    snapshot = green['selection_snapshot']
-    if (green['meta']['final_selection']['version'], snapshot['version'], snapshot['captured_on']) == (
-            review['selection_version'], review['shared_choices_version'], review['as_of']):
-        yellow = read('build/selected-yellow.json')
-        assert set(ids) == {c['id'] for c in green['cards'] + yellow['cards']}
-        areas = {a['area'] for a in catalogue['areas']}
-        assert all(v['area_at_review'] in areas for v in records.values())
-    assert records == {c['id']: c['solution_assessment'] for c in catalogue['cards']
-                       if 'solution_assessment' in c}
+    yellow = read('build/selected-yellow.json')
+    assert set(ids) == {c['id'] for c in green['cards'] + yellow['cards']}
+    areas = {a['area'] for a in catalogue['areas']}
+    assert all(v['area_at_review'] in areas for v in records.values())
+    published = {c['id']: c['solution_assessment'] for c in catalogue['cards'] if 'solution_assessment' in c}
+    assert set(published) == set(records)
     rows = read('build/solution-assessments.json')
     assert len(rows) == len(ids)
     assert {r['id'] for r in rows} == set(ids)
@@ -39,11 +36,17 @@ def main():
     assert len(rows) == len(csv_rows)
     for row, flat in zip(rows, csv_rows):
         record = records[row['id']]
-        assert all(row[key] == value for key, value in record.items())
+        assert {k: v for k,v in row.items() if k not in {'id','title'}} == published[row['id']]
+        assert 'search_query' not in row and row['solved'] is record['solved'] and row['sources']
         assert flat['id'] == row['id']
         assert flat['area_at_review'] == record['area_at_review']
         assert flat['solved'] == {True: 'true', False: 'false', None: 'uncertain'}[record['solved']]
-        assert float(flat['probability_solved']) == record['probability_solved']
+        if record['probability_solved'] == .05:
+            assert row['probability_solved'] is None and row['probability_solved_upper_bound'] == .05
+            assert flat['probability_solved'] == '' and float(flat['probability_solved_upper_bound']) == .05
+        else:
+            assert row['probability_solved'] == float(flat['probability_solved']) == record['probability_solved']
+            assert not flat['probability_solved_upper_bound']
         assert flat['public_date'] == (record.get('public_date') or '')
         assert flat['solution_url'] == (record.get('solution_url') or '')
         assert flat['solver_group'] == record.get('attribution', {}).get('group', '')

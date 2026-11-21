@@ -12,6 +12,8 @@ from pathlib import Path
 
 from paths import ROOT, DATA, WEB, BUILD
 from card_schema import reader_record
+from public_catalog import public_card
+from public_files import WEB_ASSETS
 from categories import BY_KEY
 from catalog_exports import atomic, jsdump, write_catalog_exports, write_live_updates
 from importance import apply_importance, validate_importance
@@ -186,8 +188,7 @@ def update_metadata(data, now):
     version_content = dict(cards=data['cards'], areas=data['areas'], taxonomy=data['meta']['taxonomy'],
                            benchmarks=data['meta']['benchmarks'], methodology=data['meta']['methodology'])
     version_content['green_subsets'] = data['meta']['green_subsets']
-    for key in ['shared_definitions', 'selection_snapshot', 'public_comments_snapshot']:
-        version_content[key] = data.get(key)
+    version_content['shared_definitions'] = data.get('shared_definitions')
     data['meta']['version'] = hashlib.sha256(jsdump(version_content).encode()).hexdigest()[:20]
 
 
@@ -212,19 +213,21 @@ def _publish(site=SITE):
     attach_shared_definitions(data)
     attach_solution_assessments(data)
     report = textbook_report(data)
+    data['cards'] = [public_card(card) for card in data['cards']]
+    data['meta'].pop('community_public', None)
+    data['meta']['methodology'] = [p.replace(' Personal notes and saved cards are stored locally in your browser.', '') for p in data['meta']['methodology']]
+
     data['meta']['working_summary_count'] = sum(bool(c.get('working_summary')) for c in data['cards'])
     changed = [c['id'] for c in data['cards'] if previous_cards.get(c['id']) != jsdump(c)]
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     update_metadata(data, now)
     site.mkdir(parents=True, exist_ok=True)
     # A complete build works offline and needs no previously generated files.
-    for name in ['index.html', 'app.js', 'community.js', 'votes.js', 'selection.js', 'math.js', 'style.css',
-                 'map.html', 'map.js', 'map.css', 'problem-age.js',
-                 'definitions.html', 'definitions.js', '.nojekyll']:
+    for name in WEB_ASSETS:
         atomic(site / name, (WEB / name).read_text())
     shutil.copytree(WEB / 'vendor', site / 'vendor', dirs_exist_ok=True)
     write_catalog_exports(site, data, report)
-    for name in ['updates.json', 'scope-excluded.json', 'README.md']:
+    for name in ['updates.json', 'scope-excluded.json', 'README.md', 'community.js', 'votes.js', 'selection.js', 'benchmark-selection.md']:
         (site / name).unlink(missing_ok=True)
     payload = write_live_updates(site, data, changed, previous_version, previous_cards.keys())
     print(jsdump(dict(published=changed if len(changed) < 50 else f'{len(changed)} records',

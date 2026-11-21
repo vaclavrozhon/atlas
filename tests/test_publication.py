@@ -30,24 +30,19 @@ def assert_export_parity(site, payload, *, independent_build=False):
     else:
         assert data['meta'] == payload['meta']
     assert data['areas'] == payload['areas']
-    for key in ['shared_definitions', 'selection_snapshot', 'public_comments_snapshot']:
-        assert data[key] == payload[key]
+    assert data['shared_definitions'] == payload['shared_definitions']
+    assert 'public_comments_snapshot' not in data and 'selection_snapshot' not in data
+    assert 'public_comments_snapshot' not in payload and 'selection_snapshot' not in payload
     assert read_json(site / 'definitions.json') == data['shared_definitions']
     selected = read_json(site / 'selected-green.json')
     assert selected['shared_definitions'] == data['shared_definitions']
-    choices = {c['problem_id']: c for c in data['selection_snapshot']['choices']}
-    assert data['selection_snapshot']['catalog_version'] == data['meta']['final_selection']['version']
-    assert all(choices[card['id']]['area'] in card['selection']['area_options']
-               for card in data['cards'] if card['id'] in choices)
-    assert set(choices) <= {card['id'] for card in data['cards']}
-    expected_green = [c for c in data['cards']
-                      if choices.get(c['id'], c['selection'])['color'] == 'green']
+    expected_green = [c for c in data['cards'] if c['selection']['color'] == 'green']
     assert [c['id'] for c in selected['cards']] == [c['id'] for c in expected_green]
     for selected_card, card in zip(selected['cards'], expected_green):
         assert {k: v for k, v in selected_card.items() if k != 'effective_selection'} == card
     yellow = read_json(site / 'selected-yellow.json')
     assert [c['id'] for c in yellow['cards']] == [c['id'] for c in data['cards']
-            if choices.get(c['id'], c['selection'])['color'] == 'yellow']
+            if c['selection']['color'] == 'yellow']
     green_by_id = {c['id']: c for c in selected['cards']}
     frozen = data['meta']['green_subsets']['member_ids']
     assert set(frozen['50']) < set(frozen['100']) < set(frozen['200'])
@@ -62,7 +57,7 @@ def assert_export_parity(site, payload, *, independent_build=False):
     assert offline == data
     assert not (site / 'updates.json').exists()
     assert not (site / 'README.md').exists()
-    for name in ['index.html', 'app.js', 'community.js', 'votes.js', 'selection.js', 'math.js', 'style.css', '.nojekyll']:
+    for name in ['index.html', 'app.js', 'proposal.js', 'math.js', 'style.css', '.nojekyll']:
         assert (site / name).read_bytes() == (SOURCE / 'web' / name).read_bytes()
     assert (site / 'vendor/katex.min.js').exists()
     assert read_json(site / 'version.json')['version'] == data['meta']['version']
@@ -162,6 +157,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
         raise AssertionError('Conflicting context was silently discarded')
     authored['why'] += '\n\nPublication regression fixture.'
     authored['working_summary']['sentences'][0] += ' (Summary edit fixture.)'
+    authored['editor_chat'] = {'message': 'Private regression canary', 'likes': 17}
     authored['community_reviews'] = [dict(source='github', id='999001',
         original_problem_id=card['id'], original_text='Original public feedback.',
         status='solved', response='Feedback incorporated.', reviewed_on='2026-09-14')]
@@ -171,8 +167,9 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     delta = read_json(site / 'updates-delta.json')
     assert delta['base_version'] == first['version']
     assert delta['cards'][0]['why'] == authored['why']
-    assert delta['cards'][0]['working_summary'] == authored['working_summary']
-    assert 'community_reviews' not in delta['cards'][0]
+    assert delta['cards'][0]['working_summary']['sentences'] == authored['working_summary']['sentences']
+    assert 'community_reviews' not in delta['cards'][0] and 'editor_chat' not in delta['cards'][0]
+    assert not any(b'Private regression canary' in p.read_bytes() or b'Original public feedback.' in p.read_bytes() for p in site.iterdir() if p.is_file())
     assert read_json(path)['community_reviews'] == authored['community_reviews']
     assert hashes()[str(path.relative_to(base))] == hashlib.sha256(path.read_bytes()).hexdigest()
     assert_export_parity(site, edited)

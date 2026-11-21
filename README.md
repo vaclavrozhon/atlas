@@ -84,11 +84,4 @@ After building, `python3 scripts/deploy_pages.py --dry-run` validates the local
 snapshot without uploading it. Library and research files are outside the
 published directory.
 
-Votes and shared selection use the separately deployed
-[service](services/notes/README.md). Thumbs-up/down scores determine live order
-within categories, with editorial priority breaking ties. Selection colors
-persist independently and can be edited by everyone directly on each card,
-without a login or editor key. Existing community
-feedback is preserved in `research/community-feedback-20261105/` and in the
-service, but the final reader neither loads nor displays it. New problem proposals
-can still be submitted through the GitHub form.
+The public catalogue and map are read-only. Selection labels, categories and ordering come from the published edition. New problem suggestions use the GitHub form. The former collaboration API retains its database and serves HTTP 410 on its retired routes. Public exports include scientific content, sources, and solution assessments. An open assessment recorded with a numeric upper bound refers to the probability that a public solution exists.

@@ -23,8 +23,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-pages-test-') as directory:
     (source / 'working-note.txt').write_text('Local unpublished work')
     pages.git(source, 'add', 'working-note.txt')
     index = (source / '.git/index').read_bytes()
-    for name in ['index.html', 'style.css', 'app.js', 'community.js', 'votes.js', 'selection.js', 'math.js',
-                 'map.html', 'map.js', 'map.css', 'vendor/d3.min.js', 'data.js', '.nojekyll', 'old-file.txt']:
+    for name in (*pages.WEB_ASSETS, *pages.EXPORT_FILES, 'vendor/d3.min.js', 'private-chat.txt', 'votes.js'):
         (site / name).parent.mkdir(parents=True, exist_ok=True)
         (site / name).write_text('' if name == '.nojekyll' else 'Fixture')
 
@@ -35,7 +34,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-pages-test-') as directory:
     def head():
         return pages.git(remote, 'rev-parse', 'refs/heads/gh-pages')
 
-    with patch.object(pages, 'BASE', source), patch.object(pages, 'SITE', site), patch.object(sys, 'argv', ['deploy_pages.py']):
+    with patch.object(pages, 'WEB', site), patch.object(pages, 'BASE', source), patch.object(pages, 'SITE', site), patch.object(sys, 'argv', ['deploy_pages.py']):
         version('first')
         pages.main()
         first = head()
@@ -45,13 +44,14 @@ with tempfile.TemporaryDirectory(prefix='atlas-pages-test-') as directory:
         pages.main()
         assert head() == first, 'Unchanged content must not create a deployment commit'
         version('second')
-        (site / 'old-file.txt').unlink()
+        assert 'private-chat.txt' not in files and 'votes.js' not in files
+        (site / 'vendor/d3.min.js').write_text('Updated bundled asset')
         (site / 'new-file.txt').write_text('New asset')
         pages.main()
         second = head()
         assert pages.git(remote, 'rev-parse', second + '^') == first
         files = pages.git(remote, 'ls-tree', '-r', '--name-only', second).splitlines()
-        assert 'old-file.txt' not in files and 'new-file.txt' in files
+        assert 'private-chat.txt' not in files and 'new-file.txt' not in files
         assert pages.git(source, 'symbolic-ref', 'HEAD') == 'refs/heads/main'
         assert (source / '.git/index').read_bytes() == index
         assert (source / 'working-note.txt').read_text() == 'Local unpublished work'

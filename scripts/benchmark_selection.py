@@ -64,7 +64,7 @@ def apply_focus(data):
     for area in areas.keys() - seen_areas:
         issues.append(f'Category needs focus review: {area}')
     data['meta']['benchmark_selection'] = dict(
-        reviewed_on=selection['reviewed_on'], basis=selection['basis'],
+        reviewed_on=selection['reviewed_on'], basis='Editorial priority and topical coverage within each category.',
         updated_on=selection.get('updated_on', selection['reviewed_on']),
         reviewed_categories=len(seen_areas & areas.keys()), issues=issues)
 
@@ -177,4 +177,3 @@ def write_exports(site, data, atomic):
         'cards': statements,
         'shared_definitions': data['shared_definitions'],
     }, ensure_ascii=False, indent=2))
-    atomic(site / 'benchmark-selection.md', selection_report(data))

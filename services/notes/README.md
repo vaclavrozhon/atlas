@@ -1,4 +1,8 @@
-# TCS500 benchmark public notes
+# TCS500 benchmark archive
+
+The published Worker serves a health check and a link to the static catalogue. All former collaboration routes return HTTP 410, without opening D1. The original handlers and database are retained for archival use. Build the public Worker with `npm run build`.
+
+## Historical service documentation
 
 Small Cloudflare Worker with durable D1 storage, deployed through Sites. The
 catalogue stays on GitHub Pages. This service accepts public notes without a

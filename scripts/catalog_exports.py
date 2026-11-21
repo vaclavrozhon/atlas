@@ -154,9 +154,8 @@ def write_live_updates(site, data, changed, previous_version, previous_ids):
         changed_ids=changed, cards=[c for c in data['cards'] if c['id'] in changed_set],
         meta=data['meta'], areas=data['areas'], removed_ids=removed_ids,
     )
-    for key in ['shared_definitions', 'selection_snapshot', 'public_comments_snapshot']:
-        payload[key] = data[key]
-        delta[key] = data[key]
+    payload['shared_definitions'] = data['shared_definitions']
+    delta['shared_definitions'] = data['shared_definitions']
     atomic(site / 'updates-delta.json', jsdump(delta))
     atomic(site / 'version.json', jsdump(dict(version=version, published_at=now, delta=True)))
     return payload

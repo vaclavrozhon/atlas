@@ -17,9 +17,7 @@ const http=require('node:http');
   try{
     const context=await browser.newContext(),errors=[];let fetched=0;
     await context.route('https://api.github.com/**',route=>{fetched++;return route.fulfill({json:[]});});
-    await context.route('**/api/notes**',route=>{fetched++;return route.fulfill({json:{notes:[],next:null}});});
-    await context.route('**/api/votes',route=>route.fulfill({json:{votes:[],mine:[]}}));
-    await context.route('**/api/selection',route=>route.fulfill({json:{version:catalog.meta.final_selection.version,choices:[]}}));
+    await context.route('https://atlas-public-notes.vaclavrozhon.chatgpt.site/**',route=>{fetched++;return route.abort();});
     await context.route('https://github.com/vaclavrozhon/atlas/issues/new?**',route=>route.fulfill({contentType:'text/html',body:'<title>Local submission fixture</title>'}));
     await context.addInitScript(()=>{
       localStorage.setItem('tcs-atlas-notes',JSON.stringify({'TCS-6575':'PRIVATE TEXT — must not be shared'}));
@@ -27,7 +25,7 @@ const http=require('node:http');
       if(!localStorage.getItem('tcs-atlas-contribution-drafts'))localStorage.setItem('tcs-atlas-contribution-drafts',JSON.stringify({problem:{title:'Unsent question',category:'online',statement:'Original statement.',definitions:'Original definitions.',answer:'Original resolution target.',why:'Original motivation.',sources:'https://example.org/original'}}));
     });
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'#TCS-6575');await page.waitForFunction(()=>window.ATLAS_DEBUG);
-    await page.evaluate(()=>ATLAS_COMMUNITY.refresh(true));
+    assert.equal(await page.locator('.selection-controls,.vote-button,.community-thread').count(),0);
     assert.equal(fetched,0);assert.equal(await page.locator('[data-public-note],.public-note,.public-notes').count(),0);assert(await page.locator('#community').isHidden());
     assert(!(await page.locator('body').innerText()).includes('PRIVATE TEXT'));assert(!(await page.locator('body').innerText()).includes('CACHED PUBLIC FEEDBACK'));
     assert(catalog.cards.every(c=>!Object.hasOwn(c,'community_reviews')));
@@ -47,6 +45,16 @@ const http=require('node:http');
     assert.equal(await page.locator('#proposal-title').inputValue(),'Updated question');
     assert.equal(await page.locator('#proposal-statement').inputValue(),text);
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tcs-atlas-notes'))['TCS-6575']),'PRIVATE TEXT — must not be shared');
+    await page.locator('#close-contribution').click();
+    for (const layout of ['full','compact']) {
+      await page.locator('#view').selectOption(layout);
+      assert.equal(await page.locator('.vote-button,.selection-controls,.community-thread').count(),0);
+      const summary=page.locator('.solution-assessment summary').filter({hasText:'<5% probability that a public solution exists'});
+      assert(await summary.count()>0);
+    }
+    await page.goto(base+'map.html');
+    await page.waitForFunction(()=>window.ATLAS_MAP?.ready);
+    assert.equal(fetched,0,'Catalogue and map must not request any legacy API');
     assert.equal(errors.length,0,errors.join('\n'));
     console.log(JSON.stringify({checks:['no feedback network reads','no feedback rendering from cache','feedback excluded from published catalogue','private notes preserved locally','legacy problem draft migrated without loss','35 current categories in proposal form','GitHub prefill preserves sources and fields','submitted draft remains editable'],errors}));
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

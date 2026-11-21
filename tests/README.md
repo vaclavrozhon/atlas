@@ -26,10 +26,7 @@ publication files temporarily disagree about the current version.
 It also tests the notes/proposals/votes/selection worker against real SQLite.
 The final reader must not fetch or render archived feedback; its GitHub proposal
 form preserves browser-local drafts. All test writes go to isolated databases.
-`votes.cjs` also exercises two independent voters and multiple tabs, vote
-cancellation and replacement, retries after lost responses, shared scores,
-vote-driven Top selections with editorial ties, storage failures and mobile UI.
-All test votes stay in an isolated SQLite database.
+The public-reader regression also checks that archived comments, votes and selection editing are absent from page assets and requests.
 Install its dependencies with `npm ci --prefix tests`; Chrome is expected at
 `/usr/bin/google-chrome`. These checks do not submit GitHub issues or deploy a site.
 
@@ -52,8 +49,4 @@ the bundled KaTeX and checks balanced delimiters and formula-safe excerpts.
 and unrendered delimiters, then exercises excerpts, reference titles and mobile
 width using local fixtures. Both run in `make check-web`.
 
-`selection.cjs` bridges requests to the production worker with an isolated SQLite
-database. It tests anonymous visitors, immediately visible controls, color and paired category
-changes, counts beyond quota, lost replies, conflicts, reloads, publication, map
-synchronization, mobile layout and outages. `final_selection.py` checks the initial
-500-card proposal, coverage, paired categories and explicit editorial decisions.
+The archived voting and selection integration fixtures describe the retired collaboration UI. The public Worker regression checks its replacement without accessing D1.

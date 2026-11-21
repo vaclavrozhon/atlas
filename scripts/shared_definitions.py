@@ -1,5 +1,4 @@
 """Publish common terminology with every export that contains references to it."""
-import copy
 import json
 import re
 
@@ -24,16 +23,6 @@ def attach_shared_definitions(data):
                     raise ValueError(f"{card['id']}: broken definition link")
     data['meta']['green_subsets'] = load_green_subsets()
     data['shared_definitions'] = glossary
-    data['meta']['definition_revision'] = json.loads((DATA / 'definition_revision.json').read_text())
-    snapshot = json.loads((DATA / 'selection_snapshot.json').read_text())
-    # The service snapshot has its own version. Apply its stable IDs to this
-    # catalogue so an offline reader sees the same surviving human selections.
-    options = {card['id']: card['selection']['area_options'] for card in data['cards']}
-    snapshot['choices'] = [choice for choice in snapshot['choices']
-                           if choice['area'] in options.get(choice['problem_id'], ())]
-    snapshot['catalog_version'] = data['meta']['final_selection']['version']
-    data['selection_snapshot'] = snapshot
-    data['public_comments_snapshot'] = json.loads((DATA / 'public_comments_snapshot.json').read_text())
 
 
 def write_shared_exports(site, data, atomic, jsdump):
@@ -41,21 +30,12 @@ def write_shared_exports(site, data, atomic, jsdump):
     atomic(site / 'definitions.json', json.dumps(glossary, ensure_ascii=False, indent=2))
     atomic(site / 'definitions-data.js', 'window.ATLAS_DEFINITIONS_DATA=' +
            jsdump(glossary).replace('</', '<\\/') + ';\n')
-    # This is a dated human-selection snapshot, separate from ranked Top 500.
-    snapshot = data['selection_snapshot']
-    choices = {choice['problem_id']: choice for choice in snapshot['choices']}
     by_color = {'green': [], 'yellow': []}
     for card in data['cards']:
-        choice = choices.get(card['id'], card.get('selection', {}))
-        color = choice.get('color')
-        if color not in by_color:
-            continue
-        selected = copy.deepcopy(card)
-        selected['effective_selection'] = dict(color=color, area=choice['area'],
-                                               revision=choice.get('revision', 0))
-        by_color[color].append(selected)
+        selection = card['selection']
+        if selection['color'] in by_color:
+            by_color[selection['color']].append(dict(card, effective_selection=selection))
     for color, cards in by_color.items():
         atomic(site / f'selected-{color}.json', json.dumps(dict(
-            meta=data['meta'], selection_snapshot=snapshot,
-            shared_definitions=glossary, cards=cards), ensure_ascii=False, indent=2))
+            meta=data['meta'], shared_definitions=glossary, cards=cards), ensure_ascii=False, indent=2))
     write_green_subsets(site, data, by_color['green'], atomic)

@@ -12,7 +12,8 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from paths import ROOT, BUILD
+from paths import ROOT, BUILD, WEB
+from public_files import WEB_ASSETS, EXPORT_FILES
 
 BASE = ROOT
 SITE = BUILD
@@ -25,20 +26,21 @@ def git(directory, *arguments):
 def snapshot(destination):
     with (BASE / '.publish.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        files = [path for path in SITE.rglob('*') if path.is_file()]
-        if any(path.is_symlink() for path in SITE.rglob('*')):
-            raise ValueError('The published reader must not contain symbolic links')
-        if any(path.stat().st_size >= 100 * 1024**2 for path in files):
-            raise ValueError('A reader file exceeds the GitHub Git-file size limit')
+        vendor = [p.relative_to(WEB) for p in (WEB / 'vendor').rglob('*') if p.is_file()]
+        files = [SITE / name for name in (*WEB_ASSETS, *EXPORT_FILES, *vendor)]
+        for path in files:
+            if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(SITE.resolve()):
+                raise ValueError(f'Missing or invalid public reader asset: {path.name}')
+            if path.stat().st_size >= 100 * 1024**2:
+                raise ValueError('A reader file exceeds the GitHub Git-file size limit')
         version = json.loads((SITE / 'version.json').read_text())['version']
         catalogue = json.loads((SITE / 'catalog.json').read_text())
         if catalogue['meta']['version'] != version:
             raise ValueError('Incomplete publication: catalogue and version marker disagree')
-        for name in ['index.html', 'style.css', 'app.js', 'community.js', 'votes.js', 'selection.js', 'math.js',
-                     'map.html', 'map.js', 'map.css', 'vendor/d3.min.js', 'data.js', '.nojekyll']:
-            if not (SITE / name).is_file():
-                raise ValueError(f'Missing reader asset: {name}')
-        shutil.copytree(SITE, destination, dirs_exist_ok=True)
+        for path in files:
+            target = destination / path.relative_to(SITE)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
         return dict(version=version, files=len(files), bytes=sum(p.stat().st_size for p in files),
                     records=len(catalogue['cards']), categories=len(catalogue['areas']))
 

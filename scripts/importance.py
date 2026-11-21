@@ -89,7 +89,7 @@ def ranking_exports(data):
         'The full ordered candidate list, with reasons and statuses, is in '
         '[importance-ranking.csv](importance-ranking.csv). Below are the first '
         'ten candidates in each category. The focus prefix balances importance and '
-        'diversity; full decisions are in [benchmark-selection.md](benchmark-selection.md).', '']
+        'diversity within each category.', '']
     def md(text):
         return str(text).replace('\\', '\\\\').replace('|', '\\|').replace('[', '\\[').replace(']', '\\]').replace('\n', ' ')
     for area in data['areas']:
