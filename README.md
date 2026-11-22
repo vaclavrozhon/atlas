@@ -1,8 +1,7 @@
 # TCS500 benchmark
 
 The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
-computer science. Its source library documents the problems and their solutions. The catalogue contains candidates at different review stages;
-inclusion alone does not certify current openness.
+computer science. Its source library documents the problems and their solutions. The public reader shows the 500 selected problems, including dated assessments of discoveries since the benchmark cutoff.
 
 The 20 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The 18 yellow cards form a recoverable reserve. The other 638 active cards are red. The catalogue includes 33 shared definitions. The earlier formulation pass covered 517 green cards and archived the pre-cutoff Ramanujan problem. [Final edition and reserve decisions](editorial/final-500-2026-11-20/README.md)
 
@@ -71,11 +70,11 @@ See [data/README.md](data/README.md) for imports and removals.
 Shared terminology lives in `data/definitions.json`; cards reference stable
 entry IDs in `definition_refs`. Keep card-specific models and exceptions in
 their `definitions` field. Publication includes the glossary in JSON exports,
-builds `definitions.html`, and writes `selected-green.json`, `selected-yellow.json`, and the three `selected-green-top*.json` files from the editorial selection.
+builds `definitions.html`, and writes `selected-green.json` and the three `selected-green-top*.json` subsets. To rebuild the complete local editorial exports, run `python3 scripts/publish.py --editorial --output build-editorial`.
 
 ## Deployment
 
-The reader is published at [TCS500 benchmark](https://vaclavrozhon.github.io/atlas/?selection=green).
+The reader is published at [TCS500 benchmark](https://vaclavrozhon.github.io/atlas/).
 `make deploy` copies `build/` into a temporary checkout and pushes an ordinary
 commit to `origin`'s `gh-pages` branch. The source checkout and index stay unchanged.
 In GitHub Settings → Pages, use branch `gh-pages`, directory `/`.

@@ -6,9 +6,13 @@ WEB_ASSETS = (
 EXPORT_FILES = (
     'catalog.json', 'catalog.csv', 'data.js', 'areas.csv', 'sources.csv', 'coverage.json',
     'definitions.json', 'definitions-data.js', 'version.json', 'updates-delta.json',
-    'selected-green.json', 'selected-yellow.json', 'selected-green-top50.json',
+    'selected-green.json', 'selected-green-top50.json',
     'selected-green-top100.json', 'selected-green-top200.json', 'solution-assessments.csv',
-    'solution-assessments.json', 'top100.json', 'top500.json', 'top1000.json',
+    'solution-assessments.json',
+)
+
+RETIRED_EXPORTS = (
+    'selected-yellow.json', 'top100.json', 'top500.json', 'top1000.json',
     'top100-statements.json', 'importance-ranking.csv', 'importance-overview.md',
     'category-sizes.md', 'small-bucket-summaries.md', 'large-bucket-summaries.md',
     'textbook-additions.json', 'textbook-additions.csv',

@@ -1,7 +1,7 @@
 # Checks
 
 `make check` copies current canonical data, web sources and Python code into a temporary
-directory, rebuilds the catalogue without any previous output, and runs category,
+directory, rebuilds the editorial and public editions, and runs category,
 ranking, publication, import and deployment regressions. It leaves the working
 reader and canonical source files untouched. The deployment test uses a temporary
 local bare Git repository.
@@ -27,8 +27,7 @@ It also tests the notes/proposals/votes/selection worker against real SQLite.
 The final reader must not fetch or render archived feedback; its GitHub proposal
 form preserves browser-local drafts. All test writes go to isolated databases.
 The public-reader regression also checks that archived comments, votes and selection editing are absent from page assets and requests.
-Install its dependencies with `npm ci --prefix tests`; Chrome is expected at
-`/usr/bin/google-chrome`. These checks do not submit GitHub issues or deploy a site.
+Install its dependencies with `npm ci --prefix tests`. Install the bundled browser with `cd tests && npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an existing headless Chromium executable. These checks do not submit GitHub issues or deploy a site.
 
 `simplified-ui.cjs` provides additional focused UI regressions against the server
 specified by `ATLAS_URL`. `community.cjs` starts its own local reader server and checks feedback privacy
@@ -45,7 +44,7 @@ performs no external writes and saves review screenshots in a temporary director
 
 `math.cjs` validates every LaTeX expression on every active canonical card with
 the bundled KaTeX and checks balanced delimiters and formula-safe excerpts.
-`math-browser.cjs` renders every active card in both layouts, checks parse errors
+`math-browser.cjs` renders the summary and expanded statement for every benchmark card, checks parse errors
 and unrendered delimiters, then exercises excerpts, reference titles and mobile
 width using local fixtures. Both run in `make check-web`.
 

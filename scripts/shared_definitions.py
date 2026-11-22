@@ -25,11 +25,15 @@ def attach_shared_definitions(data):
     data['shared_definitions'] = glossary
 
 
-def write_shared_exports(site, data, atomic, jsdump):
-    glossary = data['shared_definitions']
+def write_glossary(site, glossary, atomic, jsdump):
     atomic(site / 'definitions.json', json.dumps(glossary, ensure_ascii=False, indent=2))
     atomic(site / 'definitions-data.js', 'window.ATLAS_DEFINITIONS_DATA=' +
            jsdump(glossary).replace('</', '<\\/') + ';\n')
+
+
+def write_shared_exports(site, data, atomic, jsdump):
+    glossary = data['shared_definitions']
+    write_glossary(site, glossary, atomic, jsdump)
     by_color = {'green': [], 'yellow': []}
     for card in data['cards']:
         selection = card['selection']

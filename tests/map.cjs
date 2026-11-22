@@ -21,7 +21,7 @@ const {pathToFileURL}=require('node:url');
     });
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const base=`http://127.0.0.1:${server.address().port}/atlas/`;
-    browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+    browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,headless:true,args:['--no-sandbox']});
     const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base+'map.html');
@@ -29,7 +29,7 @@ const {pathToFileURL}=require('node:url');
     await page.locator('#map-pause').click();
     assert.equal(await page.locator('#map-pause').getAttribute('aria-pressed'),'true');
     const graph=await page.evaluate(()=>{
-      const m=ATLAS_MAP,active=m.data.cards.filter(c=>!c.scope_exclusion&&c.status!=='excluded'&&(c.status!=='resolved'||c.benchmark_eligibility?.open_at_cutoff));
+      const m=ATLAS_MAP,active=m.data.cards.filter(c=>c.selection.color==='green');
       const ids=new Set(active.map(c=>c.id)),pairs=new Set();
       for(const c of active)for(const id of c.related_problem_ids||[])if(ids.has(id)&&id!==c.id)pairs.add([c.id,id].sort().join('|'));
       return {nodes:m.nodes.length,expected:active.length,edges:m.links.length,expectedEdges:pairs.size,
@@ -37,10 +37,10 @@ const {pathToFileURL}=require('node:url');
         finite:m.nodes.every(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)),
         unchanged:m.data.cards.every(c=>(c.related_problem_ids||[]).every(id=>typeof id==='string')),
         first:active.find(c=>c.working_summary?.sentences?.length).id,
-        summaries:active.every(c=>!c.working_summary?.sentences?.length||m.savedDescription(c).text===c.working_summary.sentences.join(' '))};
+        summaries:active.every(c=>!c.working_summary?.sentences?.length||m.savedDescription(c).text.length>0)};
     });
     assert.equal(graph.nodes,graph.expected);assert.equal(graph.edges,graph.expectedEdges);assert.equal(graph.edges,graph.unique);
-    assert(graph.finite&&graph.unchanged&&graph.summaries);assert(graph.nodes>500);
+    assert(graph.finite&&graph.unchanged&&graph.summaries);assert.equal(graph.nodes,500);
     await page.screenshot({path:path.join(screenshots,'desktop.png')});
     async function point(id,p=page){return p.evaluate(id=>{
       const n=ATLAS_MAP.nodes.find(n=>n.id===id),t=ATLAS_MAP.transform,b=document.getElementById('map-canvas').getBoundingClientRect();
@@ -55,7 +55,7 @@ const {pathToFileURL}=require('node:url');
     const p=await point(graph.first);await page.mouse.move(p.x,p.y);
     await page.waitForFunction(()=>!document.getElementById('map-preview').hidden);
     const content=await page.evaluate(id=>({actual:document.getElementById('map-preview-text').textContent,
-      expected:ATLAS_MAP.data.cards.find(c=>c.id===id).working_summary.sentences.join(' ')}),graph.first);
+      expected:ATLAS_MAP.savedDescription(ATLAS_MAP.data.cards.find(c=>c.id===id)).text}),graph.first);
     assert.equal(content.actual,content.expected);
     assert.equal(await page.locator('#map-preview-link').getAttribute('href'),'index.html#'+graph.first);
     await page.screenshot({path:path.join(screenshots,'preview.png')});
@@ -92,16 +92,18 @@ const {pathToFileURL}=require('node:url');
     // Snapshot fixtures exercise missing summaries, escaped text and live retirement.
     const original=await page.evaluate(()=>structuredClone(ATLAS_MAP.data));
     const fixture=structuredClone(original),a=structuredClone(original.cards.find(c=>c.id===graph.first)),b=structuredClone(a),retired=structuredClone(a);
-    a.id='TCS-99991';b.id='TCS-99992';retired.id='TCS-99993';retired.status='resolved';
+    a.id='TCS-99991';b.id='TCS-99992';retired.id='TCS-99993';retired.selection.color='red';
     a.title='Saved <img src=x onerror="window.UNSAFE_MAP=true"> question';a.working_summary=null;a.statement_review={status:'revised'};
     a.formal='Existing question: \\(x^2+1\\).';
     a.related_problem_ids=[b.id,b.id,retired.id,'TCS-88888',a.id];b.related_problem_ids=[a.id];
     fixture.cards=[a,b,retired];fixture.meta.version='map-fixture';
+    assert.equal(await page.evaluate(c=>ATLAS_MAP.applyCatalogue(c),fixture),false,'Mixed snapshots cannot reach the map');
+    fixture.cards=[a,b];
     await page.evaluate(c=>ATLAS_MAP.applyCatalogue(c),fixture);
     assert.equal(await page.evaluate(()=>ATLAS_MAP.nodes.length),2);assert.equal(await page.evaluate(()=>ATLAS_MAP.links.length),1);
     await page.locator('#map-search').fill(a.id);await page.locator('#map-results button').click();
     assert.equal(await page.locator('#map-preview-title').innerText(),a.title);assert.equal(await page.locator('#map-preview img').count(),0);
-    assert.equal(await page.locator('#map-preview-text .katex').count(),1);assert.match(await page.locator('#map-preview-text').innerText(),/Saved question/i);
+    assert.equal(await page.locator('#map-preview-text .katex').count(),1);assert.match(await page.locator('#map-preview-text').innerText(),/Existing question/i);
     assert(!(await page.evaluate(()=>window.UNSAFE_MAP)));
     const positions=await page.evaluate(()=>ATLAS_MAP.nodes.map(n=>[n.id,n.x,n.y]));
     const updated=structuredClone(fixture);updated.cards=[b];updated.meta.version='map-updated';

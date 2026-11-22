@@ -37,6 +37,12 @@ def snapshot(destination):
         catalogue = json.loads((SITE / 'catalog.json').read_text())
         if catalogue['meta']['version'] != version:
             raise ValueError('Incomplete publication: catalogue and version marker disagree')
+        cards = catalogue['cards']
+        ids = {c['id'] for c in cards}
+        if (catalogue['meta'].get('scope') != 'TCS500' or len(ids) != 500 or len(cards) != len(ids)
+                or any(c.get('selection', {}).get('color') != 'green' or
+                       not set(c.get('related_problem_ids', [])) <= ids for c in cards)):
+            raise ValueError('Pages requires the 500 selected benchmark problems and their internal connections')
         for path in files:
             target = destination / path.relative_to(SITE)
             target.parent.mkdir(parents=True, exist_ok=True)

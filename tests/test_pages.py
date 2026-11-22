@@ -29,7 +29,8 @@ with tempfile.TemporaryDirectory(prefix='atlas-pages-test-') as directory:
 
     def version(value):
         (site / 'version.json').write_text(json.dumps({'version': value}))
-        (site / 'catalog.json').write_text(json.dumps({'meta': {'version': value}, 'cards': [], 'areas': []}))
+        (site / 'catalog.json').write_text(json.dumps({'meta': {'version': value, 'scope': 'TCS500'},
+            'cards': [{'id': str(i), 'selection': {'color': 'green'}} for i in range(500)], 'areas': []}))
 
     def head():
         return pages.git(remote, 'rev-parse', 'refs/heads/gh-pages')

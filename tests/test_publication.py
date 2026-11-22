@@ -120,13 +120,13 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
 
     original_hashes = hashes()
     original = read_json(SOURCE / 'build/catalog.json')
-    first = publish.publish()
+    first = publish.publish(editorial=True)
     assert first['cards'] == original['cards']
     assert first['areas'] == original['areas']
     assert first['version'] == original['meta']['version']
     assert hashes() == original_hashes, 'Publishing must not rewrite canonical inputs'
     assert_export_parity(site, first)
-    repeated = publish.publish()
+    repeated = publish.publish(editorial=True)
     assert repeated['changed_ids'] == [] and repeated['version'] == first['version']
 
     # A plan-only update must reach open readers even if no card changes.
@@ -162,7 +162,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
         original_problem_id=card['id'], original_text='Original public feedback.',
         status='solved', response='Feedback incorporated.', reviewed_on='2026-09-14')]
     path.write_text(json.dumps(authored))
-    edited = publish.publish()
+    edited = publish.publish(editorial=True)
     assert edited['changed_ids'] == [card['id']]
     delta = read_json(site / 'updates-delta.json')
     assert delta['base_version'] == first['version']
@@ -179,7 +179,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     invalid_review['community_reviews'][0].pop('original_text')
     path.write_text(json.dumps(invalid_review))
     try:
-        publish.publish()
+        publish.publish(editorial=True)
     except ValueError as error:
         assert 'incomplete community review' in str(error)
     else:
@@ -188,14 +188,14 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     authored['progress'][0]['citation'] = 'missing-regression-reference'
     path.write_text(json.dumps(authored))
     try:
-        publish.publish()
+        publish.publish(editorial=True)
     except ValueError as error:
         assert str(error) == 'Unknown progress citation'
     else:
         raise AssertionError('Invalid citation was published')
     assert all((site / name).read_bytes() == content for name, content in unchanged.items())
     path.write_text(json.dumps(compact))
-    publish.publish()
+    publish.publish(editorial=True)
 
     # Existing cards are preserved by default during import.
     registry_before = (base / 'data/id_registry.json').read_bytes()
@@ -221,7 +221,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     stale = read_json(site / 'catalog.json')
     stale['cards'].append({**card, 'id': retired_id})
     (site / 'catalog.json').write_text(json.dumps(stale))
-    resurrected = publish.publish()
+    resurrected = publish.publish(editorial=True)
     assert retired_id not in {c['id'] for c in resurrected['cards']}
 
     # Highest retired IDs stay reserved, even without an ID-registry mapping.
@@ -234,7 +234,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     assert imported['imported'] == ['TCS-1000000']
     imported_source = read_json(base / 'data/cards/TCS-1000000.json')
     assert not (OBSOLETE_FIELDS | DERIVED_FIELDS | {'context'}) & imported_source.keys()
-    added = publish.publish()
+    added = publish.publish(editorial=True)
     assert 'TCS-1000000' in {c['id'] for c in added['cards']}
 
     # Archival preserves complete bytes, removes focus membership and incoming
@@ -250,18 +250,18 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     linked = read_json(path)
     linked.setdefault('related_problem_ids', []).append(fresh_id)
     path.write_text(json.dumps(linked))
-    publish.publish()
+    publish.publish(editorial=True)
     assert archive_cards.change_activity([fresh_id], reason='Regression fixture: deactivate.') == {'archive': [fresh_id]}
     archived_path = ARCHIVED_CARDS / fresh_path.name
     assert not fresh_path.exists() and archived_path.read_bytes() == fresh_bytes
     assert all(entry['id'] != fresh_id for area in read_json(selection_path)['areas'] for entry in area['selected'])
-    removed = publish.publish()
+    removed = publish.publish(editorial=True)
     assert fresh_id not in {c['id'] for c in removed['cards']}
     assert all(fresh_id not in c['related_problem_ids'] for c in removed['cards'])
     assert read_json(site / 'updates-delta.json')['removed_ids'] == [fresh_id]
     assert archived_path.read_bytes() == fresh_bytes
     assert_export_parity(site, removed)
-    assert publish.publish()['changed_ids'] == []
+    assert publish.publish(editorial=True)['changed_ids'] == []
 
     # Neither explicit replacement nor a keyed import can reactivate it.
     for fixture in [read_json(archived_path), fresh]:
@@ -276,7 +276,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     archive_cards.change_activity([fresh_id], restore=True, reason='Regression fixture: reconsider.')
     assert fresh_path.read_bytes() == fresh_bytes and not archived_path.exists()
     assert fresh_id not in read_inactive()
-    restored = publish.publish()
+    restored = publish.publish(editorial=True)
     assert fresh_id in {c['id'] for c in restored['cards']}
     assert fresh_id in next(c for c in restored['cards'] if c['id'] == card['id'])['related_problem_ids']
     assert all(entry['id'] != fresh_id for area in read_json(selection_path)['areas'] for entry in area['selected'])
@@ -307,7 +307,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     archive_cards.change_activity([fresh_id], reason='Regression fixture: final archive.')
     archived_path.write_text('{ invalid historical JSON is deliberately outside active validation')
     before = hashes()
-    removed = publish.publish()
+    removed = publish.publish(editorial=True)
     assert hashes() == before, 'Publication must not inspect or repair archived contents'
     try:
         archive_cards.change_activity([fresh_id], restore=True, reason='Invalid restoration fixture')
@@ -323,18 +323,18 @@ with tempfile.TemporaryDirectory(prefix='atlas-publication-') as directory:
     (ARCHIVED_CARDS / f'{unindexed_id}.json').write_text('unparsed historical fixture')
     stale_path = base / 'data/cards' / f'{unindexed_id}.json'
     stale_path.write_text('unparsed stale active fixture')
-    assert unindexed_id not in {c['id'] for c in publish.publish()['cards']}
+    assert unindexed_id not in {c['id'] for c in publish.publish(editorial=True)['cards']}
     try:
         import_cards.import_cards([{**card, 'id': unindexed_id, 'key': 'unindexed-archive'}], replace=True)
     except ValueError as error:
         assert 'is inactive' in str(error)
     else:
         raise AssertionError('Unindexed archived identity was imported')
-    removed = publish.publish()
+    removed = publish.publish(editorial=True)
 
     # The standalone command rebuilds every generated file into an empty directory.
     clean = base / 'clean-output'
-    subprocess.run([sys.executable, str(base / 'scripts/publish.py'), '--output', str(clean)],
+    subprocess.run([sys.executable, str(base / 'scripts/publish.py'), '--editorial', '--output', str(clean)],
                    cwd=directory, check=True, stdout=subprocess.DEVNULL)
     assert read_json(clean / 'catalog.json')['cards'] == removed['cards']
     assert not (clean / 'scope-excluded.json').exists()

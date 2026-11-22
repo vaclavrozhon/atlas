@@ -13,7 +13,8 @@ from pathlib import Path
 from paths import ROOT, DATA, WEB, BUILD
 from card_schema import reader_record
 from public_catalog import public_card
-from public_files import WEB_ASSETS
+from public_files import WEB_ASSETS, RETIRED_EXPORTS
+from benchmark_reader import benchmark, write_benchmark
 from categories import BY_KEY
 from catalog_exports import atomic, jsdump, write_catalog_exports, write_live_updates
 from importance import apply_importance, validate_importance
@@ -192,19 +193,21 @@ def update_metadata(data, now):
     data['meta']['version'] = hashlib.sha256(jsdump(version_content).encode()).hexdigest()[:20]
 
 
-def publish(site=SITE):
+def publish(site=SITE, *, editorial=False):
     with (BASE / '.publish.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        return _publish(site)
+        return _publish(site, editorial)
 
 
-def _publish(site=SITE):
+def _publish(site, editorial):
     site = Path(site)
     if site.resolve() == WEB.resolve():
         raise ValueError('web/ contains source assets; publish into build/ or another output directory')
     data = load_catalog()
     previous_path = site / 'catalog.json'
     previous = json.loads(previous_path.read_text()) if previous_path.exists() else {'meta': {}, 'cards': []}
+    if not editorial and previous['meta'].get('scope') != 'TCS500':
+        previous = {'meta': {}, 'cards': []}
     previous_version = previous['meta'].get('version', '')
     previous_cards = {card['id']: jsdump(card) for card in previous['cards']}
     apply_taxonomy(data)
@@ -212,31 +215,43 @@ def _publish(site=SITE):
     apply_importance(data)
     attach_shared_definitions(data)
     attach_solution_assessments(data)
-    report = textbook_report(data)
-    data['cards'] = [public_card(card) for card in data['cards']]
-    data['meta'].pop('community_public', None)
-    data['meta']['methodology'] = [p.replace(' Personal notes and saved cards are stored locally in your browser.', '') for p in data['meta']['methodology']]
-
-    data['meta']['working_summary_count'] = sum(bool(c.get('working_summary')) for c in data['cards'])
-    changed = [c['id'] for c in data['cards'] if previous_cards.get(c['id']) != jsdump(c)]
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
-    update_metadata(data, now)
+    if editorial:
+        report = textbook_report(data)
+        data['cards'] = [public_card(card) for card in data['cards']]
+        data['meta'].pop('community_public', None)
+        data['meta']['methodology'] = [p.replace(' Personal notes and saved cards are stored locally in your browser.', '') for p in data['meta']['methodology']]
+
+        data['meta']['working_summary_count'] = sum(bool(c.get('working_summary')) for c in data['cards'])
+        update_metadata(data, now)
+    else:
+        data = benchmark(data, now)
+    changed = [c['id'] for c in data['cards'] if previous_cards.get(c['id']) != jsdump(c)]
+    if not editorial and previous_version == data['meta']['version']:
+        data['meta']['updated_at'] = previous['meta']['updated_at']
     site.mkdir(parents=True, exist_ok=True)
     # A complete build works offline and needs no previously generated files.
     for name in WEB_ASSETS:
         atomic(site / name, (WEB / name).read_text())
     shutil.copytree(WEB / 'vendor', site / 'vendor', dirs_exist_ok=True)
-    write_catalog_exports(site, data, report)
+    if editorial:
+        write_catalog_exports(site, data, report)
+    else:
+        write_benchmark(site, data)
+        for name in RETIRED_EXPORTS:
+            (site / name).unlink(missing_ok=True)
     for name in ['updates.json', 'scope-excluded.json', 'README.md', 'community.js', 'votes.js', 'selection.js', 'benchmark-selection.md']:
         (site / name).unlink(missing_ok=True)
     payload = write_live_updates(site, data, changed, previous_version, previous_cards.keys())
     print(jsdump(dict(published=changed if len(changed) < 50 else f'{len(changed)} records',
-        total=len(data['cards']), detailed=data['meta']['evidence_counts'].get('reviewed', 0),
+        total=len(data['cards']),
         version=data['meta']['version'])))
     return payload
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=SITE)
-    publish(parser.parse_args().output)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--editorial', action='store_true', help='Build local editorial audit exports')
+    args = parser.parse_args()
+    publish(args.output or (BASE / 'build-editorial' if args.editorial else SITE), editorial=args.editorial)

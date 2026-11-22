@@ -1,0 +1,62 @@
+"""Project the editorial catalogue onto the published TCS500 selection."""
+import collections
+import hashlib
+
+from catalog_exports import atomic, csvtext, jsdump
+from green_subsets import write_green_subsets
+from public_catalog import public_card
+from shared_definitions import write_glossary
+from solution_assessments import write_solution_exports
+
+
+def benchmark(data, now):
+    edition = data['meta']['green_subsets']
+    cards = [public_card(c) for c in data['cards'] if c['selection']['color'] == 'green']
+    ids = {c['id'] for c in cards}
+    if len(ids) != 500 or len(cards) != len(ids) or len(ids) != edition['parent_size']:
+        raise ValueError('The public benchmark must contain 500 distinct selected problems')
+    if any(not set(subset) <= ids for subset in edition['member_ids'].values()):
+        raise ValueError('Priority subsets must belong to the benchmark')
+    for c in cards:
+        c['area'] = c['selection']['area']
+        c['related_problem_ids'] = [key for key in c.get('related_problem_ids', []) if key in ids]
+        for key in ('original_area', 'importance_rank', 'importance_count', 'importance', 'category_assignment',
+                    'selection_group', 'selection_target', 'benchmark_focus'):
+            c.pop(key, None)
+    counts = collections.Counter(c['area'] for c in cards)
+    areas = [dict(id=a['id'], area=a['area'], label=a['label'], count=counts[a['area']])
+             for a in data['areas'] if a['area'] in counts]
+    if len(areas) != len(counts):
+        raise ValueError('A selected category is missing its label')
+    meta = dict(scope='TCS500', total=len(cards), cutoff='2026-01-01', edition=edition['edition'], green_subsets=edition)
+    result = dict(meta=meta, areas=areas, cards=cards, shared_definitions=data['shared_definitions'])
+    meta['version'] = hashlib.sha256(jsdump(result).encode()).hexdigest()[:20]
+    meta['updated_at'] = now
+    return result
+
+
+def write_benchmark(site, data):
+    cards, glossary = data['cards'], data['shared_definitions']
+    atomic(site / 'catalog.json', jsdump(data))
+    atomic(site / 'data.js', 'window.TCS_ATLAS=' + jsdump(data).replace('</', '<\\/') + ';\n')
+    fields = ['id', 'title', 'area', 'summary', 'formal', 'definitions', 'answer_criterion',
+              'public_solution_likely', 'probability_solved', 'probability_solved_upper_bound',
+              'reviewed_on', 'public_date', 'solution_url', 'references', 'related_problem_ids']
+    rows = []
+    for card in cards:
+        a = card['solution_assessment']
+        rows.append(dict(card, **{k: a.get(k) for k in fields if k in a},
+                         public_solution_likely=a['solved'],
+                         summary=' '.join(card.get('working_summary', {}).get('sentences', [])),
+                         references=' | '.join(r['url'] for r in card['references']),
+                         related_problem_ids=' | '.join(card['related_problem_ids'])))
+    atomic(site / 'catalog.csv', csvtext(rows, fields))
+    atomic(site / 'areas.csv', csvtext(data['areas'], ['id', 'area', 'label', 'count']))
+    sources = {r['url']: r for c in cards for r in c['references']}
+    atomic(site / 'sources.csv', csvtext(sources.values(), ['title', 'authors', 'year', 'url', 'pdf_url', 'locator']))
+    atomic(site / 'coverage.json', jsdump(dict(meta=data['meta'], areas=data['areas'], sources=len(sources))))
+    selected = [dict(c, effective_selection=c['selection']) for c in cards]
+    atomic(site / 'selected-green.json', jsdump(dict(meta=data['meta'], shared_definitions=glossary, cards=selected)))
+    write_green_subsets(site, data, selected, atomic)
+    write_glossary(site, glossary, atomic, jsdump)
+    write_solution_exports(site, cards, atomic, csvtext)

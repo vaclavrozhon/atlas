@@ -13,7 +13,7 @@ const http=require('node:http');
     res.setHeader('content-type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'})[path.extname(target)]||'application/octet-stream');fs.createReadStream(target).pipe(res);
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const base=`http://127.0.0.1:${server.address().port}/`,browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
+  const base=`http://127.0.0.1:${server.address().port}/`,browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']});
   try{
     const context=await browser.newContext(),errors=[];let fetched=0;
     await context.route('https://api.github.com/**',route=>{fetched++;return route.fulfill({json:[]});});
@@ -29,6 +29,7 @@ const http=require('node:http');
     assert.equal(fetched,0);assert.equal(await page.locator('[data-public-note],.public-note,.public-notes').count(),0);assert(await page.locator('#community').isHidden());
     assert(!(await page.locator('body').innerText()).includes('PRIVATE TEXT'));assert(!(await page.locator('body').innerText()).includes('CACHED PUBLIC FEEDBACK'));
     assert(catalog.cards.every(c=>!Object.hasOwn(c,'community_reviews')));
+    await page.locator('#methodology summary').click();
     await page.locator('#new-problem').click();
     assert.equal(await page.locator('#problem-fields input,#problem-fields select,#problem-fields textarea').count(),4);
     assert.equal(await page.locator('#proposal-category option').count(),36);
@@ -41,17 +42,14 @@ const http=require('node:http');
     for(const expected of ['Original statement.','Original definitions.','Original resolution target.','Original motivation.'])assert(url.searchParams.get('body').includes(expected));
     assert(!url.searchParams.get('body').includes('PRIVATE TEXT'));await submitted.close();
     assert(await page.locator('#refresh-after-submission').isHidden());
-    await page.reload();await page.waitForFunction(()=>window.ATLAS_DEBUG);await page.locator('#new-problem').click();
+    await page.reload();await page.waitForFunction(()=>window.ATLAS_DEBUG);await page.locator('#methodology summary').click();await page.locator('#new-problem').click();
     assert.equal(await page.locator('#proposal-title').inputValue(),'Updated question');
     assert.equal(await page.locator('#proposal-statement').inputValue(),text);
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tcs-atlas-notes'))['TCS-6575']),'PRIVATE TEXT — must not be shared');
     await page.locator('#close-contribution').click();
-    for (const layout of ['full','compact']) {
-      await page.locator('#view').selectOption(layout);
-      assert.equal(await page.locator('.vote-button,.selection-controls,.community-thread').count(),0);
-      const summary=page.locator('.solution-assessment summary').filter({hasText:'<5% probability that a public solution exists'});
-      assert(await summary.count()>0);
-    }
+    await page.goto(base+'#TCS-0001');
+    assert.equal(await page.locator('.vote-button,.selection-controls,.community-thread').count(),0);
+    assert.match(await page.locator('#TCS-0001 .assessment-meta').innerText(),/<5% probability that a public solution exists/);
     await page.goto(base+'map.html');
     await page.waitForFunction(()=>window.ATLAS_MAP?.ready);
     assert.equal(fetched,0,'Catalogue and map must not request any legacy API');
