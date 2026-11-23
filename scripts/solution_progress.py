@@ -9,8 +9,36 @@ from urllib.parse import urlencode
 from paths import WEB
 
 
+STATUSES = (
+    (True, 'solved', 'Public solution likely'),
+    (False, 'open', 'Likely open'),
+    (None, 'uncertain', 'Uncertain'),
+)
+
+
 def percentage(count, total):
     return f'{100 * count / total:.1f}'.removesuffix('.0') + '%'
+
+
+def area_bar(name, counts, href=None):
+    total = sum(counts.values())
+    segments, values, descriptions = [], [], []
+    for flag, key, label in STATUSES:
+        count = counts[flag]
+        value = f'{count} ({percentage(count, total)})'
+        if count:
+            segments.append(f'<span class="status-{key}" style="flex-grow:{count}"></span>')
+        values.append(f'<div><dt>{label}</dt><dd>{value}</dd></div>')
+        descriptions.append(f'{label} {value}')
+
+    label = escape(name)
+    link = f'<a href="{escape(href, quote=True)}">{label}</a>' if href else f'<strong>{label}</strong>'
+    description = escape(f'{name}, {total} problems. ' + ' · '.join(descriptions), quote=True)
+    return (f'<li class="area-row"><span class="area-name">{link}</span>'
+            f'<details class="bar-details"><summary aria-label="{description}" title="{description}">'
+            f'<span class="status-bar" aria-hidden="true">{"".join(segments)}</span></summary>'
+            f'<dl class="bar-counts"><div><dt>Total</dt><dd>{total}</dd></div>{"".join(values)}</dl>'
+            '</details></li>')
 
 
 def progress_page(catalog):
@@ -38,22 +66,17 @@ def progress_page(catalog):
     if points[-1][0] < reviewed:
         points.append([reviewed, cumulative])
 
-    def row(label, counts):
-        area_total = sum(counts.values())
-        cells = ''.join(f'<td>{counts[key]} <small>({percentage(counts[key], area_total)})</small></td>'
-                        for key in (True, False, None))
-        return f'<tr><th scope="row">{label}</th><td>{area_total}</td>{cells}</tr>'
-
-    area_rows = []
+    bars = [area_bar('All areas', overall)]
     for area in sorted(catalog['areas'], key=lambda area: area['label'].casefold()):
-        query = escape(urlencode({'area': area['area']}), quote=True)
-        link = f'<a href="index.html?{query}">{escape(area["label"])}</a>'
-        area_rows.append(row(link, by_area[area['area']]))
+        href = 'index.html?' + urlencode({'area': area['area']})
+        bars.append(area_bar(area['label'], by_area[area['area']], href))
+    legend = ''.join(f'<li><span class="status-{key}" aria-hidden="true"></span>{label}</li>'
+                     for _, key, label in STATUSES)
     day = date.fromisoformat(reviewed)
     template = Template((WEB / 'progress.html').read_text())
     return template.substitute(
         solved=overall[True], total=total, share=percentage(overall[True], total),
         reviewed=reviewed, review_label=f'{day:%B} {day.day}, {day.year}',
         timeline=json.dumps(dict(total=total, points=points), separators=(',', ':')),
-        overall_row=row('All areas', overall), area_rows='\n'.join(area_rows),
+        status_legend=legend, area_bars='\n'.join(bars),
     )

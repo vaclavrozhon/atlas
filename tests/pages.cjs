@@ -36,17 +36,48 @@ const {pathToFileURL}=require('node:url');
     assert.notEqual(await page.locator('path.series').getAttribute('d'),pathBefore);
     assert.equal(await page.locator('.endpoint-label').textContent(),solved.length+'/'+catalog.cards.length);
     await page.setViewportSize({width:320,height:700});
-    await page.locator('#areas summary').click();
-    const rows=page.locator('.area-results tbody tr');
-    assert.equal(await rows.count(),catalog.areas.length+1);
-    for(const row of await rows.all()){
-      const areaLink=row.locator('th a');
-      const area=await areaLink.count()?new URL(await areaLink.getAttribute('href'),'https://example.invalid/').searchParams.get('area'):null;
-      const group=area?catalog.cards.filter(c=>c.area===area):catalog.cards;
+    const areaToggle=page.locator('.area-results > summary');
+    await areaToggle.click();
+    assert.equal(await page.locator('.area-results table').count(),0);
+    const legend=await page.locator('.status-legend li').evaluateAll(items=>items.map(item=>({
+      label:item.textContent, color:getComputedStyle(item.querySelector('span')).backgroundColor,
+    })));
+    assert.deepEqual(legend.map(item=>item.label),['Public solution likely','Likely open','Uncertain']);
+    assert.equal(new Set(legend.map(item=>item.color)).size,3);
+    const rows=page.locator('.area-row');
+    const bars=await rows.evaluateAll(items=>items.map(item=>{
+      const link=item.querySelector('.area-name a');
+      const track=item.querySelector('.status-bar');
+      return {
+        area:link && new URL(link.href).searchParams.get('area'),
+        label:item.querySelector('.area-name').textContent,
+        width:track.getBoundingClientRect().width,
+        segments:[...track.children].map(segment=>({
+          width:segment.getBoundingClientRect().width, color:getComputedStyle(segment).backgroundColor,
+        })),
+        counts:[...item.querySelectorAll('dd')].map(value=>value.textContent),
+      };
+    }));
+    assert.equal(bars[0].label,'All areas');
+    assert.deepEqual(bars.slice(1).map(bar=>bar.area).sort(),catalog.areas.map(area=>area.area).sort());
+    for(const bar of bars){
+      const group=bar.area?catalog.cards.filter(c=>c.area===bar.area):catalog.cards;
       const counts=[true,false,null].map(status=>group.filter(c=>c.solution_assessment.solved===status).length);
-      const values=await row.locator('td').allTextContents();
-      assert.deepEqual(values,[String(group.length),...counts.map(n=>n+' ('+Number((100*n/group.length).toFixed(1))+'%)')]);
+      assert.deepEqual(bar.counts,[String(group.length),...counts.map(n=>n+' ('+Number((100*n/group.length).toFixed(1))+'%)')]);
+      const expected=counts.map((n,i)=>({n,color:legend[i].color})).filter(segment=>segment.n>0);
+      assert.deepEqual(bar.segments.map(s=>s.color),expected.map(s=>s.color));
+      assert(bar.width>0);
+      expected.forEach(({n},i)=>assert(Math.abs(bar.segments[i].width-bar.width*n/group.length)<1,bar.label));
     }
+    const overall=rows.first();
+    assert(await overall.locator('.bar-counts').isHidden());
+    await overall.locator('summary').press('Enter');
+    assert(await overall.locator('.bar-counts').isVisible());
+    await overall.locator('summary').press('Enter');
+    assert(await overall.locator('.bar-counts').isHidden());
+    await areaToggle.click();
+    await page.goto(new URL('progress.html#areas',base).href);
+    await page.locator('.status-bar').first().waitFor({state:'visible'});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Progress fits on mobile');
     await page.setViewportSize({width:1250,height:840});
     await page.getByRole('link',{name:'View the problems with public solutions'}).click();
