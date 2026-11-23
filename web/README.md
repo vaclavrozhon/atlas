@@ -30,6 +30,8 @@ definitions, proof criteria, references and related problems. Filters include
 category, solution status and the dated top 50, 100 and 200 subsets. About & downloads
 includes the glossary, public exports and the GitHub suggestion form.
 
+Progress uses the selected cards’ first public solution dates and the latest recorded review date. The publisher embeds the cumulative counts and the status table in `progress.html`. The bundled D3 draws the observed steps offline and online.
+
 The public card schema is in `scripts/public_catalog.py`; the same records feed
 the catalogue, downloadable subsets and live updates. `scripts/public_files.py`
 lists distributable files. In solution exports, a blank point estimate paired

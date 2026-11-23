@@ -7,6 +7,7 @@ from green_subsets import write_green_subsets
 from public_catalog import public_card
 from shared_definitions import write_glossary
 from solution_assessments import write_solution_exports
+from solution_progress import progress_page
 
 
 def benchmark(data, now):
@@ -60,3 +61,4 @@ def write_benchmark(site, data):
     write_green_subsets(site, data, selected, atomic)
     write_glossary(site, glossary, atomic, jsdump)
     write_solution_exports(site, cards, atomic, csvtext)
+    atomic(site / 'progress.html', progress_page(data))
