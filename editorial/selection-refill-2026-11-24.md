@@ -1,6 +1,10 @@
 # TCS500 selection, November 24, 2026
 
-The November 24 release has 500 problems. It includes 79 likely public solutions (15.8%), 417 likely open questions and four uncertain cases. Four exchanges after the initial refill left 26 yellow reserves. The Top 50 and Top 100 kept their members.
+The revised November 24 release has 500 problems. It includes 78 likely public solutions (15.6%), 418 likely open questions and four uncertain cases. The reserve contains 27 yellow cards. The Top 50 and Top 100 kept their members.
+
+## Final exchange in Algorithms
+
+[Exact treewidth of planar graphs](../data/cards/TCS-0771.json) replaces the [Fourier-transform lower-bound question](../data/cards/TCS-7175.json) in the 500 and in the seventh Algorithms place in Top 200. Bodlaender listed the planar case as open by 1993. The 2025 algorithm bounds its running time in terms of the number of potential maximal cliques, and the November 2026 paper gives a structural characterization for each fixed width. The question asks for a single polynomial running time on arbitrary planar graphs. We assess it as likely open. The FFT card and its October 6 solution stay together in the yellow reserve. The public timeline now counts 38 AI-lab and 40 academic or independent results. [Bodlaender, Table 1](https://acta.bibl.u-szeged.hu/12517/1/cybernetica_011_numb_001_002_001-021.pdf) · [IPEC 2025](https://doi.org/10.4230/LIPIcs.IPEC.2025.21) · [Merker, Schneider and Ueckerdt, 2026](https://arxiv.org/abs/2611.14327v1)
 
 ## Initial refill
 
@@ -44,7 +48,7 @@ After the initial refill the green selection had 81 likely public solutions (16.
 - A separate question about six-coloring a 3-colorable graph would allocate two places to nearly the same approximation frontier. The green card already asks whether any constant number of colors suffices. The random k-SAT card adds a distinct long-running question. [Six-color candidate](../data/cards/TCS-7237.json) · [Retained coloring card](../data/cards/TCS-6637.json)
 - Top 50 and Top 100 keep their membership. In Top 200, Seese’s conjecture fills the logic slot freed by the merger of MELL and branching VASS. Li–Li follows its category move into the last distributed slot, and entropy inequalities fill its coding slot. Random k-SAT takes the fourth CSP slot to represent average-case search. Random-order streaming matching and search-to-decision for promise CSPs both stay in the 500. [November 24 rankings](../data/green_subsets.json) · [November 20 rankings](final-500-2026-11-20/green_subsets.json)
 
-## Four exchanges included in the release
+## Four exchanges in the first November 24 release
 
 Each exchange preserves the size of its research area. Older reader and map links for the folded bin-packing, APSP-reduction and edit-distance formulations now open the green card that covers them.
 
@@ -56,7 +60,7 @@ Each exchange preserves the size of its research area. Older reader and map link
 
 4. **Linear-time pattern matching on LZ77-compressed text in String algorithms.** We added [TCS-0468](../data/cards/TCS-0468.json). Can we decide whether a pattern of length m occurs in a text supplied as z phrases in O(m + z) time, including preprocessing? The linear bound was asked again at Dagstuhl in 2025. The [edit-distance approximation card](../data/cards/TCS-7220.json) now presents both of Rubinstein’s running-time milestones. Its [almost-linear variant](../data/cards/TCS-7235.json) moved to yellow. One October 6 proof reached both milestones, now counted once. [Gawrychowski, 2011](https://arxiv.org/abs/1104.4203v1) · [Dagstuhl, §5.4](https://doi.org/10.4230/DagRep.15.5.1) · [Rubinstein, Open Question 2](https://theorydish.blog/2018/07/20/approximating-edit-distance/)
 
-The four exchanges added one dated solution for Fourier transforms and removed three separately scored results. The 79 remaining dated solutions comprise 39 with AI-lab attribution and 40 with academic or independent attribution. All 35 category sizes and the 96 saved editorial choices are preserved. FFT takes the additive-one card’s seventh place in Algorithms for Top 200.
+Those four exchanges added one dated solution for Fourier transforms and removed three separately scored results. That first release contained 79 dated solutions, 39 with AI-lab attribution and 40 with academic or independent attribution. It preserved all 35 category sizes and the 96 saved editorial choices.
 
 ### Dating the mechanism-design question
 
