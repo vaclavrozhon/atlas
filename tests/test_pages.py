@@ -27,15 +27,24 @@ with tempfile.TemporaryDirectory(prefix='atlas-pages-test-') as directory:
         (site / name).parent.mkdir(parents=True, exist_ok=True)
         (site / name).write_text('' if name == '.nojekyll' else 'Fixture')
 
-    def version(value):
+    def version(value, count=500):
         (site / 'version.json').write_text(json.dumps({'version': value}))
-        (site / 'catalog.json').write_text(json.dumps({'meta': {'version': value, 'scope': 'TCS500'},
-            'cards': [{'id': str(i), 'selection': {'color': 'green'}} for i in range(500)], 'areas': []}))
+        subsets = {str(size): [str(i) for i in range(size)] for size in (50, 100, 200)}
+        (site / 'catalog.json').write_text(json.dumps({'meta': {'version': value, 'scope': 'TCS500',
+            'green_subsets': {'parent_size': 500, 'member_ids': subsets}},
+            'cards': [{'id': str(i), 'selection': {'color': 'green'}} for i in range(count)], 'areas': []}))
 
     def head():
         return pages.git(remote, 'rev-parse', 'refs/heads/gh-pages')
 
     with patch.object(pages, 'WEB', site), patch.object(pages, 'BASE', source), patch.object(pages, 'SITE', site), patch.object(sys, 'argv', ['deploy_pages.py']):
+        version('working', count=492)
+        try:
+            pages.snapshot(root / 'working-snapshot')
+        except ValueError as exc:
+            assert '500 selected' in str(exc)
+        else:
+            raise AssertionError('An underfilled selection must stay local')
         version('first')
         pages.main()
         first = head()

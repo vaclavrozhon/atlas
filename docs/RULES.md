@@ -287,6 +287,8 @@ not keyword guesses. Quotas are selection targets, not candidate-pool limits.
 The 20 November edition has ten large and twenty-five small categories. Each
 large category contributes 25 green problems and each small category contributes 10.
 Yellow places a card in the reserve. Shared edits may change these counts.
+During curation, the local reader and progress chart use the actual green selection.
+Fill any remaining places when finalizing the 500-problem release.
 Selection color is independent of scientific status and votes. `data/final_selection.json` records the initial proposal; manual
 overrides persist in the service and must not be overwritten by publication.
 Prioritize upvoted cards, explicitly explain every upvoted red choice, and retain

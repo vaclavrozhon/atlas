@@ -134,11 +134,16 @@ def validate_record(card, path, criteria):
 
 def load_catalog():
     inactive = read_inactive()
+    merged_ids = set()
     data = dict(meta=json.loads((DATA / 'metadata.json').read_text()),
                 criteria=json.loads((DATA / 'criteria.json').read_text()), cards=[])
     for path in active_card_paths():
         card = reader_record(json.loads(path.read_text()), data['criteria'])
         validate_record(card, path, data['criteria'])
+        for old_id in card.get('merged_from', []):
+            if old_id not in inactive or old_id in merged_ids:
+                raise ValueError(f'{old_id}: a merged ID must be archived and have one successor')
+            merged_ids.add(old_id)
         data['cards'].append(card)
     if not data['cards']:
         raise ValueError('No canonical cards found in data/cards/')

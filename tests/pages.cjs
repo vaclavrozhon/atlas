@@ -13,9 +13,25 @@ const {pathToFileURL}=require('node:url');
   try {
     const page=await browser.newPage({viewport:{width:1250,height:840}}),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.goto(base+'?selection=red');
+    await page.goto(base);
     await page.waitForSelector('.problem-card');
-    assert.equal(await page.locator('#result-count').innerText(),'500 problems');
+    const greenIds=Object.keys(selection).filter(id=>selection[id].color==='green').sort();
+    const greenCount=greenIds.length;
+    const cards=page.locator('#cards > .problem-card');
+    assert.deepEqual(await cards.evaluateAll(items=>items.map(card=>card.id).sort()),greenIds);
+    assert.equal(await page.getByRole('button',{name:'Show more problems'}).count(),0);
+    const found=await cards.evaluateAll(items=>{
+      const target=items.findLast(card=>!card.querySelector('.card-toggle .katex'));
+      const title=target.querySelector('.card-toggle').innerText.trim();
+      window.getSelection().removeAllRanges();
+      while(window.find(title,true,false,false)) {
+        if(target.contains(window.getSelection().anchorNode)) return true;
+      }
+      return false;
+    });
+    assert(found,'Browser Find reaches titles near the end of the initial list');
+    assert.equal(await page.locator('#result-count').innerText(),greenCount+' problems');
+    assert.equal(await page.locator('#benchmark-title').innerText(),greenCount+' problems in theoretical computer science');
     const areaKeys=catalog.areas.map(area=>area.area);
     assert.deepEqual(await page.locator('#area-filter option:not([value=""])').evaluateAll(options=>options.map(o=>o.value)),areaKeys);
     const progressLink=page.getByRole('link',{name:'Progress',exact:true});
@@ -138,6 +154,7 @@ const {pathToFileURL}=require('node:url');
     await page.locator('#solution-filter').selectOption('solved');
     const totalSolved=catalog.cards.filter(c=>c.solution_assessment.solved===true).length;
     assert.equal(await page.locator('#result-count').innerText(),totalSolved+' problems');
+    assert.equal(await cards.count(),totalSolved);
     await page.locator('.card-toggle').first().click();
     const solution=page.getByRole('link',{name:'Public solution',exact:true}).first();
     assert.match(await solution.getAttribute('href'),/^https?:/);
@@ -145,17 +162,24 @@ const {pathToFileURL}=require('node:url');
     const record=catalog.cards.find(c=>c.id===id).solution_assessment;
     assert.equal(await solution.getAttribute('href'),record.solution_url);
     assert((await page.locator('#'+id).innerText()).includes(record.public_date));
+    for(const [oldId, currentId] of [['TCS-1649','TCS-7192'], ['TCS-6721','TCS-6640'], ['TCS-6946','TCS-6937'], ['TCS-7235','TCS-7220']]){
+      await page.goto(base+'#'+oldId);
+      await page.locator('#'+currentId+' .card-detail').waitFor({state:'visible'});
+      assert.equal(new URL(page.url()).hash,'#'+currentId);
+    }
     await page.goto(base+'?selection=top50');
     assert.equal(await page.locator('#result-count').innerText(),'50 problems');
+    assert.equal(await cards.count(),50);
     await page.locator('#filters summary').click();
     await page.locator('#selection-filter').selectOption('');
     const area=catalog.areas[1];
     await page.locator('#area-filter').selectOption(area.area);
     assert.equal(await page.locator('#result-count').innerText(),area.count+' problems');
     await page.locator('#clear').click();
-    const firstBatch=await page.locator('.problem-card').count();
-    await page.locator('#more').click();
-    assert((await page.locator('.problem-card').count())>firstBatch);
+    assert.equal(await cards.count(),greenCount);
+    const tailId=await cards.last().getAttribute('id');
+    await page.locator('#search').fill(tailId);
+    assert.deepEqual(await cards.evaluateAll(items=>items.map(card=>card.id)),[tailId]);
     await page.locator('#search').fill(red);
     assert(await page.locator('#empty').isVisible());
     await page.goto(base+'?selection=yellow#'+red);
@@ -168,6 +192,6 @@ const {pathToFileURL}=require('node:url');
     await page.setViewportSize({width:390,height:844});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     assert.deepEqual(errors,[]);
-    console.log('Reader: benchmark entry points, glossary, publication dates and sources, timeline links, area order and totals, tabs, filters, pagination, deep links and mobile.');
+    console.log('Reader: benchmark entry points, glossary, publication dates and sources, timeline links, area order and totals, tabs, filters, full-list search, deep links and mobile.');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

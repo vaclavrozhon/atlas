@@ -20,10 +20,13 @@ expected_edges = {tuple(sorted((c['id'], other))) for c in previous['cards'] if 
 assert (site / 'selected-yellow.json').is_file(), 'Exercise migration from the editorial build'
 publish(site)
 data = load('catalog.json')
-assert data['meta']['scope'] == 'TCS500' and data['meta']['total'] == len(ids) == 500
+assert data['meta']['scope'] == 'TCS500' and data['meta']['total'] == len(ids)
 assert {c['id'] for c in data['cards']} == ids and len(data['cards']) == len(ids)
 assert all(c['selection']['color'] == 'green' and c['area'] == c['selection']['area'] for c in data['cards'])
 assert all(set(c['related_problem_ids']) <= ids for c in data['cards'])
+aliases = {old: c['id'] for c in data['cards'] for old in c.get('permalink_aliases', [])}
+assert not aliases.keys() & ids
+assert all(aliases[old] == entry['covered_by'] for old, entry in selection.items() if 'covered_by' in entry)
 assert {tuple(sorted((c['id'], other))) for c in data['cards'] for other in c['related_problem_ids']} == expected_edges
 assert collections.Counter(c['area'] for c in data['cards']) == {a['area']:a['count'] for a in data['areas']}
 assert all(not (site / name).exists() for name in RETIRED_EXPORTS) and all((site / name).is_file() for name in EXPORT_FILES)
@@ -35,8 +38,14 @@ for name in ['catalog.csv', 'solution-assessments.csv']:
     with (site/name).open(encoding='utf-8-sig',newline='') as f:
         assert {r['id'] for r in csv.DictReader(f)} == ids
 for size in [50, 100, 200]:
-    cards = load(f'selected-green-top{size}.json')['cards']
-    assert len(cards) == size and {c['id'] for c in cards} <= ids
+    export = load(f'selected-green-top{size}.json')
+    frozen_ids = data['meta']['green_subsets']['member_ids'][str(size)]
+    assert len(set(frozen_ids)) == size
+    assert [c['id'] for c in export['cards']] == [i for i in frozen_ids if i in ids]
+    assert export['subset']['missing_from_current_green'] == [i for i in frozen_ids if i not in ids]
+same_paper = [c for c in data['cards'] if c['solution_assessment'].get('solution_url') == 'https://arxiv.org/abs/2607.09558']
+assert [(c['id'], c['merged_from'], c['solution_assessment']['public_date']) for c in same_paper] == [
+    ('TCS-7192', ['TCS-1649'], '2026-07-10')]
 assert load('version.json')['version'] == data['meta']['version']
 assert set(load('updates-delta.json')['changed_ids']) == ids and not load('updates-delta.json')['removed_ids']
 assert all(c['id'] in ids for c in load('updates-delta.json')['cards'])

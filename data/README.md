@@ -16,7 +16,7 @@ is separate from the scientific `status` field.
 
 - `categories.json`: category IDs, stable keys, labels, order and quotas.
 - `benchmark_selection.json`: ordered focus choices for the older ranking views.
-- `final_selection.json` stores green, yellow reserve and red choices, category pairs, effective placements and editorial reasons. Shared overrides live in the selection service.
+- `final_selection.json` stores the edition’s green, yellow reserve and red choices, category pairs, effective placements and editorial reasons. A yellow entry may name the green card covering its formulation in `covered_by`. The public reader and map resolve its old permalink to that card.
 - `green_subsets.json` preserves the dated top 50, 100 and 200 from the 500 green cards, ordered within each category.
 - `solution_assessments.json` stores each reviewed status, evidence and earliest public date. Solved cards also record who directed the discovery and the primary source for that attribution.
 - `criteria.json`: scientific selection criteria and labels.
@@ -34,10 +34,8 @@ The final green proposal uses 25/10 problems per large/small category. It is
 independent of the legacy Top 100/500/1000 ranked prefixes and the registry's
 50/20 `target` values. Publication derives each card's `selection` and a stable
 manifest version from `final_selection.json`. New unreviewed imports default to
-red. Regenerating the proposal never overwrites manual choices in the service.
-A change to colors or paired categories also requires regenerating and deploying
-`services/notes/selection-manifest.mjs`; a version mismatch disables live editing
-until the reader and service agree.
+red. The read-only site gets its selection from the edition’s manifest.
+Earlier manual choices are preserved in `selection_snapshot.json` and the retired service.
 
 Run `make publish` after edits. It computes category totals, benchmark membership,
 rankings, JSON/CSV exports and live updates without rewriting these source files.

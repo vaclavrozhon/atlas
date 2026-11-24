@@ -42,7 +42,9 @@ const {pathToFileURL}=require('node:url');
         summaries:active.every(c=>!c.working_summary?.sentences?.length||m.savedDescription(c).text.length>0)};
     });
     assert.equal(graph.nodes,graph.expected);assert.equal(graph.edges,graph.expectedEdges);assert.equal(graph.edges,graph.unique);
-    assert(graph.finite&&graph.unchanged&&graph.summaries);assert.equal(graph.nodes,500);
+    assert(graph.finite&&graph.unchanged&&graph.summaries);
+    const selection=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/final_selection.json'))).cards;
+    assert.equal(graph.nodes,Object.values(selection).filter(c=>c.color==='green').length);
     await page.screenshot({path:path.join(screenshots,'desktop.png')});
     async function point(id,p=page){return p.evaluate(id=>{
       const n=ATLAS_MAP.nodes.find(n=>n.id===id),t=ATLAS_MAP.transform,b=document.getElementById('map-canvas').getBoundingClientRect();

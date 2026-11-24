@@ -3,11 +3,11 @@
 The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
 computer science. Its source library documents the problems and their solutions. The public reader shows the 500 selected problems, including dated assessments of discoveries since the benchmark cutoff.
 
-The 20 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The 18 yellow cards form a recoverable reserve. The other 638 active cards are red. The catalogue includes 33 shared definitions. The earlier formulation pass covered 517 green cards and archived the pre-cutoff Ramanujan problem. [Final edition and reserve decisions](editorial/final-500-2026-11-20/README.md)
+The 24 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The source library also contains 26 yellow reserves and 629 red cards. The catalogue includes 33 shared definitions. [Current selection and category moves](editorial/selection-refill-2026-11-24.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
 
-The top 50, 100 and 200 are nested selections from those 500, with places allocated across all 35 categories. Their dated membership is preserved alongside the previous ranking views. [Subsets by category](editorial/final-500-2026-11-20/subsets.md)
+The top 50, 100 and 200 are nested selections from those 500, with places allocated across all 35 categories. [Current rankings by category](data/green_subsets.json) · [November 20 ranked subsets](editorial/final-500-2026-11-20/subsets.md)
 
-Each documented solution has a public date, solver credit and a primary attribution source. The scenario moves academic and independent discoveries two calendar months earlier and adds 50 hypothetical solves to the October 6 OpenAI announcement. [Model inputs and milestones](editorial/final-500-2026-11-20/fit.json)
+Each documented solution has a public date, solver credit and a primary attribution source. The November 20 modeling scenario moves academic and independent discoveries two calendar months earlier and adds 50 hypothetical solves to the October 6 OpenAI announcement. [November 20 model inputs and milestones](editorial/final-500-2026-11-20/fit.json)
 
 The preceding formulation audit records a verdict for the 517 cards then marked green,
 including the model and answer-criterion changes made during the review.

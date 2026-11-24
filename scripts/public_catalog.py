@@ -62,7 +62,7 @@ def public_wording(text):
 def public_card(raw):
     card = keep(raw, 'id title title_cs area original_area criterion criterion_label year is_new evidence status '
                      'selection_group selection_target importance_rank importance_count question_type answer_parts '
-                     'formal definitions answer_criterion why definition_refs related_problem_ids source_excerpt_complete')
+                     'formal definitions answer_criterion why definition_refs related_problem_ids merged_from source_excerpt_complete')
     for field in ('formal', 'definitions', 'answer_criterion', 'why'):
         if field in card:
             card[field] = public_wording(card[field])

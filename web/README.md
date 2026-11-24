@@ -38,8 +38,9 @@ lists distributable files. In solution exports, a blank point estimate paired
 with `probability_solved_upper_bound` means the probability of an existing public
 solution is strictly below that bound.
 
-Related links stay inside the published cohort. Direct links open cards outside the
-current filters or pagination. Both pages fetch full data snapshots on edition changes.
+The reader shows every matching problem on one page. A direct link opens its card
+and clears any filters that would hide it. Related links stay inside the published
+cohort. Both pages fetch full data snapshots on edition changes.
 
 Mathematical expressions use explicit LaTeX delimiters and the bundled KaTeX.
 `math.js` shares formula boundaries between paragraph rendering and compact

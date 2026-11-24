@@ -12,14 +12,19 @@ from solution_progress import progress_page
 
 def benchmark(data, now):
     edition = data['meta']['green_subsets']
+    covered = collections.defaultdict(list)
+    for card in data['cards']:
+        if parent := card['selection'].get('covered_by'):
+            covered[parent].append(card['id'])
     cards = [public_card(c) for c in data['cards'] if c['selection']['color'] == 'green']
     ids = {c['id'] for c in cards}
-    if len(ids) != 500 or len(cards) != len(ids) or len(ids) != edition['parent_size']:
-        raise ValueError('The public benchmark must contain 500 distinct selected problems')
-    if any(not set(subset) <= ids for subset in edition['member_ids'].values()):
-        raise ValueError('Priority subsets must belong to the benchmark')
+    if not ids or len(cards) != len(ids):
+        raise ValueError('The selection must contain distinct problems')
     for c in cards:
         c['area'] = c['selection']['area']
+        aliases = c.get('merged_from', []) + covered[c['id']]
+        if aliases:
+            c['permalink_aliases'] = aliases
         c['related_problem_ids'] = [key for key in c.get('related_problem_ids', []) if key in ids]
         for key in ('original_area', 'importance_rank', 'importance_count', 'importance', 'category_assignment',
                     'selection_group', 'selection_target', 'benchmark_focus'):
@@ -29,7 +34,8 @@ def benchmark(data, now):
              for a in data['areas'] if a['area'] in counts]
     if len(areas) != len(counts):
         raise ValueError('A selected category is missing its label')
-    meta = dict(scope='TCS500', total=len(cards), cutoff='2026-01-01', edition=edition['edition'], green_subsets=edition)
+    meta = dict(scope='TCS500', total=len(cards), cutoff='2026-01-01',
+                edition=data['meta']['final_selection']['reviewed_on'], green_subsets=edition)
     result = dict(meta=meta, areas=areas, cards=cards, shared_definitions=data['shared_definitions'])
     meta['version'] = hashlib.sha256(jsdump(result).encode()).hexdigest()[:20]
     meta['updated_at'] = now

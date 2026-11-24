@@ -43,6 +43,9 @@ def snapshot(destination):
                 or any(c.get('selection', {}).get('color') != 'green' or
                        not set(c.get('related_problem_ids', [])) <= ids for c in cards)):
             raise ValueError('Pages requires the 500 selected benchmark problems and their internal connections')
+        edition = catalogue['meta']['green_subsets']
+        if edition['parent_size'] != len(ids) or any(not set(subset) <= ids for subset in edition['member_ids'].values()):
+            raise ValueError('The priority subsets must belong to the 500-problem release')
         for path in files:
             target = destination / path.relative_to(SITE)
             target.parent.mkdir(parents=True, exist_ok=True)

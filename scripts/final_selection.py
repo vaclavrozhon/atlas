@@ -32,6 +32,11 @@ def apply_final_selection(data):
         if selected_area not in options:
             raise ValueError(f'{identifier}: selected area outside category pair')
         value = dict(color=entry['color'], area=selected_area, area_options=options)
+        if 'covered_by' in entry:
+            parent = entry['covered_by']
+            if entry['color'] != 'yellow' or source['cards'].get(parent, {}).get('color') != 'green':
+                raise ValueError(f'{identifier}: a reserve formulation needs a green destination')
+            value['covered_by'] = parent
         if entry.get('reserve_reason'):
             value['reserve_reason'] = entry['reserve_reason']
         if entry.get('upvoted_red_reason'):
