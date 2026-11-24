@@ -16,6 +16,8 @@ const {pathToFileURL}=require('node:url');
     await page.goto(base+'?selection=red');
     await page.waitForSelector('.problem-card');
     assert.equal(await page.locator('#result-count').innerText(),'500 problems');
+    const areaKeys=catalog.areas.map(area=>area.area);
+    assert.deepEqual(await page.locator('#area-filter option:not([value=""])').evaluateAll(options=>options.map(o=>o.value)),areaKeys);
     const progressLink=page.getByRole('link',{name:'Progress',exact:true});
     assert.equal(await progressLink.getAttribute('href'),'progress.html');
     await progressLink.click();
@@ -36,9 +38,42 @@ const {pathToFileURL}=require('node:url');
     assert.notEqual(await page.locator('path.series').getAttribute('d'),pathBefore);
     assert.equal(await page.locator('.endpoint-label').textContent(),solved.length+'/'+catalog.cards.length);
     await page.setViewportSize({width:320,height:700});
-    const areaToggle=page.locator('.area-results > summary');
-    await areaToggle.click();
-    assert.equal(await page.locator('.area-results table').count(),0);
+    const timelineTab=page.getByRole('tab',{name:'Timeline'});
+    const areaTab=page.getByRole('tab',{name:'By research area'});
+    const dateTab=page.getByRole('tab',{name:'By publication date'});
+    assert.equal(await timelineTab.getAttribute('aria-selected'),'true');
+    await dateTab.click();
+    const days=[...new Set(publishedDays)].sort().reverse();
+    const groups=await page.locator('#publications .publication-day').evaluateAll(sections=>sections.map(section=>({
+      day:section.querySelector('time').dateTime,
+      rows:[...section.querySelectorAll('li')].map(li=>({
+        id:li.querySelector('.publication-title').hash.slice(1),
+        source:li.querySelector('.publication-source').getAttribute('href'),
+        credit:li.querySelector('p').textContent,
+      })),
+    })));
+    assert.deepEqual(groups.map(group=>group.day),days);
+    for(const group of groups){
+      assert.deepEqual(group.rows,solved.filter(c=>c.solution_assessment.public_date===group.day).map(c=>({
+        id:c.id, source:c.solution_assessment.solution_url, credit:c.solution_assessment.attribution.credit,
+      })));
+    }
+    const mathCard=solved.find(card=>card.title.includes('\\('));
+    if(mathCard) assert(await page.locator('#result-'+mathCard.id+' .katex').first().isVisible());
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Publication list fits on mobile');
+    const latestCard=groups[0].rows[0].id;
+    await page.locator('#result-'+latestCard).click();
+    await page.locator('#'+latestCard+' .card-detail').waitFor({state:'visible'});
+    await page.goBack();
+    await page.getByRole('tabpanel',{name:'By publication date'}).waitFor();
+    await dateTab.press('Home');
+    assert.equal(await timelineTab.getAttribute('aria-selected'),'true');
+    await page.locator('.observation[href="#published-'+days[0]+'"]').press('Enter');
+    await page.locator('#published-'+days[0]).waitFor();
+    assert.equal(await dateTab.getAttribute('aria-selected'),'true');
+    await dateTab.press('ArrowLeft');
+    assert.equal(await areaTab.getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('#areas table').count(),0);
     const legend=await page.locator('.status-legend li').evaluateAll(items=>items.map(item=>({
       label:item.textContent, color:getComputedStyle(item.querySelector('span')).backgroundColor,
     })));
@@ -59,7 +94,7 @@ const {pathToFileURL}=require('node:url');
       };
     }));
     assert.equal(bars[0].label,'All areas');
-    assert.deepEqual(bars.slice(1).map(bar=>bar.area).sort(),catalog.areas.map(area=>area.area).sort());
+    assert.deepEqual(bars.slice(1).map(bar=>bar.area),areaKeys);
     for(const bar of bars){
       const group=bar.area?catalog.cards.filter(c=>c.area===bar.area):catalog.cards;
       const counts=[true,false,null].map(status=>group.filter(c=>c.solution_assessment.solved===status).length);
@@ -75,7 +110,8 @@ const {pathToFileURL}=require('node:url');
     assert(await overall.locator('.bar-counts').isVisible());
     await overall.locator('summary').press('Enter');
     assert(await overall.locator('.bar-counts').isHidden());
-    await areaToggle.click();
+    await page.goto(new URL('progress.html#publications',base).href);
+    await page.getByRole('tabpanel',{name:'By publication date'}).waitFor();
     await page.goto(new URL('progress.html#areas',base).href);
     await page.locator('.status-bar').first().waitFor({state:'visible'});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Progress fits on mobile');
@@ -132,6 +168,6 @@ const {pathToFileURL}=require('node:url');
     await page.setViewportSize({width:390,height:844});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     assert.deepEqual(errors,[]);
-    console.log('Reader: green-only entry points, glossary, solution evidence, observed timeline and area totals, filters, pagination, deep links and mobile.');
+    console.log('Reader: benchmark entry points, glossary, publication dates and sources, timeline links, area order and totals, tabs, filters, pagination, deep links and mobile.');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

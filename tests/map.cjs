@@ -26,6 +26,8 @@ const {pathToFileURL}=require('node:url');
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base+'map.html');
     await page.waitForFunction(()=>window.ATLAS_MAP?.ready);
+    assert.deepEqual(await page.locator('#map-category option:not([value=""])').evaluateAll(options=>options.map(o=>o.value)),
+      await page.evaluate(()=>ATLAS_MAP.data.areas.map(area=>area.area)));
     await page.locator('#map-pause').click();
     assert.equal(await page.locator('#map-pause').getAttribute('aria-pressed'),'true');
     const graph=await page.evaluate(()=>{

@@ -1,4 +1,4 @@
-"""Publish the observed TCS500 timeline and the status counts for each research area."""
+"""Publish TCS500 solution progress by date and research area."""
 from collections import Counter, defaultdict
 from datetime import date
 from html import escape
@@ -41,33 +41,57 @@ def area_bar(name, counts, href=None):
             '</details></li>')
 
 
+def publication_day(iso_day, cards):
+    day = date.fromisoformat(iso_day)
+    label = f'{day:%B} {day.day}, {day.year}'
+    count = '1 problem' if len(cards) == 1 else f'{len(cards)} problems'
+    rows = []
+    for card in cards:
+        assessment = card['solution_assessment']
+        identifier = escape(card['id'], quote=True)
+        title = escape(card['title'])
+        credit = escape(assessment['attribution']['credit'])
+        source = escape(assessment['solution_url'], quote=True)
+        rows.append(
+            f'<li><div><a class="publication-title" id="result-{identifier}" '
+            f'href="index.html#{identifier}">{title}</a><p>{credit}</p></div>'
+            f'<a class="publication-source" href="{source}" aria-describedby="result-{identifier}" '
+            'target="_blank" rel="noopener noreferrer">Source</a></li>'
+        )
+    return (f'<section class="publication-day" id="published-{iso_day}" tabindex="-1">'
+            f'<header><h2><time datetime="{iso_day}">{label}</time></h2><span>{count}</span></header>'
+            f'<ul>{"".join(rows)}</ul></section>')
+
+
 def progress_page(catalog):
     cards = catalog['cards']
     total = len(cards)
     start = catalog['meta']['cutoff']
     reviewed = max(card['solution_assessment']['reviewed_on'] for card in cards)
     by_area = defaultdict(Counter)
-    overall, events = Counter(), Counter()
+    overall = Counter()
+    by_date = defaultdict(list)
     for card in cards:
         assessment = card['solution_assessment']
         status = assessment['solved']
         overall[status] += 1
         by_area[card['area']][status] += 1
         if status is True:
-            events[assessment['public_date']] += 1
+            by_date[assessment['public_date']].append(card)
 
     # The Substack's raw series counts an event on its first public day, including same-day ties.
-    cumulative = sum(count for day, count in events.items() if day <= start)
+    days = sorted(by_date)
+    cumulative = sum(len(by_date[day]) for day in days if day <= start)
     points = [[start, cumulative]]
-    for day, count in sorted(events.items()):
+    for day in days:
         if day > start:
-            cumulative += count
+            cumulative += len(by_date[day])
             points.append([day, cumulative])
     if points[-1][0] < reviewed:
         points.append([reviewed, cumulative])
 
     bars = [area_bar('All areas', overall)]
-    for area in sorted(catalog['areas'], key=lambda area: area['label'].casefold()):
+    for area in catalog['areas']:
         href = 'index.html?' + urlencode({'area': area['area']})
         bars.append(area_bar(area['label'], by_area[area['area']], href))
     legend = ''.join(f'<li><span class="status-{key}" aria-hidden="true"></span>{label}</li>'
@@ -79,4 +103,6 @@ def progress_page(catalog):
         reviewed=reviewed, review_label=f'{day:%B} {day.day}, {day.year}',
         timeline=json.dumps(dict(total=total, points=points), separators=(',', ':')),
         status_legend=legend, area_bars='\n'.join(bars),
+        publication_days='\n'.join(publication_day(d, by_date[d]) for d in reversed(days))
+                         or '<p>No public solutions have been recorded yet.</p>',
     )
