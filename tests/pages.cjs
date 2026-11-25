@@ -93,7 +93,7 @@ const {pathToFileURL}=require('node:url');
     const legend=await page.locator('.status-legend li').evaluateAll(items=>items.map(item=>({
       label:item.textContent, color:getComputedStyle(item.querySelector('span')).backgroundColor,
     })));
-    assert.deepEqual(legend.map(item=>item.label),['Public solution likely','Likely open','Uncertain']);
+    assert.deepEqual(legend.map(item=>item.label),['Public solution likely','Uncertain','Likely open']);
     assert.equal(new Set(legend.map(item=>item.color)).size,3);
     const rows=page.locator('.area-row');
     const bars=await rows.evaluateAll(items=>items.map(item=>{
@@ -113,7 +113,7 @@ const {pathToFileURL}=require('node:url');
     assert.deepEqual(bars.slice(1).map(bar=>bar.area),areaKeys);
     for(const bar of bars){
       const group=bar.area?catalog.cards.filter(c=>c.area===bar.area):catalog.cards;
-      const counts=[true,false,null].map(status=>group.filter(c=>c.solution_assessment.solved===status).length);
+      const counts=[true,null,false].map(status=>group.filter(c=>c.solution_assessment.solved===status).length);
       assert.deepEqual(bar.counts,[String(group.length),...counts.map(n=>n+' ('+Number((100*n/group.length).toFixed(1))+'%)')]);
       const expected=counts.map((n,i)=>({n,color:legend[i].color})).filter(segment=>segment.n>0);
       assert.deepEqual(bar.segments.map(s=>s.color),expected.map(s=>s.color));
@@ -172,9 +172,11 @@ const {pathToFileURL}=require('node:url');
     assert.equal(await cards.count(),50);
     await page.locator('#filters summary').click();
     await page.locator('#selection-filter').selectOption('');
-    const area=catalog.areas[1];
-    await page.locator('#area-filter').selectOption(area.area);
-    assert.equal(await page.locator('#result-count').innerText(),area.count+' problems');
+    for(const area of catalog.areas){
+      await page.locator('#area-filter').selectOption(area.area);
+      assert.equal(await page.locator('#result-count').innerText(),area.count+' problems');
+      assert.equal(await cards.count(),area.count,area.label);
+    }
     await page.locator('#clear').click();
     assert.equal(await cards.count(),greenCount);
     const tailId=await cards.last().getAttribute('id');

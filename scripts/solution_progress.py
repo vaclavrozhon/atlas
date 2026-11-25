@@ -11,8 +11,8 @@ from paths import WEB
 
 STATUSES = (
     (True, 'solved', 'Public solution likely'),
-    (False, 'open', 'Likely open'),
     (None, 'uncertain', 'Uncertain'),
+    (False, 'open', 'Likely open'),
 )
 
 
