@@ -138,6 +138,15 @@ const {pathToFileURL}=require('node:url');
     await page.goto(base+'?selection=red');
     assert(await page.locator('#area-filter').isHidden());
     assert(await page.locator('#methodology a[href="definitions.html"]').isHidden());
+    const about=page.locator('#methodology');
+    assert(await page.locator('#acknowledgments').isHidden());
+    await about.locator('summary').click();
+    assert(await about.locator('#acknowledgments').isVisible());
+    assert.deepEqual(await about.locator('#authors a').evaluateAll(links=>links.map(a=>[a.textContent,a.href])),[
+      ['Michal Koucký','https://iuuk.mff.cuni.cz/~koucky/'],
+      ['Václav Rozhoň','https://vaclavrozhon.github.io/'],
+    ]);
+    await about.locator('summary').click();
     await page.getByRole('button',{name:'P versus NP',exact:true}).click();
     const p=page.locator('#TCS-0001');
     assert.match(await p.innerText(),/<5% probability that a public solution exists/);
