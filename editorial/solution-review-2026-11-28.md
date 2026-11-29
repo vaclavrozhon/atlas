@@ -1,6 +1,6 @@
 # TCS500 changes on November 28, 2026
 
-The benchmark records public solutions for 96 of 500 cards (19.2%). Four assessments are uncertain and 400 are likely open. The previous release counted 95 public solutions. The added solution first appeared on November 2, which is where it enters the progress curve.
+The revised benchmark records public solutions for 94 of 500 cards (18.8%). Four assessments are uncertain and 402 are likely open. The earlier November 28 release added a solution dated November 2 and counted 96. The learning-theory selection review removed two entries from the observed timeline, dated September 17 and October 23. The distinct multiclass result on October 23 still counts once.
 
 ## Solution assessments
 
@@ -13,4 +13,15 @@ The benchmark records public solutions for 96 of 500 cards (19.2%). Four assessm
 
 **TCS-0969, one-pass memory for approximating the longest increasing subsequence**, takes its place in Distributed, parallel and sublinear algorithms. Chakrabarti asked for the randomized streaming space complexity at Bertinoro in 2011. The question is how much information about a sequence an algorithm must retain to estimate its longest increasing subsequence within a factor of two. The ITCS 2026 paper explains why its white-box adversarial lower bound leaves the fixed-stream question open. The November 24 small-space exact algorithm allows repeated reads. [Original problem](https://sublinear.info/44) · [ITCS 2026](https://doi.org/10.4230/LIPIcs.ITCS.2026.64) · [November read-only algorithm](https://arxiv.org/abs/2611.31831v1)
 
-Both selection changes concern cards assessed as likely open. The ten large areas still have 25 cards each and the other 25 have 10 each. The Top 50, Top 100 and Top 200 retain their membership and order.
+The two changes above exchanged cards assessed as likely open.
+
+### Learning theory
+
+- **TCS-0664, dimension complexity of distribution-independent SQ learning**, moves to the yellow reserve. The earliest explicit statement located is Open Question 2 at COLT 2026. Shyamal Patel refuted it 80 days after the conference began. The reserve records his solution and its date. [Original question](https://proceedings.mlr.press/v336/feldman26a.html) · [Patel’s paper](https://arxiv.org/abs/2609.19780)
+- **TCS-7319, the optimal exponent for sequential binary calibration**, enters Learning theory. The quantitative question dates back to Foster and Vohra in the 1990s. The lower and upper exponents in the reviewed papers are 0.54389 and 0.662942288. The card asks for the exact limsup exponent of the ordinary cumulative calibration error. [Dagan et al.](https://arxiv.org/abs/2406.13668) · [Dai and Fishelson](https://arxiv.org/abs/2610.07623)
+- **TCS-5031, binary online regret**, moves to the yellow reserve. Its old public link opens TCS-2336, which counts the multiclass theorem once. For the binary game on TCS-5031, Alon et al.’s finite-class bound extends to arbitrary instance sets by compactness. Each finite collection of sequencewise regret constraints restricts play to finitely many instances. The closed constraints on binary prediction probabilities therefore have a common solution. The reserve dates this implication to the 2021 theorem and records the provenance of the compactness argument. [Finite-class result](https://arxiv.org/abs/2101.09054v1) · [2023 regularity caveat, p. 9](https://proceedings.mlr.press/v195/hanneke23b/hanneke23b.pdf#page=9) · [Multiclass result](https://arxiv.org/html/2610.32339v1)
+- **TCS-0694, statistical-query complexity of sparse halfspaces**, enters Learning theory. Feldman’s Problem 3 asks for a worst-distribution correlation-dimension bound on the Boolean cube. The recent halfspace algorithm uses membership queries and the uniform distribution. Both incoming cards are assessed as likely open. [Feldman, COLT 2014](https://proceedings.mlr.press/v35/feldman14c.pdf#page=3) · [De et al., 2026](https://arxiv.org/abs/2611.02344)
+
+The ten large areas have 25 cards each and the other 25 have 10 each. The Top 50, Top 100 and Top 200 retain their membership and order. The editorial library now has 30 yellow reserves.
+
+The unselected TCS-6673 source card also records the tight pure-DP continual-counting result. A Google team posted the matching bound on September 15. Bairaktari, Dahl and Larsen published their concurrent pure-DP result on September 18. [Harrison and Leeman](https://arxiv.org/abs/2609.17650v1) · [Bairaktari, Dahl and Larsen, revision 3](https://arxiv.org/abs/2607.00876v3)

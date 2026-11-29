@@ -3,7 +3,7 @@
 The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
 computer science. Its source library documents the problems and their solutions. The public reader shows the 500 selected problems, including dated assessments of discoveries since the benchmark cutoff.
 
-The 28 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The source library also contains 28 yellow reserves and 627 red cards. The catalogue includes 33 shared definitions. [November 28 changes](editorial/solution-review-2026-11-28.md) · [November 24 selection and category moves](editorial/selection-refill-2026-11-24.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
+The 28 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The source library also contains 30 yellow reserves and 625 red cards. The catalogue includes 33 shared definitions. [November 28 changes](editorial/solution-review-2026-11-28.md) · [November 24 selection and category moves](editorial/selection-refill-2026-11-24.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
 
 The top 50, 100 and 200 are nested selections from those 500, with places allocated across all 35 categories. [Current rankings by category](data/green_subsets.json) · [November 20 ranked subsets](editorial/final-500-2026-11-20/subsets.md)
 
@@ -15,7 +15,7 @@ including the model and answer-criterion changes made during the review.
 
 The [project manifest](docs/MANIFEST.md) allows proposition, numerical and curve
 questions, with Lean-checked answers and default absolute accuracy 0.01 for
-numerical targets, including integers. Explicit exact targets such as BB(6)
+numerical targets, including integers. Explicit exact targets such as BB(6) and the sequential calibration exponent
 use the answer representation specified on their card.
 Scientific selection, precise statements, sources, categories and benchmark
 success are defined in [docs/RULES.md](docs/RULES.md).

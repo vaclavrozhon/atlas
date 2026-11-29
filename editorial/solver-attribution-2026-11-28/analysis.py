@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
-SNAPSHOT = "https://raw.githubusercontent.com/vaclavrozhon/atlas/78a7a3f4325d76d3512c115addd05a4eba788763/catalog.json"
+SNAPSHOT = "https://raw.githubusercontent.com/vaclavrozhon/atlas/e323427b4e75f78a1bcf7dea9087693221585b0f/catalog.json"
 FOCUS = {"learning", "crypto"}
 LAB, RESEARCHER = "ai_lab", "academic"
 
@@ -124,7 +124,7 @@ def main():
     else:
         with urlopen(SNAPSHOT, timeout=30) as response:
             data = json.load(response)
-    if data["meta"]["version"] != "65c18b4b8b42accfd380":
+    if data["meta"]["version"] != "c35c9f664be501f997f8":
         raise ValueError("This dated analysis uses the November 28 snapshot.")
     areas, cards = data["areas"], data["cards"]
     focus_names = {a["area"] for a in areas if a["id"] in FOCUS}

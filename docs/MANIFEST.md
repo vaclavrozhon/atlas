@@ -47,7 +47,9 @@ a decimal expansion or a simple exact expression for the target. Numerical
 evidence alone is insufficient. Exact answers also qualify, and asymptotic bounds
 use the precision specified by the card.
 
-Numerical growth and complexity exponents also use absolute accuracy **0.01**.
+Numerical growth and complexity exponents use absolute accuracy **0.01** by default.
+The November 28 review selected the exact polynomial growth exponent of ordinary
+sequential calibration error for TCS-7319.
 For example, the user selected the polynomial growth exponent for TCS-0154
 on 5 November 2026. Define the exponent as an infimum of admissible polynomial
 upper bounds when a growth limit is not established. The accuracy applies to
