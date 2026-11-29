@@ -9,6 +9,9 @@ The November 28, 2026 revision records 94 public solutions across 500 problems. 
 | Both areas | 50 | 3 (6.0%) | 0 | 3 | 0/3 (0.0%) |
 | Other 33 areas | 450 | 91 (20.2%) | 49 | 42 | 49/91 (53.8%) |
 | Other eight areas with 25 cards each | 200 | 39 (19.5%) | 17 | 22 | 17/39 (43.6%) |
+| Property testing and distribution learning | 10 | 2 (20.0%) | 0 | 2 | 0/2 (0.0%) |
+| All three areas | 60 | 5 (8.3%) | 0 | 5 | 0/5 (0.0%) |
+| Other 32 areas | 440 | 89 (20.2%) | 49 | 40 | 49/89 (55.1%) |
 | All areas | 500 | 94 (18.8%) | 49 | 45 | 49/94 (52.1%) |
 
 The unit is a selected problem with a first public solution assessed above the 90% confidence threshold. Attribution follows who directed the research. A researcher-led result can involve extensive AI assistance or researchers at an industrial institution. All four uncertain cards fall outside the two focus areas and enter the denominator for the overall solution rate. The analysis uses observed public dates.
@@ -24,17 +27,29 @@ TCS500 measures public solutions of the chosen statements. Differences in proble
 
 For example, Google’s Cogentic team publicly proved a near-quadratic bound for sample compression of general VC classes. TCS-6541 asks for a linear bound. The optimal pure-DP continual-counting rate also has two public proofs. Its card, TCS-6673, is outside the selected 500. [Sample compression](https://arxiv.org/html/2611.25011v1) · [Harrison and Leeman](https://arxiv.org/abs/2609.17650v1) · [Bairaktari, Dahl and Larsen, revision 3](https://arxiv.org/abs/2607.00876v3)
 
-## First public solutions in the two focus areas
+## Adding property testing and distribution learning
+
+This exploratory comparison adds the benchmark’s full 10-problem category. Both additional solutions concern property testing. One bounds the cost of estimating how far a dense graph is from having a property. The other rules out a polynomial-query tester for submodularity. The category also has seven likely open problems and one uncertain problem. [Area and problem statements](https://vaclavrozhon.github.io/atlas/index.html?area=Property+testing+and+distribution+learning) · [Carenini and Seth](https://arxiv.org/abs/2611.04276) · [Palit and Yoshida](https://arxiv.org/abs/2611.02374v1)
+
+Researchers led all five public solutions across the three areas. In the other 32 areas, researchers led 40 and labs led 49. As shares of all selected problems, the researcher-led rates are close (5/60 or 8.3% here, 40/440 or 9.1% elsewhere). The corresponding lab-led rates are 0/60 and 49/440 (11.1%).
+
+The area-level comparison preserves the observed group sizes. Choose two of the ten 25-problem areas and one of the twenty-five 10-problem areas. Three of the large areas and ten of the small areas have zero lab-led solutions, including small areas with no public solutions. Of the 1,125 possible triples, 30 have zero lab-led solutions. The one-sided permutation value is 30/1,125 = 0.0267. The third area was added after examining the original comparison, so this is an exploratory result.
+
+Among solved cards, the one-sided Fisher test on 0/5 versus 49/89 lab-led solutions gives `p = 0.0223`. Counting each cited work once gives 0/5 versus 35/75 (`p = 0.0508`). For the overall rate of public solutions, 5/60 versus 89/440, the one-sided Fisher test gives `p = 0.0155`.
+
+## First public solutions in the three areas
 
 | Area | Problem | First public date | Researchers and source |
 | --- | --- | --- | --- |
 | Learning theory | TCS-6577, bandit convex optimization | 2026-07-21 | [Nived Rajaraman](https://arxiv.org/abs/2607.18652v1) |
 | Cryptography and differential privacy | TCS-0465, perfect secret sharing | 2026-08-16 | [Oded Nir](https://eccc.weizmann.ac.il/report/2026/146/) |
 | Learning theory | TCS-2336, multiclass online regret | 2026-10-23 | [Sajad Ashkezari and Shai Ben-David](https://arxiv.org/html/2610.32339v1) |
+| Property testing and distribution learning | TCS-0848, submodularity testing | 2026-11-02 | [Diptaksho Palit and Yuichi Yoshida](https://arxiv.org/abs/2611.02374v1) |
+| Property testing and distribution learning | TCS-1033, distance estimation for graph properties | 2026-11-03 | [Gaia Carenini and Cameron Seth](https://arxiv.org/abs/2611.04276) |
 
 ## All 35 research areas
 
-![Share of problems with a first public solution in each area, split by who led the work](by-area.png)
+![Share of problems with a first public solution by area and research lead. The highlighted rows show learning theory (2/25), cryptography and differential privacy (1/25), and the exploratory property testing and distribution learning category (2/10). Researchers led all five.](by-area.png)
 
 | Area | Cards | Solved (% of cards) | Lab | Researcher | Lab share of solves | Uncertain |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

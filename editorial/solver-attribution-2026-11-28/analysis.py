@@ -1,4 +1,4 @@
-"""Compare first public solutions in two named TCS500 areas with the other areas."""
+"""Compare first public solutions in two TCS500 areas and a three-area extension."""
 import argparse
 import json
 import math
@@ -11,6 +11,7 @@ from urllib.request import urlopen
 
 SNAPSHOT = "https://raw.githubusercontent.com/vaclavrozhon/atlas/e323427b4e75f78a1bcf7dea9087693221585b0f/catalog.json"
 FOCUS = {"learning", "crypto"}
+ADDITIONAL_AREA = "testing"
 LAB, RESEARCHER = "ai_lab", "academic"
 
 
@@ -67,20 +68,37 @@ def plot_areas(areas, counts, path):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from matplotlib.patches import Patch
+    from matplotlib.patches import Patch, Rectangle
 
     lab_color, researcher_color = "#216464", "#d08a4b"
     ink, muted, grid = "#1c3033", "#526365", "#e3e9e7"
+    highlight, secondary = "#522b73", "#61516e"
     fig = plt.figure(figsize=(9.8, 12.5), facecolor="white")
     ax = fig.add_axes([.457, .055, .492, .801])
     # A blank row separates the two editorial area sizes.
     y = [i + int(a["count"] == 10) * 1.4 for i, a in enumerate(areas)]
     for a, pos in zip(areas, y):
         n = a["count"]
-        lab = counts[a["area"]][LAB] * 100 / n
-        researcher = counts[a["area"]][RESEARCHER] * 100 / n
-        if a["id"] in FOCUS:
-            ax.axhspan(pos - .44, pos + .44, color="#edf4f2", zorder=0)
+        area_counts = counts[a["area"]]
+        lab = area_counts[LAB] * 100 / n
+        researcher = area_counts[RESEARCHER] * 100 / n
+        primary = a["id"] in FOCUS
+        if primary or a["id"] == ADDITIONAL_AREA:
+            # Span the labels as well as the bars. The two original fields have a
+            # darker band and a solid left rule; the exploratory field is lighter.
+            color = highlight if primary else secondary
+            row = ax.get_yaxis_transform()
+            ax.add_patch(Rectangle((-.83, pos - .46), 1.85, .92, transform=row,
+                                   facecolor="#e5d6f3" if primary else "#f2edf6",
+                                   edgecolor="none", clip_on=False, zorder=-2))
+            if primary:
+                ax.add_patch(Rectangle((-.83, pos - .46), .014, .92, transform=row,
+                                       facecolor=highlight, edgecolor="none",
+                                       clip_on=False, zorder=-1))
+            solved = area_counts[LAB] + area_counts[RESEARCHER]
+            ax.text(lab + researcher + 3, pos, f"{solved}/{n} solved · {area_counts[LAB]} lab-led",
+                    va="center", color=color, weight="bold" if primary else "normal",
+                    fontsize=10 if primary else 9)
         ax.barh(pos, lab, color=lab_color, height=.54, zorder=2)
         ax.barh(pos, researcher, left=lab, color=researcher_color, height=.54, zorder=2)
         if lab + researcher == 0:
@@ -92,7 +110,9 @@ def plot_areas(areas, counts, path):
     ax.tick_params(axis="both", length=0, pad=6, labelsize=9, labelcolor=muted)
     for label, area in zip(ax.get_yticklabels(), areas):
         if area["id"] in FOCUS:
-            label.set(weight="bold", color=ink)
+            label.set(weight="bold", color=highlight, fontsize=10.2)
+        elif area["id"] == ADDITIONAL_AREA:
+            label.set(weight="bold", color=secondary)
         else:
             label.set(color=ink)
     ax.grid(axis="x", color=grid, linewidth=.7, zorder=0)
@@ -127,25 +147,31 @@ def main():
     if data["meta"]["version"] != "c35c9f664be501f997f8":
         raise ValueError("This dated analysis uses the November 28 snapshot.")
     areas, cards = data["areas"], data["cards"]
-    focus_names = {a["area"] for a in areas if a["id"] in FOCUS}
-    focus = [c for c in cards if c["area"] in focus_names]
-    others = [c for c in cards if c["area"] not in focus_names]
     by_area = {a["area"]: tally(c for c in cards if c["area"] == a["area"]) for a in areas}
-    first, rest = tally(focus), tally(others)
-    a, b = first[LAB], first[RESEARCHER]
-    c, d = rest[LAB], rest[RESEARCHER]
-    print("Lab share among solved cards, one-sided Fisher p:", fisher_less(a, b, c, d))
-    print("Solution rate, one-sided Fisher p:", fisher_less(a+b, len(focus)-a-b, c+d, len(others)-c-d))
-    f_works, r_works = source_counts(focus), source_counts(others)
-    assert not set.union(*f_works.values()).intersection(set.union(*r_works.values()))
-    assert not (f_works[LAB] & f_works[RESEARCHER] or r_works[LAB] & r_works[RESEARCHER])
-    works_table = [len(group[key]) for group in (f_works, r_works) for key in (LAB, RESEARCHER)]
-    print("Distinct cited works [focus lab, focus researcher, other lab, other researcher]:", works_table)
-    print("Lab share among distinct works, one-sided Fisher p:", fisher_less(*works_table))
     large = [ar["area"] for ar in areas if ar["count"] == 25]
+    small = [ar["area"] for ar in areas if ar["count"] == 10]
     pairs = list(combinations(large, 2))
-    no_lab = sum(by_area[x][LAB] + by_area[y][LAB] == 0 for x, y in pairs)
-    print(f"Equally large area pairs with zero lab firsts: {no_lab}/{len(pairs)}")
+    triples = [(*pair, other) for pair in pairs for other in small]
+    for ids, comparison_sets in [(FOCUS, pairs), (FOCUS | {ADDITIONAL_AREA}, triples)]:
+        names = {ar["area"] for ar in areas if ar["id"] in ids}
+        focus = [card for card in cards if card["area"] in names]
+        others = [card for card in cards if card["area"] not in names]
+        first, rest = tally(focus), tally(others)
+        a, b = first[LAB], first[RESEARCHER]
+        c, d = rest[LAB], rest[RESEARCHER]
+        print(f"\n{' + '.join(sorted(names))} ({len(focus)} cards versus {len(others)})")
+        print("First public solutions [focus lab, focus researcher, other lab, other researcher]:", [a, b, c, d])
+        print("Lab share among solved cards, one-sided Fisher p:", fisher_less(a, b, c, d))
+        print("Solution rate, one-sided Fisher p:", fisher_less(a+b, len(focus)-a-b, c+d, len(others)-c-d))
+        f_works, r_works = source_counts(focus), source_counts(others)
+        assert not set.union(*f_works.values()).intersection(set.union(*r_works.values()))
+        assert not (f_works[LAB] & f_works[RESEARCHER] or r_works[LAB] & r_works[RESEARCHER])
+        works_table = [len(group[key]) for group in (f_works, r_works) for key in (LAB, RESEARCHER)]
+        print("Distinct cited works [focus lab, focus researcher, other lab, other researcher]:", works_table)
+        print("Lab share among distinct works, one-sided Fisher p:", fisher_less(*works_table))
+        extreme = sum(sum(by_area[name][LAB] for name in group) <= a for group in comparison_sets)
+        print(f"Size-matched area sets with at most {a} lab firsts: {extreme}/{len(comparison_sets)}",
+              f"(one-sided permutation p = {extreme/len(comparison_sets):.6f})")
     print()
     print("| Area | Cards | Solved (% of cards) | Lab | Researcher | Lab share of solves | Uncertain |")
     print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
