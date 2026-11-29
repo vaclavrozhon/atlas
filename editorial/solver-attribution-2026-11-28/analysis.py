@@ -1,9 +1,10 @@
-"""Compare first public solutions in two TCS500 areas and a three-area extension."""
+"""Compare first public solutions by field and rank the four selected TCS500 areas."""
 import argparse
 import json
 import math
 import re
 from collections import Counter
+from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -11,7 +12,8 @@ from urllib.request import urlopen
 
 SNAPSHOT = "https://raw.githubusercontent.com/vaclavrozhon/atlas/e323427b4e75f78a1bcf7dea9087693221585b0f/catalog.json"
 FOCUS = {"learning", "crypto"}
-ADDITIONAL_AREA = "testing"
+PROPERTY_TESTING = "testing"
+FOUR_AREAS = FOCUS | {PROPERTY_TESTING, "optimization"}
 LAB, RESEARCHER = "ai_lab", "academic"
 
 
@@ -64,6 +66,45 @@ def shares(label, counts):
     return f"| {label} | {total} | {solved} ({solved / total:.1%}) | {lab} | {researcher} | {lab_share} | {counts['uncertain']} |"
 
 
+def print_rank_test(areas, counts, selected, *, solved_only):
+    """Enumerate the one-sided rank-sum test, with and without matching area sizes."""
+    scores = {}
+    sizes = {}
+    for area in areas:
+        group = counts[area["area"]]
+        denominator = group[LAB] + group[RESEARCHER] if solved_only else area["count"]
+        if denominator:
+            scores[area["id"]] = Fraction(group[LAB], denominator)
+            sizes[area["id"]] = area["count"]
+
+    # Each distinct rate gets the average of the one-based ranks it occupies.
+    rank_by_score = {}
+    first_rank = 1
+    for score, ties in sorted(Counter(scores.values()).items()):
+        last_rank = first_rank + ties - 1
+        rank_by_score[score] = Fraction(first_rank + last_rank, 2)
+        first_rank = last_rank + 1
+    ranks = {name: rank_by_score[score] for name, score in scores.items()}
+    observed = sum(ranks[name] for name in selected)
+    selected_sizes = sorted(sizes[name] for name in selected)
+    total = extreme = matched_total = matched_extreme = 0
+    for group in combinations(ranks, len(selected)):
+        in_lower_tail = sum(ranks[name] for name in group) <= observed
+        total += 1
+        extreme += in_lower_tail
+        if sorted(sizes[name] for name in group) == selected_sizes:
+            matched_total += 1
+            matched_extreme += in_lower_tail
+
+    denominator_label = "solved cards" if solved_only else "all cards"
+    print(f"\nArea ranks by lab firsts / {denominator_label} ({len(ranks)} eligible areas)")
+    for name in sorted(selected):
+        print(f"  {name}: rate {scores[name]}, rank {float(ranks[name]):g}")
+    print(f"Observed rank sum: {float(observed):g}")
+    print(f"All area sets: {extreme}/{total} (one-sided p = {extreme/total:.6f})")
+    print(f"Matched area sizes: {matched_extreme}/{matched_total} (one-sided p = {matched_extreme/matched_total:.6f})")
+
+
 def plot_areas(areas, counts, path):
     import matplotlib
     matplotlib.use("Agg")
@@ -83,9 +124,9 @@ def plot_areas(areas, counts, path):
         lab = area_counts[LAB] * 100 / n
         researcher = area_counts[RESEARCHER] * 100 / n
         primary = a["id"] in FOCUS
-        if primary or a["id"] == ADDITIONAL_AREA:
+        if a["id"] in FOUR_AREAS:
             # Span the labels as well as the bars. The two original fields have a
-            # darker band and a solid left rule; the exploratory field is lighter.
+            # darker band and a solid left rule. The two additional fields are lighter.
             color = highlight if primary else secondary
             row = ax.get_yaxis_transform()
             ax.add_patch(Rectangle((-.83, pos - .46), 1.85, .92, transform=row,
@@ -111,7 +152,7 @@ def plot_areas(areas, counts, path):
     for label, area in zip(ax.get_yticklabels(), areas):
         if area["id"] in FOCUS:
             label.set(weight="bold", color=highlight, fontsize=10.2)
-        elif area["id"] == ADDITIONAL_AREA:
+        elif area["id"] in FOUR_AREAS:
             label.set(weight="bold", color=secondary)
         else:
             label.set(color=ink)
@@ -152,7 +193,7 @@ def main():
     small = [ar["area"] for ar in areas if ar["count"] == 10]
     pairs = list(combinations(large, 2))
     triples = [(*pair, other) for pair in pairs for other in small]
-    for ids, comparison_sets in [(FOCUS, pairs), (FOCUS | {ADDITIONAL_AREA}, triples)]:
+    for ids, comparison_sets in [(FOCUS, pairs), (FOCUS | {PROPERTY_TESTING}, triples)]:
         names = {ar["area"] for ar in areas if ar["id"] in ids}
         focus = [card for card in cards if card["area"] in names]
         others = [card for card in cards if card["area"] not in names]
@@ -172,6 +213,13 @@ def main():
         extreme = sum(sum(by_area[name][LAB] for name in group) <= a for group in comparison_sets)
         print(f"Size-matched area sets with at most {a} lab firsts: {extreme}/{len(comparison_sets)}",
               f"(one-sided permutation p = {extreme/len(comparison_sets):.6f})")
+    four = sum((by_area[ar["area"]] for ar in areas if ar["id"] in FOUR_AREAS), Counter())
+    rest = sum((by_area[ar["area"]] for ar in areas if ar["id"] not in FOUR_AREAS), Counter())
+    print("\nFour areas and their complement:")
+    print(shares("Four areas", four))
+    print(shares("Other 31 areas", rest))
+    print_rank_test(areas, by_area, FOUR_AREAS, solved_only=False)
+    print_rank_test(areas, by_area, FOUR_AREAS, solved_only=True)
     print()
     print("| Area | Cards | Solved (% of cards) | Lab | Researcher | Lab share of solves | Uncertain |")
     print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
