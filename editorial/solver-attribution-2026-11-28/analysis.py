@@ -113,9 +113,9 @@ def plot_areas(areas, counts, path):
 
     lab_color, researcher_color = "#216464", "#d08a4b"
     ink, muted, grid = "#1c3033", "#526365", "#e3e9e7"
-    highlight, secondary = "#522b73", "#61516e"
-    fig = plt.figure(figsize=(9.8, 12.5), facecolor="white")
-    ax = fig.add_axes([.457, .055, .492, .801])
+    highlight = "#522b73"
+    fig = plt.figure(figsize=(9.8, 10.55), facecolor="white")
+    ax = fig.add_axes([.457, .011, .492, .951])
     # A blank row separates the two editorial area sizes.
     y = [i + int(a["count"] == 10) * 1.4 for i, a in enumerate(areas)]
     for a, pos in zip(areas, y):
@@ -123,23 +123,13 @@ def plot_areas(areas, counts, path):
         area_counts = counts[a["area"]]
         lab = area_counts[LAB] * 100 / n
         researcher = area_counts[RESEARCHER] * 100 / n
-        primary = a["id"] in FOCUS
         if a["id"] in FOUR_AREAS:
-            # Span the labels as well as the bars. The two original fields have a
-            # darker band and a solid left rule. The two additional fields are lighter.
-            color = highlight if primary else secondary
             row = ax.get_yaxis_transform()
             ax.add_patch(Rectangle((-.83, pos - .46), 1.85, .92, transform=row,
-                                   facecolor="#e5d6f3" if primary else "#f2edf6",
-                                   edgecolor="none", clip_on=False, zorder=-2))
-            if primary:
-                ax.add_patch(Rectangle((-.83, pos - .46), .014, .92, transform=row,
-                                       facecolor=highlight, edgecolor="none",
-                                       clip_on=False, zorder=-1))
-            solved = area_counts[LAB] + area_counts[RESEARCHER]
-            ax.text(lab + researcher + 3, pos, f"{solved}/{n} solved · {area_counts[LAB]} lab-led",
-                    va="center", color=color, weight="bold" if primary else "normal",
-                    fontsize=10 if primary else 9)
+                                   facecolor="#e5d6f3", edgecolor="none", clip_on=False, zorder=-2))
+            ax.add_patch(Rectangle((-.83, pos - .46), .014, .92, transform=row,
+                                   facecolor=highlight,
+                                   edgecolor="none", clip_on=False, zorder=-1))
         ax.barh(pos, lab, color=lab_color, height=.54, zorder=2)
         ax.barh(pos, researcher, left=lab, color=researcher_color, height=.54, zorder=2)
         if lab + researcher == 0:
@@ -150,10 +140,8 @@ def plot_areas(areas, counts, path):
     ax.xaxis.tick_top()
     ax.tick_params(axis="both", length=0, pad=6, labelsize=9, labelcolor=muted)
     for label, area in zip(ax.get_yticklabels(), areas):
-        if area["id"] in FOCUS:
+        if area["id"] in FOUR_AREAS:
             label.set(weight="bold", color=highlight, fontsize=10.2)
-        elif area["id"] in FOUR_AREAS:
-            label.set(weight="bold", color=secondary)
         else:
             label.set(color=ink)
     ax.grid(axis="x", color=grid, linewidth=.7, zorder=0)
@@ -162,15 +150,10 @@ def plot_areas(areas, counts, path):
     for pos, text in [(-.96, "25 problems per area"), (y[10] - 1.26, "10 problems per area")]:
         ax.text(-.035, pos, text, transform=ax.get_yaxis_transform(),
                 ha="right", va="center", fontsize=9, color=muted, weight="bold")
-    fig.text(.055, .967, "Who published the first solution?", fontsize=23, color=ink, weight="bold")
-    fig.text(.056, .937, "Share of problems in each TCS500 area  ·  November 28, 2026",
-             fontsize=11, color=muted)
-    fig.legend(handles=[Patch(color=lab_color, label="AI lab–led"),
-                        Patch(color=researcher_color, label="Researcher-led")],
-               loc="upper left", bbox_to_anchor=(.05, .923), frameon=False,
-               ncols=2, handlelength=1.4, columnspacing=2.1, labelcolor=ink)
-    fig.text(.055, .021, "Each problem counts once. Researchers may use AI. Only full public solutions above the 90% threshold count.",
-             color=muted, fontsize=9)
+    fig.legend(handles=[Patch(color=lab_color, label="AI lab–led solution"),
+                        Patch(color=researcher_color, label="Researcher-led solution")],
+               loc="center left", bbox_to_anchor=(.044, .978), frameon=False,
+               ncols=2, fontsize=9, handlelength=1.3, columnspacing=1.5, labelcolor=ink)
     fig.savefig(path, dpi=165, facecolor="white", metadata={"Software": "Matplotlib"})
     plt.close(fig)
 
