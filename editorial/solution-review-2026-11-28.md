@@ -1,0 +1,16 @@
+# TCS500 changes on November 28, 2026
+
+The benchmark records public solutions for 96 of 500 cards (19.2%). Four assessments are uncertain and 400 are likely open. The previous release counted 95 public solutions. The added solution first appeared on November 2, which is where it enters the progress curve.
+
+## Solution assessments
+
+- **TCS-0848, polynomial-query submodularity testing.** Diptaksho Palit and Yuichi Yoshida settle the question negatively. Fix any rational distance between zero and $10^{-8}$. Their Theorem 1.1 forces at least $2^{\sqrt{n}/5}$ queries on real-valued set functions, even allowing adaptivity and two-sided error. The proof covers infinitely many dimensions, enough to contradict any one-sided tester with a uniform polynomial query bound. The first public evidence located is arXiv v1 on November 2. The benchmark credits the authors as a researcher-led team. [Manuscript and date](https://arxiv.org/abs/2611.02374v1) · [Theorem 1.1](https://arxiv.org/html/2611.02374v1)
+- **TCS-7396, estimating sparse binary matrix rank.** Yuichi Yoshida’s November 25 draft gives a candidate positive answer. Theorem 1.4(i) claims a linear lower bound for randomized adaptive row and column queries, with degree at most three, fixed additive-error fraction and per-input success probability at least two thirds. Section 9 pads the construction to every sufficiently large matrix dimension. The public record discloses substantial AI assistance. Independent verification is pending. The editorial assessment is 75%, and the candidate date is recorded in the card’s history. [Research draft and disclosure](https://hexagonmath.org/2611.01037v1) · [Theorem 1.4 and proof](https://hexagonmath.org/pdf/2611.01037v1)
+
+## Selection
+
+**TCS-4763, vertex-capacitated parallel approximate maximum flow**, moves to the local reserve. The remaining references identify the precise open question in Haeupler and coauthors’ Open Problem 8.1 and the edge-capacitated benchmark in Agarwal and coauthors. We removed two papers about different minimum-cost flow problems from the card. This 2025 refinement was already flagged in the November 24 selection review for its proximity to the retained parallel flow question. [Open Problem 8.1](https://arxiv.org/pdf/2510.20456v1) · [Edge-capacitated comparison](https://arxiv.org/abs/2402.14950) · [Earlier editorial review](community-interest-review-2026-11-24.md)
+
+**TCS-0969, one-pass memory for approximating the longest increasing subsequence**, takes its place in Distributed, parallel and sublinear algorithms. Chakrabarti asked for the randomized streaming space complexity at Bertinoro in 2011. The question is how much information about a sequence an algorithm must retain to estimate its longest increasing subsequence within a factor of two. The ITCS 2026 paper explains why its white-box adversarial lower bound leaves the fixed-stream question open. The November 24 small-space exact algorithm allows repeated reads. [Original problem](https://sublinear.info/44) · [ITCS 2026](https://doi.org/10.4230/LIPIcs.ITCS.2026.64) · [November read-only algorithm](https://arxiv.org/abs/2611.31831v1)
+
+Both selection changes concern cards assessed as likely open. The ten large areas still have 25 cards each and the other 25 have 10 each. The Top 50, Top 100 and Top 200 retain their membership and order.

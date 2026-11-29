@@ -3,7 +3,7 @@
 The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
 computer science. Its source library documents the problems and their solutions. The public reader shows the 500 selected problems, including dated assessments of discoveries since the benchmark cutoff.
 
-The 24 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The source library also contains 27 yellow reserves and 628 red cards. The catalogue includes 33 shared definitions. [Current selection and category moves](editorial/selection-refill-2026-11-24.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
+The 28 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The source library also contains 28 yellow reserves and 627 red cards. The catalogue includes 33 shared definitions. [November 28 changes](editorial/solution-review-2026-11-28.md) · [November 24 selection and category moves](editorial/selection-refill-2026-11-24.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
 
 The top 50, 100 and 200 are nested selections from those 500, with places allocated across all 35 categories. [Current rankings by category](data/green_subsets.json) · [November 20 ranked subsets](editorial/final-500-2026-11-20/subsets.md)
 
