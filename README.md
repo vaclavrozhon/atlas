@@ -3,6 +3,8 @@
 The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
 computer science. Its source library documents the problems and their solutions. The public reader shows the 500 selected problems, including dated assessments of discoveries since the benchmark cutoff.
 
+As of December 1, 2026, **95 of 500 problems (19.0%)** have a likely public solution, 401 are likely open and four are uncertain. The November 3 revision on randomized voting meets the benchmark’s numerical tolerance. [December 1 review](editorial/solution-review-2026-12-01.md) · [Live progress](https://vaclavrozhon.github.io/atlas/progress.html)
+
 The 29 November 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. Proof complexity now includes [NP versus coNP](https://vaclavrozhon.github.io/atlas/index.html#TCS-0002). The question about [resolution length at logarithmic clause space](data/cards/TCS-6766.json) moved to the yellow reserve. The source library now contains 31 yellow reserves and 624 red cards. The catalogue includes 33 shared definitions. [November 28 changes](editorial/solution-review-2026-11-28.md) · [November 24 selection and category moves](editorial/selection-refill-2026-11-24.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
 
 The top 50, 100 and 200 are nested selections from those 500, with places allocated across all 35 categories. [Current rankings by category](data/green_subsets.json) · [November 20 ranked subsets](editorial/final-500-2026-11-20/subsets.md)
