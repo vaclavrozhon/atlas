@@ -24,6 +24,15 @@ def main():
     green = read('build/selected-green.json')
     yellow = read('build/selected-yellow.json')
     assert set(ids) == {c['id'] for c in green['cards'] + yellow['cards']}
+    selection = catalogue['meta']['final_selection']
+    assert review['selection_version'] == selection['version']
+    subsets = catalogue['meta']['green_subsets']
+    if subsets['edition'] == selection['reviewed_on']:
+        green_ids = sorted(c['id'] for c in green['cards'])
+        cohort_hash = hashlib.sha256(('\n'.join(green_ids) + '\n').encode()).hexdigest()
+        assert subsets['parent_cohort_sha256'] == cohort_hash
+        assert subsets['selection_version'] == selection['version']
+        assert all(set(members) <= set(green_ids) for members in subsets['member_ids'].values())
     areas = {a['area'] for a in catalogue['areas']}
     assert all(v['area_at_review'] in areas for v in records.values())
     published = {c['id']: c['solution_assessment'] for c in catalogue['cards'] if 'solution_assessment' in c}
