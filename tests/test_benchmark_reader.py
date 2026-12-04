@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from lean_targets import MANIFEST, attach_targets
 from public_files import EXPORT_FILES, RETIRED_EXPORTS
 from publish import publish
+from solution_progress import progress_page
 
 site = ROOT / 'build'
 load = lambda name: json.loads((site / name).read_text())
@@ -79,4 +80,26 @@ assert set(load('updates-delta.json')['changed_ids']) == ids and not load('updat
 assert all(c['id'] in ids for c in load('updates-delta.json')['cards'])
 publish(site)
 assert load('catalog.json') == data and not load('updates-delta.json')['changed_ids']
+# A later proof moves one existing solution between colors, even after the last review.
+def timeline(cards):
+    fixture = dict(meta={'cutoff': '2026-01-01'}, areas=[{'area': 'a', 'label': 'Area A'}], cards=cards)
+    html = progress_page(fixture)
+    marker = '<script id="timeline-data" type="application/json">'
+    return json.loads(html.split(marker, 1)[1].split('</script>', 1)[0])['points']
+
+
+def solution(identifier, published, proved=None):
+    assessment = dict(solved=True, reviewed_on='2026-01-03', public_date=published,
+                      solution_url='https://example.org/paper', attribution={'credit': 'Author'})
+    if proved:
+        assessment['lean_proof'] = {'date': proved, 'url': 'https://example.org/proof'}
+    return dict(id=identifier, title=identifier, area='a', solution_assessment=assessment)
+
+
+sample = [solution('TCS-0001', '2026-01-01', '2026-01-03'),
+          solution('TCS-0002', '2026-01-03', '2026-01-05'),
+          solution('TCS-0003', '2026-01-03', '2026-01-03')]
+assert timeline(sample) == [['2026-01-01', 1, 0], ['2026-01-03', 3, 2], ['2026-01-05', 3, 3]]
+open_card = dict(id='TCS-0004', title='Open', area='a', solution_assessment=dict(solved=False, reviewed_on='2026-01-03'))
+assert timeline([open_card]) == [['2026-01-01', 0, 0], ['2026-01-03', 0, 0]]
 print(f"Public benchmark: {len(ids)} problems, {len(expected_edges)} edges, {len(data['areas'])} categories.")

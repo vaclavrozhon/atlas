@@ -30,7 +30,7 @@ definitions, proof criteria, references and related problems. Filters include
 category, solution status and the dated top 50, 100 and 200 subsets. About & downloads
 includes the glossary, public exports and the GitHub suggestion form.
 
-Progress uses the selected cards’ first public solution dates and the latest recorded review date. The publisher embeds the cumulative counts and the stacked bars for each research area in `progress.html`. The bundled D3 draws the observed steps offline and online.
+Progress counts each problem once, starting on the first public date of its solution. When the benchmark has a sourced Lean proof of the full result, the chart moves its share from light to dark green on the proof date. The timeline, research-area bars, map and catalogue use the same status colors. The published solution CSV includes the Lean proof date and source.
 
 The public card schema is in `scripts/public_catalog.py`; the same records feed
 the catalogue, downloadable subsets and live updates. `scripts/public_files.py`

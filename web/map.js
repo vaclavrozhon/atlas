@@ -9,6 +9,14 @@
   const norm=s=>math.plain(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const active=c=>c?.selection?.color==='green';
   const number=n=>n.toLocaleString('en');
+  const solution=window.ATLAS_SOLUTION;
+  const styles=getComputedStyle(canvas),colors={};
+  for(const [key,label] of Object.entries(solution.labels)){
+    const item=document.createElement('li');
+    item.className='status '+key;item.textContent=label;
+    $('map-legend').append(item);
+    colors[key]=styles.getPropertyValue('--status-'+key).trim();
+  }
   let data=window.TCS_ATLAS,nodes=[],links=[],byId=new Map(),areas=new Map(),neighbors=new Map();
   let width=1,height=1,transform=d3.zoomIdentity,simulation=null,hovered=null,pinned=false,dragging=false;
   let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,hideTimer=0,initial=true,warming=false;
@@ -66,7 +74,7 @@
     if(changed||preview.hidden){
       const c=node.card,a=areas.get(c.area),description=savedDescription(c);
       preview.dataset.id=c.id;
-      $('map-preview-meta').textContent=c.id+' · '+(a?.label||c.area);
+      $('map-preview-meta').textContent=c.id+' · '+(a?.label||c.area)+' · '+solution.labels[node.status];
       $('map-preview-title').textContent=c.title;
       $('map-preview-text').innerHTML=math.paragraphs(description.text);
       math.render($('map-preview-title'));
@@ -105,7 +113,7 @@
       if(x < -30||y < -30||x>width+30||y>height+30)continue;
       ctx.globalAlpha=emphasis(n)?1:.12;
       ctx.beginPath();ctx.arc(n.x,n.y,Math.max(n.r,3/transform.k),0,Math.PI*2);
-      ctx.fillStyle='#44795b';ctx.fill();
+      ctx.fillStyle=colors[n.status];ctx.fill();
       ctx.strokeStyle='#ffffff';ctx.lineWidth=.7/transform.k;ctx.stroke();
       if(n===hovered){ctx.beginPath();ctx.arc(n.x,n.y,Math.max(n.r,3/transform.k)+3/transform.k,0,Math.PI*2);ctx.strokeStyle='#1c3929';ctx.lineWidth=1.7/transform.k;ctx.stroke();}
     }
@@ -202,7 +210,7 @@
       const before=old.get(c.id),a=areas.get(c.area),i=next.areas.findIndex(a=>a.area===c.area);
       const j=offsets.get(c.area)||0;offsets.set(c.area,j+1);
       const angle=i*2.39996323,ring=210*Math.sqrt(i+1),local=j*2.39996323,spread=13*Math.sqrt(j+1);
-      return {id:c.id,card:c,r:4.4,x:before?.x??Math.cos(angle)*ring+Math.cos(local)*spread,y:before?.y??Math.sin(angle)*ring+Math.sin(local)*spread,
+      return {id:c.id,card:c,status:solution.status(c),r:4.4,x:before?.x??Math.cos(angle)*ring+Math.cos(local)*spread,y:before?.y??Math.sin(angle)*ring+Math.sin(local)*spread,
         search:norm([c.id,...(c.permalink_aliases||c.merged_from||[]),c.title,a?.label||c.area,...(c.working_summary?.sentences||[]),c.formal].join(' '))};
     });
     byId=new Map(nodes.map(n=>[n.id,n]));neighbors=new Map(nodes.map(n=>[n.id,new Set()]));

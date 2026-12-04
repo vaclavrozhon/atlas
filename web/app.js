@@ -4,15 +4,11 @@
   const $ = id => document.getElementById(id);
   const math = window.ATLAS_MATH, definitions = window.ATLAS_DEFINITIONS;
   const state = {matches: []};
-  const statusLabels = {open: 'Likely open', solved: 'Public solution likely', uncertain: 'Uncertain'};
+  const {labels: statusLabels, status} = window.ATLAS_SOLUTION;
   let data, byId, labels, searchable, subsets, browsingOrder, fetching = false;
   const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normalize = text => math.plain(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const textOnlyLinks = text => text.replace(/\[([^\]]+)\]\(definitions\.html#[a-z-]+\)/g, '$1');
-  function status(card) {
-    const flag = card.solution_assessment?.solved;
-    return flag === true ? 'solved' : flag === false ? 'open' : 'uncertain';
-  }
   function summary(card) {
     const sentences = card.working_summary?.sentences || [];
     const text = sentences.length ? sentences.slice(0, /asks (whether|for)|\?$/.test(sentences[0]) ? 1 : 2).join(' ') : math.excerpt(card.formal, 205);
@@ -38,6 +34,12 @@
     if (a.solution_url) {
       result += '<p>' + urlLink(a.solution_url, 'Public solution') + ' · <time>' + esc(a.public_date) + '</time>' +
         (a.attribution?.credit ? ' · ' + esc(a.attribution.credit) : '') + '</p>';
+    }
+    if (a.lean_proof) {
+      const proof = a.lean_proof;
+      result += '<p>' + urlLink(proof.url, 'Lean-verified proof') + ' · <time>' +
+        (proof.date_source ? urlLink(proof.date_source, proof.date) : esc(proof.date)) + '</time></p>';
+      if (proof.note) result += definitions.paragraphs(proof.note);
     }
     if (a.reason) result += definitions.paragraphs(a.reason);
     const evidence = (a.sources || []).filter(r => r.url !== a.solution_url);
@@ -120,7 +122,8 @@
     const query = normalize($('search').value.trim());
     const area = $('area-filter').value, solution = $('solution-filter').value, subset = subsets.get($('selection-filter').value);
     const terms = query.split(/\s+/).filter(Boolean);
-    state.matches = browsingOrder.filter(c => (!area || c.area === area) && (!solution || status(c) === solution) &&
+    state.matches = browsingOrder.filter(c => (!area || c.area === area) && (!solution || status(c) === solution ||
+      (solution === 'solved' && c.solution_assessment?.solved === true)) &&
       (!subset || subset.has(c.id)) && terms.every(t => searchable.get(c.id).includes(t)));
     const count = [area, solution, subset].filter(Boolean).length;
     $('filter-count').textContent = count ? '(' + count + ')' : '';

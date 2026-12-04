@@ -98,14 +98,21 @@ const {pathToFileURL}=require('node:url');
     const fixture=structuredClone(original),a=structuredClone(original.cards.find(c=>c.id===graph.first)),b=structuredClone(a),retired=structuredClone(a);
     a.id='TCS-99991';b.id='TCS-99992';retired.id='TCS-99993';retired.selection.color='red';
     a.title='Saved <img src=x onerror="window.UNSAFE_MAP=true"> question';a.working_summary=null;a.statement_review={status:'revised'};
+    a.solution_assessment = {solved:true, lean_proof:{url:'https://example.org/proof',date:'2026-12-03'}};
+    b.solution_assessment = {solved:true};
     a.formal='Existing question: \\(x^2+1\\).';
     a.related_problem_ids=[b.id,b.id,retired.id,'TCS-88888',a.id];b.related_problem_ids=[a.id];
     fixture.cards=[a,b,retired];fixture.meta.version='map-fixture';
     assert.equal(await page.evaluate(c=>ATLAS_MAP.applyCatalogue(c),fixture),false,'Mixed snapshots cannot reach the map');
     fixture.cards=[a,b];
     await page.evaluate(c=>ATLAS_MAP.applyCatalogue(c),fixture);
+    assert.deepEqual(await page.evaluate(()=>ATLAS_MAP.nodes.map(n=>n.status)), ['lean','likely']);
+    assert.deepEqual(await page.locator('#map-legend li').evaluateAll(items=>items.slice(0,2).map(item=>[
+      item.textContent, getComputedStyle(item,'::before').backgroundColor
+    ])), [['Lean-verified','rgb(33, 99, 68)'],['Public solution likely','rgb(152, 204, 148)']]);
     assert.equal(await page.evaluate(()=>ATLAS_MAP.nodes.length),2);assert.equal(await page.evaluate(()=>ATLAS_MAP.links.length),1);
     await page.locator('#map-search').fill(a.id);await page.locator('#map-results button').click();
+    assert.match(await page.locator('#map-preview-meta').innerText(),/Lean-verified/);
     assert.equal(await page.locator('#map-preview-title').innerText(),a.title);assert.equal(await page.locator('#map-preview img').count(),0);
     assert.equal(await page.locator('#map-preview-text .katex').count(),1);assert.match(await page.locator('#map-preview-text').innerText(),/Existing question/i);
     assert(!(await page.evaluate(()=>window.UNSAFE_MAP)));

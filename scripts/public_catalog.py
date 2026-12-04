@@ -122,6 +122,8 @@ def public_card(raw):
             assessment['probability_solved_upper_bound'] = .05
         assessment['reason'] = public_wording(a['reason'])
         assessment['sources'] = references(a['sources'])
+        if a.get('lean_proof'):
+            assessment['lean_proof'] = keep(a['lean_proof'], 'url date note date_source')
         if a.get('attribution'):
             assessment['attribution'] = keep(a['attribution'], 'group credit basis source_url')
         card['solution_assessment'] = assessment

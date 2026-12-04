@@ -1,6 +1,6 @@
 """The static reader's distribution manifest. Source archives never belong on Pages."""
 WEB_ASSETS = (
-    '.nojekyll', 'index.html', 'app.js', 'proposal.js', 'style.css', 'math.js', 'problem-age.js',
+    '.nojekyll', 'index.html', 'app.js', 'proposal.js', 'style.css', 'math.js', 'problem-age.js', 'solution-status.js',
     'map.html', 'map.js', 'map.css', 'progress.js', 'progress.css', 'definitions.html', 'definitions.js',
 )
 EXPORT_FILES = (

@@ -4,7 +4,9 @@ import datetime
 import json
 from urllib.parse import urlsplit
 
+from lean_targets import glossary_text, statement_hash
 from paths import DATA
+from public_catalog import public_wording
 
 
 def validate_assessment(card_id, record):
@@ -39,11 +41,34 @@ def validate_assessment(card_id, record):
 
 def attach_solution_assessments(data):
     records = json.loads((DATA / 'solution_assessments.json').read_text())['assessments']
+    proofs = json.loads((DATA / 'lean_proofs.json').read_text())
+    glossary = glossary_text(data['shared_definitions'])
+    for card_id, proof in proofs.items():
+        if card_id not in records or not isinstance(proof.get('note'), str) or not proof['note'].strip():
+            raise ValueError(f'{card_id}: Lean proof needs an assessment and a scope note')
+        for key in ('url', 'date_source'):
+            parts = urlsplit(proof[key])
+            if parts.scheme != 'https' or not parts.netloc:
+                raise ValueError(f'{card_id}: invalid Lean proof {key}')
+        datetime.date.fromisoformat(proof['date'])
     for card_id, record in records.items():
         validate_assessment(card_id, record)
     for card in data['cards']:
         if card['id'] in records:
-            card['solution_assessment'] = records[card['id']]
+            record = records[card['id']]
+            card['solution_assessment'] = record
+            proof = proofs.get(card['id'])
+            if proof and record['solved'] is True:
+                statement = dict(card)
+                for key in ('formal', 'definitions', 'answer_criterion'):
+                    statement[key] = public_wording(card[key])
+                if proof['statement_sha256'] != statement_hash(statement, glossary):
+                    continue
+                if proof['date'] < record['public_date']:
+                    raise ValueError(f"{card['id']}: Lean proof predates the earliest recorded public solution")
+                card['solution_assessment'] = dict(record, lean_proof={
+                    key: proof[key] for key in ('url', 'date', 'date_source', 'note')
+                })
 
 
 def write_solution_exports(site, cards, atomic, csvtext):
@@ -55,9 +80,11 @@ def write_solution_exports(site, cards, atomic, csvtext):
     rows.sort(key=lambda row: (row.get('public_date') or '9999', row['id']))
     atomic(site / 'solution-assessments.json', json.dumps(rows, ensure_ascii=False, indent=2) + '\n')
     fields = ['id', 'title', 'area_at_review', 'solved', 'probability_solved', 'probability_solved_upper_bound', 'reviewed_on', 'public_date',
-              'date_basis', 'date_source', 'solution_url', 'solver_group', 'solver_credit', 'attribution_source',
+              'date_basis', 'date_source', 'solution_url', 'lean_proof_url', 'lean_proof_date', 'solver_group', 'solver_credit', 'attribution_source',
               'attribution_basis', 'reason', 'sources']
     export = [dict(row, solved={True: 'true', False: 'false', None: 'uncertain'}[row['solved']],
+                   lean_proof_url=row.get('lean_proof', {}).get('url', ''),
+                   lean_proof_date=row.get('lean_proof', {}).get('date', ''),
                    solver_group=row.get('attribution', {}).get('group', ''),
                    solver_credit=row.get('attribution', {}).get('credit', ''),
                    attribution_source=row.get('attribution', {}).get('source_url', ''),

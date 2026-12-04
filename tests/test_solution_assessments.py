@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from solution_assessments import validate_assessment
+from solution_assessments import attach_solution_assessments, validate_assessment
 
 
 def read(name):
@@ -18,6 +18,7 @@ def read(name):
 def main():
     review = read('data/solution_assessments.json')
     records = review['assessments']
+    proofs = read('data/lean_proofs.json')
     ids = sorted(records)
     assert hashlib.sha256(('\n'.join(ids) + '\n').encode()).hexdigest() == review['cohort_sha256']
     catalogue = read('build/catalog.json')
@@ -58,9 +59,21 @@ def main():
             assert not flat['probability_solved_upper_bound']
         assert flat['public_date'] == (record.get('public_date') or '')
         assert flat['solution_url'] == (record.get('solution_url') or '')
+        proof = row.get('lean_proof', {})
+        assert flat['lean_proof_date'] == proof.get('date', '')
+        assert flat['lean_proof_url'] == proof.get('url', '')
+        if proof:
+            assert row['solved'] is True and proof['date'] >= row['public_date']
+            saved = proofs[row['id']]
+            assert proof == {k: saved[k] for k in ('date', 'url', 'date_source', 'note')}
         assert flat['solver_group'] == record.get('attribution', {}).get('group', '')
         assert flat['attribution_source'] == record.get('attribution', {}).get('source_url', '')
         assert record['search_query'].strip()
+    # A reference for an older formulation cannot substantiate an edited question.
+    example = next(c for c in green['cards'] if c['solution_assessment'].get('lean_proof'))
+    changed = dict(example, formal=example['formal'] + ' Additional hypothesis.')
+    attach_solution_assessments(dict(shared_definitions=catalogue['shared_definitions'], cards=[changed]))
+    assert 'lean_proof' not in changed['solution_assessment']
     undecided = dict(next(iter(records.values())), solved=None)
     for key in ('solution_url', 'public_date', 'date_basis', 'date_source', 'attribution'):
         undecided.pop(key, None)

@@ -40,18 +40,28 @@ const {pathToFileURL}=require('node:url');
     await page.waitForSelector('#progress-chart path.series');
     const solved=catalog.cards.filter(c=>c.solution_assessment.solved===true);
     const publishedDays=solved.map(c=>c.solution_assessment.public_date);
+    const verified=solved.filter(c=>c.solution_assessment.lean_proof);
+    const proofDays=verified.map(c=>c.solution_assessment.lean_proof.date);
     const firstDay=catalog.meta.cutoff;
-    const reviewed=catalog.cards.map(c=>c.solution_assessment.reviewed_on).sort().at(-1);
-    const dates=[...new Set([firstDay,...publishedDays.filter(d=>d>=firstDay),reviewed])].sort();
-    const series=dates.map(day=>[day,publishedDays.filter(d=>d<=day).length]);
+    const reviewed=[...catalog.cards.map(c=>c.solution_assessment.reviewed_on),...proofDays].sort().at(-1);
+    const dates=[...new Set([firstDay,...publishedDays,...proofDays,reviewed])].filter(d=>d>=firstDay).sort();
+    const series=dates.map(day=>[day,publishedDays.filter(d=>d<=day).length,proofDays.filter(d=>d<=day).length]);
     assert.deepEqual(await page.locator('#timeline-data').evaluate(el=>JSON.parse(el.textContent)),{total:catalog.cards.length,points:series});
-    assert.equal(await page.locator('#progress-chart path').count(),1,'Only the observed step series is plotted');
+    const shades={'status-lean':'rgb(33, 99, 68)','status-likely':'rgb(152, 204, 148)'};
+    const bands=page.locator('#progress-chart path.series');
+    assert.equal(await bands.count(),2);
+    for(const [status,color] of Object.entries(shades)){
+      const band=page.locator('#progress-chart path.series.'+status);
+      assert.equal(await band.evaluate(el=>getComputedStyle(el).fill),color);
+      assert.equal(await page.locator('#timeline .status-legend .'+status).evaluate(el=>getComputedStyle(el).backgroundColor),color);
+      assert(!/NaN|Infinity/.test(await band.getAttribute('d')));
+    }
     assert.deepEqual(await page.locator('.y-tick text').allTextContents(),['0%','25%','50%','75%','100%']);
     const lastYear=Math.max(Number(firstDay.slice(0,4))+3, Number(reviewed.slice(0,4)));
     assert.equal(await page.locator('.x-tick').last().textContent(),'Jan '+lastYear);
-    const pathBefore=await page.locator('path.series').getAttribute('d');
+    const shapesBefore=await bands.evaluateAll(items=>items.map(el=>el.getAttribute('d')));
     await page.getByLabel('Zoom to data').check();
-    assert.notEqual(await page.locator('path.series').getAttribute('d'),pathBefore);
+    assert.notDeepEqual(await bands.evaluateAll(items=>items.map(el=>el.getAttribute('d'))),shapesBefore);
     assert.equal(await page.locator('.endpoint-label').textContent(),solved.length+'/'+catalog.cards.length);
     await page.setViewportSize({width:320,height:700});
     const timelineTab=page.getByRole('tab',{name:'Timeline'});
@@ -59,25 +69,28 @@ const {pathToFileURL}=require('node:url');
     const dateTab=page.getByRole('tab',{name:'By publication date'});
     assert.equal(await timelineTab.getAttribute('aria-selected'),'true');
     await dateTab.click();
-    const days=[...new Set(publishedDays)].sort().reverse();
+    const days=[...new Set([...publishedDays,...proofDays])].sort().reverse();
     const groups=await page.locator('#publications .publication-day').evaluateAll(sections=>sections.map(section=>({
       day:section.querySelector('time').dateTime,
-      rows:[...section.querySelectorAll('li')].map(li=>({
+      rows:[...section.querySelectorAll('.public-solutions li')].map(li=>({
         id:li.querySelector('.publication-title').hash.slice(1),
         source:li.querySelector('.publication-source').getAttribute('href'),
         credit:li.querySelector('p').textContent,
       })),
+      proofSources:[...section.querySelectorAll('.lean-source')].map(link=>link.getAttribute('href')).sort(),
     })));
     assert.deepEqual(groups.map(group=>group.day),days);
     for(const group of groups){
       assert.deepEqual(group.rows,solved.filter(c=>c.solution_assessment.public_date===group.day).map(c=>({
         id:c.id, source:c.solution_assessment.solution_url, credit:c.solution_assessment.attribution.credit,
       })));
+      assert.deepEqual(group.proofSources,verified.filter(c=>c.solution_assessment.lean_proof.date===group.day)
+        .map(c=>c.solution_assessment.lean_proof.url).sort());
     }
     const mathCard=solved.find(card=>card.title.includes('\\('));
     if(mathCard) assert(await page.locator('#result-'+mathCard.id+' .katex').first().isVisible());
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Publication list fits on mobile');
-    const latestCard=groups[0].rows[0].id;
+    const latestCard=groups.find(group=>group.rows.length).rows[0].id;
     await page.locator('#result-'+latestCard).click();
     await page.locator('#'+latestCard+' .card-detail').waitFor({state:'visible'});
     await page.goBack();
@@ -90,11 +103,12 @@ const {pathToFileURL}=require('node:url');
     await dateTab.press('ArrowLeft');
     assert.equal(await areaTab.getAttribute('aria-selected'),'true');
     assert.equal(await page.locator('#areas table').count(),0);
-    const legend=await page.locator('.status-legend li').evaluateAll(items=>items.map(item=>({
+    const legend=await page.locator('#areas .status-legend li').evaluateAll(items=>items.map(item=>({
       label:item.textContent, color:getComputedStyle(item.querySelector('span')).backgroundColor,
     })));
-    assert.deepEqual(legend.map(item=>item.label),['Public solution likely','Uncertain','Likely open']);
-    assert.equal(new Set(legend.map(item=>item.color)).size,3);
+    assert.deepEqual(legend.map(item=>item.label),['Lean-verified','Public solution likely','Uncertain','Likely open']);
+    assert.deepEqual(legend.slice(0,2).map(item=>item.color), Object.values(shades));
+    assert.equal(new Set(legend.map(item=>item.color)).size,4);
     const rows=page.locator('.area-row');
     const bars=await rows.evaluateAll(items=>items.map(item=>{
       const link=item.querySelector('.area-name a');
@@ -113,7 +127,12 @@ const {pathToFileURL}=require('node:url');
     assert.deepEqual(bars.slice(1).map(bar=>bar.area),areaKeys);
     for(const bar of bars){
       const group=bar.area?catalog.cards.filter(c=>c.area===bar.area):catalog.cards;
-      const counts=[true,null,false].map(status=>group.filter(c=>c.solution_assessment.solved===status).length);
+      const leanCount=group.filter(c=>c.solution_assessment.lean_proof).length;
+      const solvedCount=group.filter(c=>c.solution_assessment.solved===true).length;
+      const counts=[leanCount,solvedCount-leanCount,
+        group.filter(c=>c.solution_assessment.solved===null).length,
+        group.filter(c=>c.solution_assessment.solved===false).length];
+      assert.equal(counts.reduce((sum,n)=>sum+n,0),group.length);
       assert.deepEqual(bar.counts,[String(group.length),...counts.map(n=>n+' ('+Number((100*n/group.length).toFixed(1))+'%)')]);
       const expected=counts.map((n,i)=>({n,color:legend[i].color})).filter(segment=>segment.n>0);
       assert.deepEqual(bar.segments.map(s=>s.color),expected.map(s=>s.color));
@@ -223,6 +242,20 @@ const {pathToFileURL}=require('node:url');
     assert.equal(await page.locator('#search').inputValue(),'');
     await page.setViewportSize({width:390,height:844});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    for (const [key, expected] of [['lean',verified], ['likely',solved.filter(c=>!c.solution_assessment.lean_proof)]]) {
+      await page.goto(base+'?status='+key);
+      assert.deepEqual(await page.locator('.problem-card').evaluateAll(items=>items.map(el=>el.id).sort()),
+        expected.map(c=>c.id).sort());
+      if (expected.length) {
+        const example=expected[0];
+        await page.locator('#'+example.id+' .card-toggle').click();
+        const card=page.locator('#'+example.id);
+        assert.equal(await card.locator('.status').innerText(),key==='lean'?'Lean-verified':'Public solution likely');
+        const proof=card.getByRole('link',{name:'Lean-verified proof',exact:true});
+        if (key==='lean') assert.equal(await proof.getAttribute('href'),example.solution_assessment.lean_proof.url);
+        else assert.equal(await proof.count(),0);
+      }
+    }
     assert.deepEqual(errors,[]);
     console.log('Reader: benchmark entry points, glossary, publication dates and sources, timeline links, area order and totals, tabs, filters, full-list search, deep links and mobile.');
   } finally {await browser.close();}
