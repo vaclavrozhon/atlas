@@ -1,10 +1,14 @@
 """Project the editorial catalogue onto the published TCS500 selection."""
 import collections
 import hashlib
+import json
+import re
 
 from catalog_exports import atomic, csvtext, jsdump
 from green_subsets import write_green_subsets
+from paths import DATA
 from public_catalog import public_card
+from lean_targets import MANIFEST as LEAN_RELEASE, attach_targets
 from shared_definitions import write_glossary
 from solution_assessments import write_solution_exports
 from solution_progress import progress_page
@@ -36,6 +40,14 @@ def benchmark(data, now):
         raise ValueError('A selected category is missing its label')
     meta = dict(scope='TCS500', total=len(cards), cutoff='2026-01-01',
                 edition=data['meta']['final_selection']['reviewed_on'], green_subsets=edition)
+    former = json.loads((DATA / 'former_benchmark_cards.json').read_text())
+    if any(not re.fullmatch('[0-9a-f]{40}', ref) for ref in former.values()):
+        raise ValueError('Former benchmark cards must point to immutable source editions')
+    meta['former_card_sources'] = {
+        c['id']: {'title': c['title'], 'url': f"https://github.com/vaclavrozhon/atlas/blob/{former[c['id']]}/data/cards/{c['id']}.json"}
+        for c in data['cards'] if c['id'] in former and c['selection']['color'] == 'yellow'
+    }
+    meta['lean'] = attach_targets(cards, data['shared_definitions'], json.loads(LEAN_RELEASE.read_text()))
     result = dict(meta=meta, areas=areas, cards=cards, shared_definitions=data['shared_definitions'])
     meta['version'] = hashlib.sha256(jsdump(result).encode()).hexdigest()[:20]
     meta['updated_at'] = now
@@ -47,12 +59,14 @@ def write_benchmark(site, data):
     atomic(site / 'catalog.json', jsdump(data))
     atomic(site / 'data.js', 'window.TCS_ATLAS=' + jsdump(data).replace('</', '<\\/') + ';\n')
     fields = ['id', 'title', 'area', 'summary', 'formal', 'definitions', 'answer_criterion',
-              'public_solution_likely', 'probability_solved', 'probability_solved_upper_bound',
+              'lean_url', 'lean_declaration', 'public_solution_likely', 'probability_solved', 'probability_solved_upper_bound',
               'reviewed_on', 'public_date', 'solution_url', 'references', 'related_problem_ids']
     rows = []
     for card in cards:
         a = card['solution_assessment']
         rows.append(dict(card, **{k: a.get(k) for k in fields if k in a},
+                         lean_url=card.get('lean', {}).get('url', ''),
+                         lean_declaration=card.get('lean', {}).get('declaration', ''),
                          public_solution_likely=a['solved'],
                          summary=' '.join(card.get('working_summary', {}).get('sentences', [])),
                          references=' | '.join(r['url'] for r in card['references']),

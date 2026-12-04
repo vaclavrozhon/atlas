@@ -115,3 +115,9 @@ or `added`), `response`, and `reviewed_on`. Keep the response on the active card
 that incorporates the feedback, including when an older card was consolidated.
 The original contribution stays in its service; publication adds a separate
 response in the reader and does not rewrite or delete the author's text.
+
+## Lean releases and former cards
+
+Each published Lean declaration links to a file and line at a fixed commit of the [Lean project](https://github.com/vaclavrozhon/atlas/tree/codex/tcs500-lean). After reviewing a new Lean release, regenerate its index with `python3 scripts/lean_targets.py /path/to/lean-checkout COMMIT` and run `make check`. The publisher compares the question, definitions, acceptance criterion and referenced glossary entries with the release snapshot. Editing any of these hides the old target until it has been reviewed again.
+
+When a benchmark card moves to the reserve, `former_benchmark_cards.json` can record its ID and a source commit containing its last published formulation. The original reader link then shows its title and directs readers to that edition.

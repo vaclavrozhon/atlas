@@ -44,6 +44,24 @@
     if (evidence.length) result += '<ul class="source-list">' + evidence.map(r => '<li>' + urlLink(r.url, r.title) + '</li>').join('') + '</ul>';
     return result + '</section>';
   }
+  function leanStatements(lean) {
+    const results = lean.results?.length ? '<h3>Related theorems</h3><ul>' +
+      lean.results.map(result => '<li>' + urlLink(result.url, result.label) + '</li>').join('') + '</ul>' : '';
+    if (lean.alternatives?.length) {
+      const versions = [lean, ...lean.alternatives].sort((a, b) => Number(b.role === 'original') - Number(a.role === 'original'));
+      const content = versions.map(version => {
+        const heading = version.role === 'original' ? 'Original TCS500 statement' : 'Adapted statement with a published result';
+        const proof = version.proof ? '<p>' + urlLink(version.proof.url, version.proof.label) + '</p>' : '';
+        return '<h3>' + heading + '</h3><p>' + urlLink(version.url, version.declaration) + '</p>' +
+          definitions.paragraphs(version.note) + proof;
+      }).join('');
+      return '<details class="subdetail" data-section="lean"><summary>Lean statements</summary><div>' + content + results + '</div></details>';
+    }
+    const titles = {formalized: 'Lean statement', adapted: 'Lean statement · model or encoding choice',
+      pilot: 'Lean statement · pilot', partial: 'Lean statement · restricted target'};
+    return '<details class="subdetail" data-section="lean"><summary>' + (titles[lean.status] || 'Lean statement') +
+      '</summary><div><p>' + urlLink(lean.url, lean.declaration) + '</p>' + definitions.paragraphs(lean.note) + results + '</div></details>';
+  }
   function detail(card) {
     const refs = card.references || [];
     const related = (card.related_problem_ids || []).map(id => byId.get(id)).filter(Boolean);
@@ -53,6 +71,7 @@
     const background = [card.why, card.context].filter(Boolean);
     const progress = (card.progress || []).map(p => '<li><strong>' + esc(p.date) + '</strong> ' + esc(p.text) + '</li>').join('');
     let html = '<section><h3>Problem statement</h3>' + definitions.paragraphs(card.formal, 'formal') + '</section>' + assessment(card);
+    if (card.lean) html += leanStatements(card.lean);
     if (technical) html += '<details class="subdetail" data-section="definitions"><summary>Definitions &amp; proof criteria</summary><div>' + technical + '</div></details>';
     if (background.length || progress || history || refs.length) {
       html += '<details class="subdetail" data-section="background"><summary>Background &amp; references</summary><div>' +
@@ -152,8 +171,13 @@
       }
     }
     if (!go(id, scroll)) {
-      $('result-count').parentElement.classList.remove('unfiltered');
-      $('result-count').textContent = 'This problem is outside the benchmark. Showing ' + state.matches.length + ' problems.';
+      const count = $('result-count'), former = data.meta.former_card_sources?.[id];
+      count.parentElement.classList.remove('unfiltered');
+      if (former) {
+        count.innerHTML = esc(former.title) + ' moved to the reserve. ' + urlLink(former.url, 'Read the previous statement') + '.';
+      } else {
+        count.textContent = 'This problem is outside the benchmark. Showing ' + state.matches.length + ' problems.';
+      }
     }
   }
   function applyCatalogue(next, initial = false) {
@@ -168,6 +192,10 @@
     }
     const category = $('area-filter').value;
     data = next; window.TCS_ATLAS = next;
+    if (data.meta.lean) {
+      $('lean-project').href = data.meta.lean.project_url;
+      $('lean-download').href = data.meta.lean.download_url;
+    }
     byId = new Map(data.cards.map(c => [c.id, c]));
     labels = new Map(data.areas.map(a => [a.area, a.label]));
     // Show a problem from each area before starting the next round, retaining the original order within it.

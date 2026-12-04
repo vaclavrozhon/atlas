@@ -176,6 +176,27 @@ const {pathToFileURL}=require('node:url');
       await page.locator('#'+currentId+' .card-detail').waitFor({state:'visible'});
       assert.equal(new URL(page.url()).hash,'#'+currentId);
     }
+    for (const [id, source] of Object.entries(catalog.meta.former_card_sources)) {
+      await page.goto(base+'#'+id);
+      const history = page.locator('#result-count');
+      assert((await history.innerText()).includes(source.title));
+      assert.equal(await history.getByRole('link', {name:'Read the previous statement'}).getAttribute('href'), source.url);
+      assert.equal(new URL(page.url()).hash, '#'+id);
+    }
+    const linked = catalog.cards.filter(card => card.lean);
+    assert(linked.length > 0);
+    for (const card of [linked[0], ...linked.filter(c => c.lean.alternatives || c.lean.results)]) {
+      await page.goto(base+'#'+card.id);
+      const detail = page.locator('#'+card.id+' [data-section="lean"]');
+      await detail.locator('summary').click();
+      assert.equal(await detail.getByRole('link', {name:card.lean.declaration, exact:true}).getAttribute('href'), card.lean.url);
+      for (const variant of card.lean.alternatives || []) {
+        assert.equal(await detail.getByRole('link', {name:variant.declaration, exact:true}).getAttribute('href'), variant.url);
+      }
+      for (const result of card.lean.results || []) {
+        assert.equal(await detail.getByRole('link', {name:result.label, exact:true}).getAttribute('href'), result.url);
+      }
+    }
     await page.goto(base+'?selection=top50');
     assert.equal(await page.locator('#result-count').innerText(),'50 problems');
     assert.equal(await cards.count(),50);

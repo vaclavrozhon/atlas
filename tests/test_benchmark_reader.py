@@ -7,6 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+from lean_targets import MANIFEST, attach_targets
 from public_files import EXPORT_FILES, RETIRED_EXPORTS
 from publish import publish
 
@@ -37,6 +38,33 @@ assert {c['id'] for c in load('solution-assessments.json')} == ids
 for name in ['catalog.csv', 'solution-assessments.csv']:
     with (site/name).open(encoding='utf-8-sig',newline='') as f:
         assert {r['id'] for r in csv.DictReader(f)} == ids
+release = json.loads(MANIFEST.read_text())
+revision = release['revision']
+assert data['meta']['lean']['revision'] == revision
+with (site/'catalog.csv').open(encoding='utf-8-sig', newline='') as f:
+    csv_rows = {row['id']: row for row in csv.DictReader(f)}
+for card in data['cards']:
+    lean = card.get('lean', {})
+    assert csv_rows[card['id']]['lean_url'] == lean.get('url', '')
+    assert csv_rows[card['id']]['lean_declaration'] == lean.get('declaration', '')
+    if lean:
+        assert f'/blob/{revision}/' in lean['url'] and '#L' in lean['url']
+former = data['meta']['former_card_sources']
+assert former.keys().isdisjoint(ids | aliases.keys())
+assert all(selection[key]['color'] == 'yellow' and key in value['url'] for key, value in former.items())
+
+# The English acceptance criterion and shared definitions are part of the contract.
+card = next(c for c in data['cards'] if c.get('lean') and c.get('definition_refs'))
+changed = dict(card, answer_criterion=card['answer_criterion'] + ' (changed)')
+attach_targets([changed], data['shared_definitions'], release)
+assert 'lean' not in changed
+changed_glossary = json.loads(json.dumps(data['shared_definitions']))
+for entry in changed_glossary['entries']:
+    if entry['id'] == card['definition_refs'][0]:
+        entry['text'] += ' (changed)'
+changed = dict(card)
+attach_targets([changed], changed_glossary, release)
+assert 'lean' not in changed
 for size in [50, 100, 200]:
     export = load(f'selected-green-top{size}.json')
     frozen_ids = data['meta']['green_subsets']['member_ids'][str(size)]
