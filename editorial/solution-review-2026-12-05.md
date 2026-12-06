@@ -1,0 +1,36 @@
+# TCS500 solution review, December 5, 2026
+
+**99 of the 500 selected problems (19.8%) have a likely public solution.** The charts show 36 with a documented Lean proof and 63 with other public solution evidence. The remaining cards comprise 397 likely open and four uncertain. Four questions have newly documented answers. The earliest public dates we found fall between November 26 and December 3. All four teams describe researcher-directed work with AI assistance.
+
+| First public result | Card | Answer and evidence |
+| --- | --- | --- |
+| November 26 | TCS-0013, explicit tree codes | Haoran Wang constructs a causal binary-input encoder over a fixed alphabet. His deterministic decoder recovers the whole prefix when each received suffix satisfies the error bound. The tree distance is at least 1/6144, so error fraction 1/24576 meets the card’s strict inequality. Both algorithms run in polynomial bit time. [November 26 deposit](https://zenodo.org/records/24565705) · [Theorem 1.1](https://arxiv.org/html/2612.00857v1) |
+| November 27 | TCS-0406, Dürer’s conjecture | Robert D. Barish constructs a convex polytope with 276 vertices and 548 triangular facets. In every connected planar development, two facet interiors overlap. This rules out every spanning tree of facet adjacencies, even with boundary contacts allowed. We matched the SHA-256 digests of the pinned Lean challenge and solution to Palomar’s kernel verification record. [Lean theorem](https://github.com/RBarish-UTokyo/Durer-Counterexample-Lean4/blob/5f383e1251875a72b6193643fa701d662382e451/Solution.lean#L62) · [Palomar record](https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-27-000021&version=2) · [Report from Ricardo Pinho](https://github.com/vaclavrozhon/atlas/issues/3) |
+| December 1 | TCS-6643, unification in modal logic K | Pawel Pawlowski proves undecidability for ordinary substitutions over all Kripke frames, already for formulas with one variable. His Lean development includes the undecidability theorem for the unrestricted input language. [Theorem 3.13](https://arxiv.org/html/2612.01898v1) · [Lean theorem](https://github.com/Haptism89/unification_k/blob/09b8cbb92f146402ff1817d04b01b4084d1d5caa/KUnif/Main.lean#L60) |
+| December 3 | TCS-6594, Set Cover conjecture | Lin Chen, Yuchen Mao and Guochuan Zhang give a one-sided randomized algorithm with a fixed saving in the exponent for set sizes at most (log₂ n)/64. Every fixed maximum set size eventually falls in that range. The input length is polynomial in n for each fixed size, so the same saving refutes the card’s conjecture at every width. This proof avoids the external SAT results used for the stronger deterministic bounds. Tomohiro Koana, Soh Kumabe and Jesper Nederlof posted a second approach on the same date. [Theorem 1.3(iii)](https://arxiv.org/html/2612.05587v1#S1.Thmtheorem3) · [Second approach](https://arxiv.org/abs/2612.05927v1) |
+
+## Previously documented solutions
+
+Three previously counted solutions now link to a public Lean proof. Each enters the dark-green part of the chart on the first public date we could document for its proof.
+
+| First public Lean proof | Card | What the formal proof covers |
+| --- | --- | --- |
+| July 27 | TCS-7521, Feige’s small-deviation conjecture | For independent nonnegative variables with means at most one, the strict small-deviation event has probability at least (n/(n + 1))ⁿ. This implies the required 1/e bound. The July 27 preprint links to the proof. [Dated paper](https://arxiv.org/html/2607.23980v1) · [Lean theorem](https://github.com/pengzhang91/Feige/blob/8a099d7d5828ebe98a13bd47e3b7b376bea822f7/Feige/MainTheorem.lean#L14) |
+| October 6 | TCS-6937, randomized APSP hypothesis for integer weights | The deterministic algorithm computes the entire distance matrix in O(n^2.99942) time for each fixed polynomial weight bound. The word width is fixed for a run and can be chosen as a constant multiple of log n. Converting the input and output layouts takes O(n²) time. [Lean theorem](https://github.com/anthropics/formal-math/blob/e1a4e6508154ea59f030480661590a9fe3018011/3sum-apsp/ThreeSumApsp/Statements/EndStatement.lean#L54) |
+| November 26 | TCS-6648, Kolmogorov–Loveland randomness | The separating sequence fails a Martin-Löf test while defeating every partial computable strategy with rational wagers. This covers the partial strategies allowed on the card. [Lean theorem](https://github.com/bjoernkjoshanssen/klr/blob/df2df6c088fbc29abf5ff1ea40f8fa123ca55d7b/Klr/Separation.lean#L35) · [Palomar record](https://palomar-registry.org/entry?id=PALOMAR-2026-11-26-000060&version=1) |
+
+For standard Shellsort, Wei Pang gives a deterministic method to choose the gap table and quantifies the tradeoff between passes and comparisons. Taking a logarithmic number of passes gives a fixed table with O(n log n) mean key comparisons on uniformly random permutations. The original timeline entry credits Cheng Du and Zongqi Wan on November 20. [Du and Wan](https://arxiv.org/abs/2611.27671v1) · [Pang, Theorems 1.1 and 1.3](https://arxiv.org/html/2612.04763v1)
+
+Ran Raz gives a direct exponential lower bound for explicit noncommutative polynomials over every field, including the complex numbers required by TCS-6890. This is a second route to a card already counted in November. [ECCC report](https://eccc.weizmann.ac.il/report/2026/359/)
+
+## Progress on questions that remain open
+
+| Card | New bound and the remaining question |
+| --- | --- |
+| TCS-6511, Exact Matching | Dave Goel gives a deterministic subexponential algorithm on general graphs. The card asks for polynomial time. [November deposit](https://zenodo.org/records/24587197) · [Paper](https://arxiv.org/abs/2612.04427v1) |
+| TCS-6621, Glauber dynamics for graph colouring | Shao and Shi prove rapid mixing for general graphs of sufficiently large maximum degree Δ with at least 1.1555Δ colours. The card asks for Δ + 2 colours on all graphs. [Paper](https://hexagonmath.org/2612.00325v1) |
+| TCS-7534, diagonal Ramsey numbers | Chen, Fan and Wang improve the upper bound on the limiting upper exponential growth rate to 3.4451. The card also requires existence of the limit and a value certified to within 0.01. [Paper](https://arxiv.org/abs/2612.04894v1) |
+| TCS-7219, evasiveness of monotone graph properties | Xiaoming Sun proves an Ω(n^{7/5}) lower bound on bounded-error randomized queries for every nontrivial monotone graph property. The deterministic card asks whether every edge must be queried in the worst case. [Paper](https://arxiv.org/abs/2612.06110v1) |
+| TCS-7473, online bin packing | Kirschenman’s Lean certificate gives an upper bound of 1.570479158429. The lower bound of about 1.542780906473 leaves a midpoint error of about 0.01385, above the 0.01 tolerance. [Verified upper bound](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-04-000001&version=1) · [Lower bound](https://arxiv.org/abs/1807.05554) |
+
+The search compared the 405 previously open or uncertain cards with 2,638 recent arXiv records and 534 Hexagon records. We checked the closest matches against the stated models, quantifiers and tolerances. We also compared the 64 previously light-green cards with the Palomar registry and checked formal proof releases and the Atlas issue tracker.

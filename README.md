@@ -3,7 +3,7 @@
 The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
 computer science. Its source library documents the problems and their solutions. The public reader shows the 500 selected problems, including dated assessments of discoveries since the benchmark cutoff.
 
-As of December 3, 2026, **95 of 500 problems (19.0%)** have a likely public solution, 401 are likely open and four are uncertain. The November 3 revision on randomized voting meets the benchmark’s numerical tolerance. [December 1 review](editorial/solution-review-2026-12-01.md) · [Live progress](https://vaclavrozhon.github.io/atlas/progress.html)
+As of December 5, 2026, **99 of 500 problems (19.8%)** have a likely public solution. The charts show 36 with a documented Lean proof in dark green and 63 with other public solution evidence in light green. Of the remaining problems, 397 are likely open and four are uncertain. [December 5 evidence and sources](editorial/solution-review-2026-12-05.md) · [Live progress](https://vaclavrozhon.github.io/atlas/progress.html)
 
 The December 3, 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The word problem for the S-combinator enters the Semantics, logic and verification selection. The card on internal semisimplicial types in ordinary HoTT moves to the yellow reserve. The source library contains 32 yellow reserves, 623 red cards and 33 shared definitions. [December 3 selection and evidence](editorial/selection-2026-12-03.md) · [November 28 changes](editorial/solution-review-2026-11-28.md) · [November 24 selection and category moves](editorial/selection-refill-2026-11-24.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
 
