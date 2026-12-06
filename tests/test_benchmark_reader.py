@@ -8,6 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from lean_targets import MANIFEST, attach_targets
+from logistic_fit import raw_logistic_fit
 from public_files import EXPORT_FILES, RETIRED_EXPORTS
 from publish import publish
 from solution_progress import progress_page
@@ -80,10 +81,14 @@ assert set(load('updates-delta.json')['changed_ids']) == ids and not load('updat
 assert all(c['id'] in ids for c in load('updates-delta.json')['cards'])
 publish(site)
 assert load('catalog.json') == data and not load('updates-delta.json')['changed_ids']
-# A later proof moves one existing solution between colors, even after the last review.
-def timeline(cards):
+
+
+def progress(cards):
     fixture = dict(meta={'cutoff': '2026-01-01'}, areas=[{'area': 'a', 'label': 'Area A'}], cards=cards)
-    html = progress_page(fixture)
+    return progress_page(fixture)
+
+
+def timeline_points(html):
     marker = '<script id="timeline-data" type="application/json">'
     return json.loads(html.split(marker, 1)[1].split('</script>', 1)[0])['points']
 
@@ -96,10 +101,26 @@ def solution(identifier, published, proved=None):
     return dict(id=identifier, title=identifier, area='a', solution_assessment=assessment)
 
 
-sample = [solution('TCS-0001', '2026-01-01', '2026-01-03'),
+sample = [solution('TCS-0001', '2025-12-31', '2026-01-03'),
           solution('TCS-0002', '2026-01-03', '2026-01-05'),
-          solution('TCS-0003', '2026-01-03', '2026-01-03')]
-assert timeline(sample) == [['2026-01-01', 1, 0], ['2026-01-03', 3, 2], ['2026-01-05', 3, 3]]
-open_card = dict(id='TCS-0004', title='Open', area='a', solution_assessment=dict(solved=False, reviewed_on='2026-01-03'))
-assert timeline([open_card]) == [['2026-01-01', 0, 0], ['2026-01-03', 0, 0]]
+          solution('TCS-0003', '2026-01-03', '2026-01-03'),
+          solution('TCS-0004', '2026-01-01')]
+html = progress(sample)
+# The timeline counts each first public solution once, including those before or at the cutoff.
+assert timeline_points(html) == [['2026-01-01', 2], ['2026-01-03', 4]]
+# A later proof stays visible on its own date in the publication history and in the area totals.
+lean_day = html.split('id="published-2026-01-05"', 1)[1].split('</section>', 1)[0]
+assert '1 Lean proof' in lean_day and 'index.html#TCS-0002' in lean_day
+assert 'Area A, 4 problems. Lean-verified 3 (75%) · Public solution likely 1 (25%)' in html
+open_card = dict(id='TCS-0005', title='Open', area='a', solution_assessment=dict(solved=False, reviewed_on='2026-01-03'))
+assert timeline_points(progress([open_card])) == [['2026-01-01', 0], ['2026-01-03', 0]]
+# Daily least squares includes the flat intervals between publications up to the review.
+irregular = [('2026-01-01', 0), ('2026-01-04', 4), ('2026-01-09', 5),
+             ('2026-01-11', 7), ('2026-01-16', 14)]
+fit = raw_logistic_fit(irregular, 100, '2026-01-21')
+# Independently fitted by scipy.optimize.curve_fit on the 21 daily counts.
+assert abs(fit['rate'] - 0.11298832) < 1e-7
+assert abs(fit['midpoint'] - 34.2987531) < 1e-5
+assert raw_logistic_fit(irregular[:1], 100, '2026-01-21') is None
+assert raw_logistic_fit([('2026-01-01', 0), ('2026-01-03', 100)], 100, '2026-01-05') is None
 print(f"Public benchmark: {len(ids)} problems, {len(expected_edges)} edges, {len(data['areas'])} categories.")

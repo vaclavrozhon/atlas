@@ -6,6 +6,7 @@ import json
 from string import Template
 from urllib.parse import urlencode
 
+from logistic_fit import raw_logistic_fit
 from paths import WEB
 
 
@@ -99,7 +100,6 @@ def progress_page(catalog):
     overall = Counter()
     by_date = defaultdict(list)
     later_proofs = defaultdict(list)
-    verified_by_date = Counter()
     for card in cards:
         assessment = card['solution_assessment']
         flag = assessment['solved']
@@ -108,29 +108,22 @@ def progress_page(catalog):
             by_date[public_day].append(card)
             proof = assessment.get('lean_proof')
             status = 'lean' if proof else 'likely'
-            if proof:
-                proof_day = proof['date']
-                verified_by_date[proof_day] += 1
-                if proof_day != public_day:
-                    later_proofs[proof_day].append(card)
+            if proof and proof['date'] != public_day:
+                later_proofs[proof['date']].append(card)
         else:
             status = 'open' if flag is False else 'uncertain'
         overall[status] += 1
         by_area[card['area']][status] += 1
 
-    # A later proof moves a problem into the verified share on its own date.
-    days = sorted(by_date.keys() | verified_by_date.keys())
-    end = max(reviewed, start, days[-1] if days else start)
     cumulative = sum(len(group) for day, group in by_date.items() if day <= start)
-    verified = sum(n for day, n in verified_by_date.items() if day <= start)
-    points = [[start, cumulative, verified]]
-    for day in days:
+    points = [[start, cumulative]]
+    for day in sorted(by_date):
         if day > start:
-            cumulative += len(by_date.get(day, []))
-            verified += verified_by_date[day]
-            points.append([day, cumulative, verified])
+            cumulative += len(by_date[day])
+            points.append([day, cumulative])
+    end = max(reviewed, points[-1][0])
     if points[-1][0] < end:
-        points.append([end, cumulative, verified])
+        points.append([end, cumulative])
 
     bars = [area_bar('All areas', overall)]
     for area in catalog['areas']:
@@ -143,11 +136,11 @@ def progress_page(catalog):
     template = Template((WEB / 'progress.html').read_text())
     return template.substitute(
         solved=cumulative, total=total, share=percentage(cumulative, total),
-        lean=verified,
         reviewed=end, review_label=f'{day:%B} {day.day}, {day.year}',
-        timeline=json.dumps(dict(total=total, points=points), separators=(',', ':')),
-        timeline_legend=''.join(legend[:2]), status_legend=''.join(legend), area_bars='\n'.join(bars),
+        timeline=json.dumps(dict(total=total, points=points, raw_fit=raw_logistic_fit(points, total, reviewed)),
+                            separators=(',', ':')),
+        status_legend=''.join(legend), area_bars='\n'.join(bars),
         publication_days='\n'.join(publication_day(d, by_date.get(d, []), later_proofs.get(d, []))
-                                   for d in reversed(days))
+                                   for d in sorted(by_date.keys() | later_proofs.keys(), reverse=True))
                          or '<p>No public solutions have been recorded yet.</p>',
     )

@@ -43,25 +43,75 @@ const {pathToFileURL}=require('node:url');
     const verified=solved.filter(c=>c.solution_assessment.lean_proof);
     const proofDays=verified.map(c=>c.solution_assessment.lean_proof.date);
     const firstDay=catalog.meta.cutoff;
-    const reviewed=[...catalog.cards.map(c=>c.solution_assessment.reviewed_on),...proofDays].sort().at(-1);
-    const dates=[...new Set([firstDay,...publishedDays,...proofDays,reviewed])].filter(d=>d>=firstDay).sort();
-    const series=dates.map(day=>[day,publishedDays.filter(d=>d<=day).length,proofDays.filter(d=>d<=day).length]);
-    assert.deepEqual(await page.locator('#timeline-data').evaluate(el=>JSON.parse(el.textContent)),{total:catalog.cards.length,points:series});
+    const reviewed=catalog.cards.map(c=>c.solution_assessment.reviewed_on).sort().at(-1);
+    const dates=[...new Set([firstDay,...publishedDays,reviewed])].filter(d=>d>=firstDay).sort();
+    const series=dates.map(day=>[day,publishedDays.filter(d=>d<=day).length]);
+    const {raw_fit, ...timeline}=await page.locator('#timeline-data').evaluate(el=>JSON.parse(el.textContent));
+    assert.deepEqual(timeline,{total:catalog.cards.length,points:series});
+    assert(Number.isFinite(raw_fit.midpoint) && raw_fit.rate>0 && Number.isFinite(raw_fit.rate));
     const shades={'status-lean':'rgb(33, 99, 68)','status-likely':'rgb(152, 204, 148)'};
     const bands=page.locator('#progress-chart path.series');
-    assert.equal(await bands.count(),2);
-    for(const [status,color] of Object.entries(shades)){
-      const band=page.locator('#progress-chart path.series.'+status);
-      assert.equal(await band.evaluate(el=>getComputedStyle(el).fill),color);
-      assert.equal(await page.locator('#timeline .status-legend .'+status).evaluate(el=>getComputedStyle(el).backgroundColor),color);
-      assert(!/NaN|Infinity/.test(await band.getAttribute('d')));
-    }
+    assert.equal(await bands.count(),1);
+    assert.equal(await bands.evaluate(el=>getComputedStyle(el).fill),shades['status-likely']);
+    const timelineLegend=page.locator('#timeline .status-legend li');
+    assert.equal(await timelineLegend.count(),1);
+    assert.equal(await timelineLegend.locator('a').textContent(),'Public solution likely');
+    assert.equal(await timelineLegend.locator('a').getAttribute('href'),'index.html?status=solved');
+    assert.equal(await timelineLegend.locator('span').evaluate(el=>getComputedStyle(el).backgroundColor),shades['status-likely']);
+    assert.equal(await page.locator('#timeline .status-lean').count(),0);
+    assert.doesNotMatch(await page.locator('#timeline').textContent(),/\bLean\b/i);
+    const publicationDates=dates.filter(day=>publishedDays.includes(day));
+    assert.deepEqual(await page.locator('#progress-chart .observation').evaluateAll(items=>
+      items.map(el=>el.getAttribute('href'))),publicationDates.map(day=>'#published-'+day));
+    const endpoints=page.locator('#progress-chart circle.endpoint');
+    assert.equal(await endpoints.count(),1);
+    assert.equal(await endpoints.evaluate(el=>getComputedStyle(el).fill),shades['status-likely']);
+    const bandRange=await bands.evaluate(el=>{
+      const ticks=el.ownerSVGElement.querySelectorAll('g.y-tick');
+      const y0=ticks[0].transform.baseVal.consolidate().matrix.f;
+      const y100=ticks[ticks.length-1].transform.baseVal.consolidate().matrix.f;
+      const box=el.getBBox();
+      return {base:box.y+box.height-y0,share:(box.y-y0)/(y100-y0)};
+    });
+    assert(Math.abs(bandRange.base)<0.01 && Math.abs(bandRange.share-solved.length/catalog.cards.length)<0.0001,
+      'The light-green band covers every public solution from the baseline');
     assert.deepEqual(await page.locator('.y-tick text').allTextContents(),['0%','25%','50%','75%','100%']);
     const lastYear=Math.max(Number(firstDay.slice(0,4))+3, Number(reviewed.slice(0,4)));
     assert.equal(await page.locator('.x-tick').last().textContent(),'Jan '+lastYear);
     const shapesBefore=await bands.evaluateAll(items=>items.map(el=>el.getAttribute('d')));
+    const fitToggle=page.locator('#raw-fit');
+    const fitLines=page.locator('#progress-chart .raw-fit-line');
+    assert(await fitToggle.isVisible());
+    assert.equal(await fitToggle.isChecked(),false);
+    assert.equal(await fitLines.count(),0);
+    await fitToggle.check();
+    assert.equal(await fitLines.count(),2);
+    const join=await page.locator('.raw-fit-line.projection').evaluate(projection=>{
+      const chart=projection.ownerSVGElement;
+      const history=chart.querySelector('.raw-fit-line:not(.projection)');
+      const a=history.getPointAtLength(history.getTotalLength()),b=projection.getPointAtLength(0);
+      const ticks=chart.querySelectorAll('g.y-tick');
+      const y0=ticks[0].transform.baseVal.consolidate().matrix.f;
+      const y100=ticks[ticks.length-1].transform.baseVal.consolidate().matrix.f;
+      const x0=Number(ticks[0].querySelector('line').getAttribute('x1'));
+      const sample=projection.getPointAtLength(projection.getTotalLength()/3);
+      return {gap:Math.hypot(a.x-b.x,a.y-b.y),share:(b.y-y0)/(y100-y0),
+        xOffset:b.x-Number(chart.querySelector('circle.endpoint').getAttribute('cx')),
+        sampleTimeRatio:(sample.x-x0)/(b.x-x0),sampleShare:(sample.y-y0)/(y100-y0)};
+    });
+    const elapsed=(Date.parse(reviewed)-Date.parse(firstDay))/86400000;
+    const fittedShare=days=>1/(1+Math.exp(-raw_fit.rate*(days-raw_fit.midpoint)));
+    assert(join.gap<0.1 && Math.abs(join.xOffset)<0.1,'History and projection meet at the review date');
+    assert(Math.abs(join.share-fittedShare(elapsed))<0.0001,'Raw sigmoid uses the fitted share at the review date');
+    assert(Math.abs(join.sampleShare-fittedShare(elapsed*join.sampleTimeRatio))<0.001,
+      'The extrapolated curve follows the same sigmoid beyond the review date');
+    assert.deepEqual(await bands.evaluateAll(items=>items.map(el=>el.getAttribute('d'))),shapesBefore);
     await page.getByLabel('Zoom to data').check();
+    assert.equal(await fitLines.count(),1);
+    assert.equal(await page.locator('.raw-fit-line.projection').count(),0);
     assert.notDeepEqual(await bands.evaluateAll(items=>items.map(el=>el.getAttribute('d'))),shapesBefore);
+    await fitToggle.uncheck();
+    assert.equal(await fitLines.count(),0);
     assert.equal(await page.locator('.endpoint-label').textContent(),solved.length+'/'+catalog.cards.length);
     await page.setViewportSize({width:320,height:700});
     const timelineTab=page.getByRole('tab',{name:'Timeline'});
@@ -97,8 +147,9 @@ const {pathToFileURL}=require('node:url');
     await page.getByRole('tabpanel',{name:'By publication date'}).waitFor();
     await dateTab.press('Home');
     assert.equal(await timelineTab.getAttribute('aria-selected'),'true');
-    await page.locator('.observation[href="#published-'+days[0]+'"]').press('Enter');
-    await page.locator('#published-'+days[0]).waitFor();
+    const latestPublication=publicationDates.at(-1);
+    await page.locator('.observation[href="#published-'+latestPublication+'"]').press('Enter');
+    await page.locator('#published-'+latestPublication).waitFor();
     assert.equal(await dateTab.getAttribute('aria-selected'),'true');
     await dateTab.press('ArrowLeft');
     assert.equal(await areaTab.getAttribute('aria-selected'),'true');
@@ -257,6 +308,6 @@ const {pathToFileURL}=require('node:url');
       }
     }
     assert.deepEqual(errors,[]);
-    console.log('Reader: benchmark entry points, glossary, publication dates and sources, timeline links, area order and totals, tabs, filters, full-list search, deep links and mobile.');
+    console.log('Reader: benchmark entry points, glossary, publication dates and sources, timeline links, raw sigmoid and projection toggle, area order and totals, tabs, filters, full-list search, deep links and mobile.');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
