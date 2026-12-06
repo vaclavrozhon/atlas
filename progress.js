@@ -1,4 +1,4 @@
-/* Each solution enters the total once. A later Lean proof changes its category. */
+/* Each problem enters the timeline on its first public solution date. */
 (() => {
   'use strict';
   const tabList = document.querySelector('.progress-tabs');
@@ -57,18 +57,34 @@
   const data = JSON.parse(document.getElementById('timeline-data').textContent);
   const formatDay = d3.utcFormat('%b %-d, %Y');
   const percent = d3.format('.1~%');
-  const points = data.points.map(([day, count, verified]) => ({
+  const points = data.points.map(([day, count]) => ({
     day: d3.utcParse('%Y-%m-%d')(day),
-    count, verified,
+    count,
     share: data.total ? count / data.total : 0,
-    verifiedShare: data.total ? verified / data.total : 0,
     publication: document.getElementById('published-' + day),
   }));
-  const publicationPoints = points.filter(point => point.publication);
+  const publicationPoints = points.filter(point => point.publication?.querySelector('.public-solutions'));
   const first = points[0], last = points[points.length - 1];
   const fullEnd = new Date(Math.max(d3.utcYear.offset(first.day, 3), last.day));
   const chart = document.getElementById('progress-chart');
   const zoom = document.getElementById('zoom');
+  const fitToggle = document.getElementById('raw-fit');
+  const fitCaption = document.getElementById('fit-caption');
+  const fit = data.raw_fit;
+  const dayMs = 86400000;
+
+  function fittedShare(day) {
+    const days = (+day - +first.day) / dayMs;
+    return 1 / (1 + Math.exp(-fit.rate * (days - fit.midpoint)));
+  }
+
+  if (fit) {
+    document.getElementById('raw-fit-control').hidden = false;
+    const targetDay = d3.utcDay.offset(first.day, Math.round(fit.midpoint + Math.log(19) / fit.rate));
+    fitCaption.textContent = 'The raw sigmoid fits daily totals on their public dates. ' +
+      (Number.isFinite(+targetDay) ? 'It reaches 95% on ' + formatDay(targetDay) + '. ' : '') +
+      'Dashes show the projection beyond the last observation.';
+  }
   const svg = d3.select(chart);
   const plot = svg.append('g');
 
@@ -78,10 +94,16 @@
     svg.attr('viewBox', [0, 0, width, height]);
     plot.selectAll('*').remove();
     const left = 44, right = width - 12, top = 16, bottom = height - 34;
-    const end = zoom.checked ? new Date(Math.max(+last.day, +d3.utcDay.offset(first.day, 1))) : fullEnd;
+    const showFit = fit && fitToggle.checked;
+    fitCaption.hidden = !showFit;
+    const projectionEnd = showFit ? Math.max(+fullEnd, +d3.utcYear.offset(last.day, 1)) : +fullEnd;
+    const end = zoom.checked ? new Date(Math.max(+last.day, +d3.utcDay.offset(first.day, 1))) : new Date(projectionEnd);
     const x = d3.scaleUtc([first.day, end], [left, right]);
     const y = d3.scaleLinear([0, 1], [bottom, top]);
-    if (zoom.checked) y.domain([0, last.share || 1 / (data.total || 1)]).nice(4);
+    if (zoom.checked) {
+      const maxShare = Math.max(last.share, showFit ? fittedShare(end) : 0);
+      y.domain([0, maxShare || 1 / (data.total || 1)]).nice(4);
+    }
     const yTicks = zoom.checked ? y.ticks(4) : [0, .25, .50, .75, 1];
     const grid = plot.selectAll('g.y-tick').data(yTicks).join('g').attr('class', 'y-tick')
       .attr('transform', value => 'translate(0,' + y(value) + ')');
@@ -98,46 +120,40 @@
       .attr('text-anchor', day => x(day) > right - 26 ? 'end' : 'middle')
       .text(dateLabel);
 
-    const area = d3.area().x(point => x(point.day)).curve(d3.curveStepAfter);
-    plot.append('path').attr('class', 'series status-likely')
-      .attr('d', area.y0(point => y(point.verifiedShare)).y1(point => y(point.share))(points));
-    plot.append('path').attr('class', 'series status-lean')
-      .attr('d', area.y0(bottom).y1(point => y(point.verifiedShare))(points));
-    if (last.count > last.verified) {
+    const area = d3.area().x(point => x(point.day)).y0(bottom).y1(point => y(point.share))
+      .curve(d3.curveStepAfter);
+    plot.append('path').attr('class', 'series status-likely').attr('d', area(points));
+    if (showFit) {
+      const line = d3.line().x(day => x(day)).y(day => y(fittedShare(day)));
+      const drawSegment = (from, through, className) => {
+        const days = d3.utcDay.range(from, through);
+        days.push(through);
+        plot.append('path').attr('class', className).attr('d', line(days));
+      };
+      drawSegment(first.day, last.day, 'raw-fit-line');
+      if (+end > +last.day && !zoom.checked) drawSegment(last.day, end, 'raw-fit-line projection');
+    }
+    if (last.count) {
       plot.append('circle').attr('class', 'endpoint status-likely').attr('r', 4)
         .attr('cx', x(last.day)).attr('cy', y(last.share));
-    }
-    if (last.verified) {
-      plot.append('circle').attr('class', 'endpoint status-lean').attr('r', 4)
-        .attr('cx', x(last.day)).attr('cy', y(last.verifiedShare));
     }
     const anchorLeft = x(last.day) > right - 70;
     plot.append('text').attr('class', 'endpoint-label').attr('text-anchor', anchorLeft ? 'end' : 'start')
       .attr('x', x(last.day) + (anchorLeft ? -7 : 7)).attr('y', Math.max(top + 4, y(last.share) - 9))
       .text(last.count + '/' + data.total);
     const observationLabel = point => formatDay(point.day) + ' · ' + point.count + ' of ' + data.total +
-      ' (' + percent(point.share) + ') · Lean-verified ' + point.verified + ' · Public solution likely ' +
-      (point.count - point.verified);
+      ' problems with a public solution (' + percent(point.share) + ')';
     const observations = plot.selectAll('a.observation').data(publicationPoints).join('a').attr('class', 'observation')
       .attr('href', point => '#' + point.publication.id).attr('aria-label', observationLabel);
     observations.append('title').text(observationLabel);
-    observations.each(function(point) {
-      const group = d3.select(this);
-      const hasPublication = Boolean(point.publication.querySelector('.public-solutions'));
-      if (hasPublication) {
-        group.append('circle').attr('class', 'status-' + (point.count === point.verified ? 'lean' : 'likely'))
-          .attr('cx', x(point.day)).attr('cy', y(point.share)).attr('r', 7);
-      }
-      if (point.publication.querySelector('.lean-source') && (!hasPublication || point.count > point.verified)) {
-        group.append('circle').attr('class', 'status-lean')
-          .attr('cx', x(point.day)).attr('cy', y(point.verifiedShare)).attr('r', 7);
-      }
-    });
+    observations.append('circle').attr('class', 'status-likely')
+      .attr('cx', point => x(point.day)).attr('cy', point => y(point.share)).attr('r', 7);
   }
 
   chart.removeAttribute('hidden');
   document.getElementById('zoom-control').hidden = false;
   zoom.addEventListener('change', draw);
+  fitToggle.addEventListener('change', draw);
   new ResizeObserver(draw).observe(chart);
   draw();
 })();
