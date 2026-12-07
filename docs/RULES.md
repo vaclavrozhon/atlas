@@ -270,18 +270,19 @@ summaries neither certify current openness nor promote evidence levels.
 An individually justified disposition can set `review_outcome.complete` without
 inventing a theorem for an invalid extraction, subjective request or duplicate.
 Do not use this for a genuine problem that is merely difficult to formulate.
-Excluded records belong in the inactive archive. The solution timeline for the current selection begins on January 1, 2023.
-A resolved active card records `benchmark_eligibility` with `cutoff: "2023-01-01"`,
-the earliest documented public resolution date, a primary source URL and a
-reason for inclusion. Use the first public result matching the exact statement,
-including preprints that precede conference publication.
+Excluded records belong in the inactive archive. The TCS500 benchmark begins
+on January 1, 2026. A resolved benchmark card records `benchmark_eligibility`
+with `cutoff: "2026-01-01"`, `open_at_cutoff: true`, its earliest public
+resolution date, a primary source URL and the evidence for eligibility.
+Use the first public result matching the exact statement, including preprints
+that precede conference publication.
 
-For a question supported as open on January 1, 2023, set `open_at_cutoff: true`.
-For a retained selection with open-status evidence only from later in the
-tracking period, set `open_at_cutoff: null` and give `open_as_of` and
-`open_source_url`. This records a dated open formulation before the public
-resolution. A retrospective nomination specifically for the January 2023
-edition needs evidence that its question was identifiable by the opening date.
+The historical series records selected problems open at the beginning of 2023
+and resolved before the benchmark cutoff. When a benchmark card moves into
+this series, keep its original ID and complete source card, record
+`open_at_cutoff: false` for January 1, 2026, and register its dated result in
+`data/historical_solutions.json`. The historical card remains red in the
+source selection and contributes its result to the retrospective timeline.
 
 Deactivation preserves the complete card using the activity
 workflow below.

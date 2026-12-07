@@ -1,11 +1,11 @@
 # TCS500 benchmark
 
 The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
-computer science. Its source library documents the problems and their solutions. The public reader shows the 500 selected problems, with a solution timeline beginning January 1, 2023.
+computer science. The selection contains questions open on January 1, 2026. The Progress page also includes a retrospective series for 18 problems with public solutions in 2023–2025. [Live progress](https://vaclavrozhon.github.io/atlas/progress.html)
 
-As of December 6, 2026, **100 of 500 problems (20%)** have a likely public solution. The charts show 36 with a documented Lean proof and 64 with other public solution evidence. Of the remaining problems, 396 are likely open and four are uncertain. The earliest entry on the extended timeline is Chen and Tan’s October 2023 lower bound for constant-distortion Steiner point removal (TCS-6527). [Original paper](https://arxiv.org/abs/2310.07862v1) · [Live progress](https://vaclavrozhon.github.io/atlas/progress.html)
+As of December 6, 2026, **99 of 500 problems (19.8%)** have a likely public solution. Of these, 36 have a documented Lean proof and 63 have other public solution evidence. Of the remaining problems, 397 are likely open and four are uncertain.
 
-The December 3, 2026 edition contains **500 green problems**, with 25 in each of ten large categories and 10 in each of twenty-five small categories. The word problem for the S-combinator enters the Semantics, logic and verification selection. The card on internal semisimplicial types in ordinary HoTT moves to the yellow reserve. The source library contains 32 yellow reserves, 623 red cards and 33 shared definitions. [December 3 selection and evidence](editorial/selection-2026-12-03.md) · [November 28 changes](editorial/solution-review-2026-11-28.md) · [November 24 selection and category moves](editorial/selection-refill-2026-11-24.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
+The December 6 edition adds NP certificates for homeomorphism of three-manifolds (TCS-0427) to the Geometry, topology and metric spaces selection. Constant-distortion Steiner point removal (TCS-6527) retains its ID in the historical series. Chen and Tan published their counterexample in October 2023. The benchmark has 25 green problems in each of ten large categories and 10 in each of twenty-five small categories. The source library has 32 yellow reserves, 623 red cards and 33 shared definitions. [December 6 selection and evidence](editorial/selection-2026-12-06.md) · [December 3 edition](editorial/selection-2026-12-03.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
 
 The top 50, 100 and 200 are nested selections from those 500, with places allocated across all 35 categories. [Current rankings by category](data/green_subsets.json) · [November 20 ranked subsets](editorial/final-500-2026-11-20/subsets.md)
 

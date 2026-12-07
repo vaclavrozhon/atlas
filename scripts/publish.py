@@ -20,7 +20,7 @@ from categories import BY_KEY
 from catalog_exports import atomic, jsdump, write_catalog_exports, write_live_updates
 from importance import apply_importance, validate_importance
 from taxonomy import apply_taxonomy
-from card_activity import BENCHMARK_CUTOFF, CUTOFF_LABEL, read_inactive, active_card_paths, eligible_candidate
+from card_activity import BENCHMARK_CUTOFF, CUTOFF_LABEL, read_inactive, active_card_paths, eligible_candidate, retained_historical_card
 from related_problems import apply_related_problems
 from final_selection import apply_final_selection
 from shared_definitions import attach_shared_definitions
@@ -90,7 +90,7 @@ def validate_record(card, path, criteria):
         raise ValueError(f'{identifier}: invalid evidence level')
     if card['status'] not in {'open', 'source_open', 'uncertain', 'resolved', 'excluded'}:
         raise ValueError(f'{identifier}: invalid status')
-    if not eligible_candidate(card):
+    if not eligible_candidate(card) and not retained_historical_card(card):
         raise ValueError(f'{identifier}: archive this inactive card with scripts/archive_cards.py')
     importance = card['importance']
     if importance.get('method') == 'editorial':
@@ -231,7 +231,8 @@ def _publish(site, editorial):
         data['meta']['working_summary_count'] = sum(bool(c.get('working_summary')) for c in data['cards'])
         update_metadata(data, now)
     else:
-        data = benchmark(data, now)
+        historical = json.loads((DATA / 'historical_solutions.json').read_text())
+        data = benchmark(data, now, historical)
     changed = [c['id'] for c in data['cards'] if previous_cards.get(c['id']) != jsdump(c)]
     if not editorial and previous_version == data['meta']['version']:
         data['meta']['updated_at'] = previous['meta']['updated_at']
@@ -245,7 +246,7 @@ def _publish(site, editorial):
     if editorial:
         write_catalog_exports(site, data, report)
     else:
-        write_benchmark(site, data)
+        write_benchmark(site, data, historical)
         for name in RETIRED_EXPORTS:
             (site / name).unlink(missing_ok=True)
     for name in ['updates.json', 'scope-excluded.json', 'README.md', 'community.js', 'votes.js', 'selection.js', 'benchmark-selection.md']:

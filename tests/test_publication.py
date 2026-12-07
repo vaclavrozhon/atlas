@@ -57,7 +57,7 @@ def assert_export_parity(site, payload, *, independent_build=False):
     assert offline == data
     assert not (site / 'updates.json').exists()
     assert not (site / 'README.md').exists()
-    assert '<time datetime="2023-01-01">January 1, 2023</time>' in (site / 'index.html').read_text()
+    assert '<time datetime="2026-01-01">January 1, 2026</time>' in (site / 'index.html').read_text()
     for name in ['app.js', 'proposal.js', 'math.js', 'style.css', '.nojekyll']:
         assert (site / name).read_bytes() == (SOURCE / 'web' / name).read_bytes()
     assert (site / 'vendor/katex.min.js').exists()
@@ -82,9 +82,10 @@ def assert_export_parity(site, payload, *, independent_build=False):
         assert subset['subbenchmark'] == data['meta']['benchmarks'][name]
         assert subset['shared_definitions'] == data['shared_definitions']
         quotas = subset['subbenchmark']['quotas']
-        assert subset['cards'] == [card for card in data['cards']
-            if eligible_candidate(card)
-            and card['importance_rank'] <= quotas[card['selection_group']]]
+        for area in data['areas']:
+            candidates = [card for card in data['cards'] if card['area'] == area['area']
+                          and eligible_candidate(card)]
+            assert [card for card in subset['cards'] if card['area'] == area['area']] == candidates[:quotas[area['group']]]
     top = read_json(site / 'top100.json')
     statements = read_json(site / 'top100-statements.json')
     assert statements['subbenchmark'] == top['subbenchmark']

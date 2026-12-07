@@ -11,11 +11,11 @@ Green, yellow and red record selection independently of votes and scientific
 status. Manual edits may change the counts after the dated release.
 
 The edition includes nested selections of 200, 100 and 50 green cards distributed
-across categories. Historical ranking exports remain available. The timeline for the selected 500 starts
-on January 1, 2023. A question documented as open at that date remains eligible
-after a later solution. Some questions reached their current formulation during
-the tracking period. Their records can document a later date of openness.
-Each documented solution in the green set has a public date, attribution and source. The
+across categories. Historical ranking exports remain available. The benchmark
+tracks problems open on January 1, 2026. Each documented solution in the green
+set has a public date, attribution and source. The retrospective timeline adds
+selected problems resolved between January 1, 2023 and December 31, 2025.
+Former benchmark cards in this historical series keep their original IDs. The
 broader catalogue-wide audit is a separate task.
 [Edition, reserve and evidence](../editorial/final-500-2026-11-20/README.md)
 

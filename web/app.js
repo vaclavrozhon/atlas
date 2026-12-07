@@ -167,6 +167,10 @@
     let id = location.hash.slice(1);
     if (!/^TCS-\d+$/.test(id)) return;
     if (!byId.has(id)) {
+      if (data.meta.historical_card_ids?.includes(id)) {
+        location.replace('progress.html#' + id);
+        return;
+      }
       const successor = data.cards.find(card => (card.permalink_aliases || card.merged_from)?.includes(id));
       if (successor) {
         id = successor.id;

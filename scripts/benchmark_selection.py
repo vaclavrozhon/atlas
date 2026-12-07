@@ -70,10 +70,16 @@ def apply_focus(data):
 
 
 def members(data, name):
-    areas = {area['area']: area for area in data['areas']}
-    return [card for card in data['cards'] if eligible(card)
-            and card['area'] in areas
-            and card['importance_rank'] <= QUOTAS[name][areas[card['area']]['group']]]
+    remaining = {area['area']: QUOTAS[name][area['group']] for area in data['areas']}
+    selected = []
+    # The catalogue is ranked within each area. Historical cards keep their
+    # editorial rank, while only eligible cards consume benchmark places.
+    for card in data['cards']:
+        area = card['area']
+        if remaining.get(area, 0) and eligible(card):
+            selected.append(card)
+            remaining[area] -= 1
+    return selected
 
 
 def benchmark_summary(data, name):

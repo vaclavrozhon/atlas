@@ -10,6 +10,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / 'scripts'))
 from importance import apply_importance
 from benchmark_selection import QUOTAS, eligible, members, read_selection
+from card_activity import retained_historical_card
 
 data = json.loads((BASE / 'build/catalog.json').read_text())
 original = copy.deepcopy(data)
@@ -30,7 +31,7 @@ for area in data['areas']:
     assert area['importance_assessed'] + area['importance_provisional'] == len(cards)
     previous = 100
     for card in cards:
-        assert eligible(card)
+        assert eligible(card) or retained_historical_card(card)
         score = card['importance']['score']
         if not card.get('benchmark_focus'):
             assert score <= previous
@@ -111,8 +112,8 @@ example.update(id='TCS-999998', rank=10**30, importance=dict(score=55, method='e
 changed['cards'].append(example)
 retired = copy.deepcopy(example)
 retired.update(id='TCS-999999', status='resolved', importance=dict(score=100, method='editorial', reason='Historical landmark test.'),
-    benchmark_eligibility=dict(cutoff='2023-01-01', open_at_cutoff=True,
-        resolution_first_public_on='2023-01-01', source_url='https://example.org/result', reason='Post-cutoff fixture.'))
+    benchmark_eligibility=dict(cutoff='2026-01-01', open_at_cutoff=True,
+        resolution_first_public_on='2026-01-01', source_url='https://example.org/result', reason='Post-cutoff fixture.'))
 changed['cards'].append(retired)
 next(a for a in changed['areas'] if a['area'] == example['area'])['count'] += 2
 apply_importance(changed)
@@ -124,7 +125,7 @@ assert next(c for c in cards if c['id'] == retired['id'])['importance']['score']
 
 # Publication date is not enough: resolution must be publicly available on or
 # after the cutoff, with evidence. Boundary dates and invalid claims are rejected.
-for changes in [dict(resolution_first_public_on='2022-12-31'),
+for changes in [dict(resolution_first_public_on='2025-12-31'),
                 dict(resolution_first_public_on='2099-01-01'),
                 dict(resolution_first_public_on='invalid'), dict(open_at_cutoff=False),
                 dict(source_url=''), dict(reason=''), dict(cutoff='2025-01-01')]:
@@ -132,17 +133,17 @@ for changes in [dict(resolution_first_public_on='2022-12-31'),
     candidate['benchmark_eligibility'].update(changes)
     assert not eligible(candidate), changes
 
-# An exact formulation documented after the cutoff may be retained. Its dated
-# open-status evidence must precede the solution, and must survive publication.
-later = dict(retired['benchmark_eligibility'], open_at_cutoff=None, open_as_of='2023-07-15',
-             open_source_url='https://example.org/open-question', resolution_first_public_on='2025-06-01')
-assert eligible(dict(retired, benchmark_eligibility=later))
-for invalid_evidence in [dict(open_at_cutoff=False), dict(open_as_of='2022-12-31'),
-              dict(open_as_of='2025-06-01'), dict(open_as_of='2026-07-01'),
-              dict(open_as_of=''), dict(open_source_url='')]:
-    assert not eligible(dict(retired, benchmark_eligibility={**later, **invalid_evidence})), invalid_evidence
-without_flag = {k: v for k, v in later.items() if k != 'open_at_cutoff'}
-assert not eligible(dict(retired, benchmark_eligibility=without_flag))
+# Dated evidence from after the cutoff cannot establish benchmark eligibility.
+later = dict(retired['benchmark_eligibility'], open_at_cutoff=None, open_as_of='2026-01-15',
+             open_source_url='https://example.org/open-question', resolution_first_public_on='2026-02-01')
+assert not eligible(dict(retired, benchmark_eligibility=later))
+
+# The original historical card stays in the source library outside all active subsets.
+steiner = next(card for card in data['cards'] if card['id'] == 'TCS-6527')
+assert not eligible(steiner) and retained_historical_card(steiner)
+assert not retained_historical_card(dict(steiner, id='TCS-999999'))
+wrong_date = dict(steiner['benchmark_eligibility'], resolution_first_public_on='2023-10-11')
+assert not retained_historical_card(dict(steiner, benchmark_eligibility=wrong_date))
 
 # Formal resolution or an archive decision invalidates a focus choice without
 # restoring it, changing its historical score or silently certifying a replacement.

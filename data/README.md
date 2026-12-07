@@ -19,6 +19,7 @@ is separate from the scientific `status` field.
 - `final_selection.json` stores the edition’s green, yellow reserve and red choices, category pairs, effective placements and editorial reasons. A yellow entry may name the green card covering its formulation in `covered_by`. The public reader and map resolve its old permalink to that card.
 - `green_subsets.json` preserves the dated top 50, 100 and 200 from the 500 green cards, ordered within each category.
 - `solution_assessments.json` stores each reviewed status, evidence and earliest public date. Solved cards also record who directed the discovery and the primary source for that attribution.
+- `historical_solutions.json` supplies the 2023–2025 retrospective series on the Progress timeline. Each historical problem has a public proof date, a link to the proof, and the evidence used to date it. A problem moved from the benchmark keeps its original card ID. The two straight lines fit the daily cumulative counts by ordinary least squares with a free intercept, from January 1, 2023 through January 1, 2026 and from September 1, 2026 through the latest review.
 - `criteria.json`: scientific selection criteria and labels.
 - `metadata.json`: dataset background and methodology.
 - `definitions.json`: shared mathematical vocabulary and encoding conventions; green cards link entries through `definition_refs`.
@@ -86,8 +87,10 @@ Archival moves the exact card file into `archive/cards/`, keeps its ID reserved,
 records the reason and removes it from focus selections. It does not choose
 replacement problems. Multiple IDs may be supplied for the same reason.
 Live snapshots and removal deltas also remove inactive cards from open readers.
-Do not delete card files. Resolved active cards require the dated evidence for the January 1, 2023
-tracking cutoff described in the rules; excluded cards remain archived.
+Do not delete card files. Resolved benchmark cards require dated evidence of
+eligibility at the January 1, 2026 cutoff. Former benchmark cards with earlier
+solutions can retain their complete source records in the historical series
+under the same IDs. See the [selection rules](../docs/RULES.md).
 
 Ordinary imports, even with `--replace`, reject inactive IDs and their historical
 source keys. A stale card copied into `cards/` cannot override the archive.
