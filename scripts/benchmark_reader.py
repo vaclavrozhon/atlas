@@ -55,7 +55,11 @@ def benchmark(data, now, historical):
     for entry in historical['problems']:
         if entry['id'].startswith('TCS-'):
             previous = public_card(by_id[entry['id']])
-            attach_targets([previous], data['shared_definitions'], release)
+            if snapshot := entry.get('lean_snapshot'):
+                archived_release = {'revision': snapshot['revision'], 'targets': {entry['id']: snapshot}}
+            else:
+                archived_release = release
+            attach_targets([previous], data['shared_definitions'], archived_release)
             entry['formal'] = previous['formal']
             if note := by_id[entry['id']].get('status_note'):
                 entry['result'] = note

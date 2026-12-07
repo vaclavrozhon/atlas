@@ -29,7 +29,7 @@ def check_pilot_links(release):
         by_role = {version['role']: version for version in variants}
         assert by_role['original']['declaration'] == original and 'proof' not in by_role['original']
         assert by_role['adapted']['declaration'] == adapted and by_role['adapted']['proof']['declaration'] == proof
-        assert primary['declaration'] == (original if key == 'TCS-0557' else adapted)
+        assert primary['declaration'] == original
     starling = cards['TCS-0913']['lean']
     assert 'proof' not in starling
     assert [result['declaration'] for result in starling['results']] == [

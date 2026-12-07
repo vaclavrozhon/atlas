@@ -65,7 +65,7 @@ def attach_targets(cards, shared, release):
     glossary = glossary_text(shared)
 
     def public_target(target):
-        fields = {key: target[key] for key in ('declaration', 'status', 'note', 'role', 'label') if key in target}
+        fields = {key: target[key] for key in ('declaration', 'status', 'note', 'role', 'label', 'semantic_review') if key in target}
         fields['url'] = f"{PROJECT}/blob/{revision}/{target['module']}#L{target['line']}"
         if 'proof' in target:
             fields['proof'] = public_target(target['proof'])
@@ -95,6 +95,9 @@ def build_manifest(repo, ref):
     snapshot = json.loads(source('cards.json'))
     glossary = glossary_text(snapshot['shared_definitions'])
     rows = json.loads(source('Atlas500/review.json'))
+    audit_path = 'Atlas500/semantic-review.json'
+    notes = (json.loads(source(audit_path))['cards']
+             if read_git(repo, 'ls-tree', '--name-only', revision, audit_path).strip() else None)
     cards = snapshot['cards']
     if len(rows) != 500 or len({c['id'] for c in cards}) != 500 or [r['id'] for r in rows] != [c['id'] for c in cards]:
         raise ValueError('The Lean review and the published 500-card selection must have the same ordered IDs')
@@ -132,6 +135,11 @@ def build_manifest(repo, ref):
             continue
         target = location(row['module'], row['declaration'], row['line'])
         target.update(status=row['status'], note=row['note'], statement_sha256=statement_hash(card, glossary))
+        if notes is not None:
+            note = notes[card['id']]
+            if note['statement_sha256'] != target['statement_sha256'] or note['declaration'] != row['declaration']:
+                raise ValueError(f"The semantic review does not match {card['id']}")
+            target['semantic_review'] = {key: note[key] for key in ('verdict', 'check', 'fix') if key in note}
         variants = PILOT_VARIANTS.get(card['id'])
         if variants:
             alternatives = []

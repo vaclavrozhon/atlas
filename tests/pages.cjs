@@ -340,9 +340,9 @@ const {pathToFileURL}=require('node:url');
     assert((await oldCard.textContent()).includes(oldRecord.title));
     assert((await oldCard.textContent()).includes('Is there an absolute constant'));
     assert.equal(await oldCard.getByRole('link',{name:'Public solution',exact:true}).getAttribute('href'),oldRecord.source);
-    const release=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/lean_release.json')));
-    const target=release.targets[oldId];
-    const leanUrl='https://github.com/vaclavrozhon/atlas/blob/'+release.revision+'/'+target.module+'#L'+target.line;
+    const archive=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/historical_solutions.json')));
+    const target=archive.problems.find(item=>item.id===oldId).lean_snapshot;
+    const leanUrl='https://github.com/vaclavrozhon/atlas/blob/'+target.revision+'/'+target.module+'#L'+target.line;
     assert.equal(await oldCard.getByRole('link',{name:'Lean statement',exact:true}).getAttribute('href'),leanUrl);
     for (const [id, source] of Object.entries(catalog.meta.former_card_sources)) {
       await page.goto(base+'#'+id);
@@ -352,12 +352,17 @@ const {pathToFileURL}=require('node:url');
       assert.equal(new URL(page.url()).hash, '#'+id);
     }
     const linked = catalog.cards.filter(card => card.lean);
-    assert(linked.length > 0);
-    for (const card of [linked[0], ...linked.filter(c => c.lean.alternatives || c.lean.results)]) {
+    assert.equal(linked.length, 500);
+    assert(linked.every(card => card.lean.semantic_review?.check));
+    const manifold = linked.find(card => card.id === 'TCS-0427');
+    assert.equal(manifold.lean.declaration, 'Atlas500.B.tcs0427');
+    assert(!linked.some(card => card.id === oldId));
+    for (const card of [manifold, ...linked.filter(c => c.lean.alternatives || c.lean.results)]) {
       await page.goto(base+'#'+card.id);
       const detail = page.locator('#'+card.id+' [data-section="lean"]');
       await detail.locator('summary').click();
       assert.equal(await detail.getByRole('link', {name:card.lean.declaration, exact:true}).getAttribute('href'), card.lean.url);
+      assert((await detail.textContent()).includes(card.lean.semantic_review.check));
       for (const variant of card.lean.alternatives || []) {
         assert.equal(await detail.getByRole('link', {name:variant.declaration, exact:true}).getAttribute('href'), variant.url);
       }
