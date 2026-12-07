@@ -35,7 +35,11 @@ def randomTSP : Prop := ∃ (p : List Op) (a b : ℕ), fieldProgram p ∧
   let sample (d : (Fin n × Fin n) → ℝ) (t : ℕ) (ok : List ℕ → Prop) :=
     unboundedChance p n ((List.ofFn fun i =>
       (List.ofFn fun j => if i=j then 0 else d (i,j))).flatten) t ok
-  (∀ d t, sample d t (good d) = sample d t (fun _ => True)) ∧
+  (∀ (d : (Fin n × Fin n) → ℝ) (t : ℕ) (r : Cube t) (out : List Cell),
+    let input := Cell.idx n :: ((List.ofFn fun i =>
+      (List.ofFn fun j => if i=j then 0 else d (i,j))).flatten).map Cell.real
+    eRun p input (fun _ _ => true) (finiteTape r false) (fun _ => 0) t 0 {} = some out →
+      ∃ o, out = o.map Cell.idx ∧ good d o) ∧
   (∀ ζ : ℝ, 0 < ζ → ∃ t, 1-ζ ≤ ∫ d, sample d t (good d) ∂independentLaw unitLaw) ∧
   (∀ ζ : ℝ, 0 < ζ → ∃ N : ℕ, ∀ m ≥ max 2 N, 1-ζ ≤
    ∫ d : (Fin m × Fin m) → ℝ, unboundedChance p m

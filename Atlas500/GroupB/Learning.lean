@@ -45,21 +45,32 @@ abbrev Concept := (n : ℕ) → ℕ → (Cube n → Bool) → Prop
 def coinDist (n : ℕ) (_ : Cube n) : ℝ := (1/2 : ℝ)^n
 def prediction (c : BC) {n} (x : Cube n) : Bool := (c.run (List.ofFn x)).head?.getD false
 
+def trainingInput {n m} (params : Word) (f : Cube n → Bool) (xs : Fin m → Cube n) : Word :=
+  tuple [params, (List.ofFn (fun i => (List.ofFn (xs i))++[f (xs i)])).flatten]
+
+def outputsCircuit (learner : Sampler Word Word) (n : ℕ) (input : Word) : Prop :=
+  ∀ coins : Cube (randLen learner id input), ∃ h : BC, h.valid ∧ h.inputs=n ∧
+    h.outputs.length=1 ∧ h.code=learner.sample input (List.ofFn coins)
+
 def fit (learner : Sampler Word Word) (params : Word) {n} (f : Cube n → Bool) (D : Cube n → ℝ)
     (samples : ℕ) (err : ℝ) : ℝ :=
   ∑ xs : Fin samples → Cube n, (∏ i, D (xs i)) * mean learner id
-    (tuple [params, (List.ofFn (fun i => (List.ofFn (xs i))++[f (xs i)])).flatten]) (fun output =>
+    (trainingInput params f xs) (fun output =>
       indicator (∃ h : BC, h.valid ∧ h.inputs=n ∧ h.outputs.length=1 ∧ h.code=output ∧
         ∑ x, D x * indicator (prediction h x ≠ f x) ≤ err))
 
 /-- Budget counts both samples and computation polynomially. Supplying all independent
 samples up front simulates an example oracle by ignoring the unused suffix. -/
-def Learn (target : Concept) (complexity : ℕ → ℕ) (uniform fixedConfidence highConfidence : Bool) : Prop :=
+def Learn (target : Concept) (complexity : ℕ → ℕ) (uniform fixedConfidence highConfidence : Bool)
+    (minAccuracy : ℕ := 2) (minConfidence : ℕ := 2) : Prop :=
   ∃ (learner : Sampler Word Word) (B k : ℕ), fastSampler id id learner ∧
-    ∀ (n s t b : ℕ), n ≥ 1 → t ≥ 2 → b ≥ 2 → ∀ f D, target n s f → distribution D →
+    ∀ (n s t b : ℕ), n ≥ 1 → t ≥ minAccuracy → b ≥ minConfidence → ∀ f D, target n s f → distribution D →
     (uniform = true → D = coinDist n) →
     let size := n+complexity s+t+(if fixedConfidence then 0 else b)
-    fit learner (tuple [unary n, unary s, unary t, if fixedConfidence then [] else unary b]) f D (polyBound B k size) (1/(t:ℝ)) ≥
+    let params := tuple [unary n, unary s, unary t, if fixedConfidence then [] else unary b]
+    let m := polyBound B k size
+    (∀ xs : Fin m → Cube n, outputsCircuit learner n (trainingInput params f xs)) ∧
+    fit learner params f D m (1/(t:ℝ)) ≥
       (if fixedConfidence then 2/3 else if highConfidence then 1-(1/2:ℝ)^b else 1-1/(b:ℝ))
 
 def DNF : Concept := fun n s f => s ≥ 1 ∧ ∃ terms : List (List (Fin n × Bool)), terms.length ≤ s ∧
@@ -74,14 +85,14 @@ def circuitClass : Concept := fun n s f => s ≥ n+1 ∧ ∃ h : BC, h.inputs=n 
   h.valid ∧ h.outputs.length=1 ∧ ∀ x, f x = prediction h x
 
 def tcs5358 := Learn DNF id false false true
-def tcs6543 := Learn junta (fun s => 2^s) true true false
-def tcs7294 := Learn (fun n s f => ∃ T : BT n, T.nodes ≤ s ∧ ∀ x, T.predict x = f x) id true true false
-def tcs5090 := (¬ Learn circuitClass id false false false) → ∃ f, oneWay true false f
+def tcs6543 := Learn (fun n s f => s ≤ n ∧ junta n s f) (fun s => 2^s) true true false 3
+def tcs7294 := Learn (fun n s f => ∃ T : BT n, T.nodes ≤ s ∧ ∀ x, T.predict x = f x) id true true false 3
+def tcs5090 := (¬ Learn circuitClass id false false false 3 3) → ∃ f, oneWay true false f
 
 def twoHalfspaces : Concept := fun n s f => ∃ (w v : Fin n → ℤ) (a b : ℤ),
   (vector encInt w ++ vector encInt v ++ encInt a ++ encInt b).length ≤ s ∧ ∀ x,
     f x = true ↔ a ≤ ∑ i, (if x i then w i else 0) ∧ b ≤ ∑ i, (if x i then v i else 0)
-def tcs7293 := Learn twoHalfspaces id false true false
+def tcs7293 := Learn twoHalfspaces id false true false 3
 
 def lpnValue {n} (x s : Cube n) := (Finset.univ.filter (fun i => x i = true ∧ s i = true)).card % 2 = 1
 def tcs6542 : Prop := ∀ η : ℚ, 0 < η → η < 1/2 → ∃ (learner : Sampler Word Word) (B k : ℕ),

@@ -45,6 +45,11 @@ def resource (M : Machine) (params input : Bits) (s p : Nat) (countOut : Bool) :
   ∀ coins t, let r := atTime M params input coins t; used r countOut ≤ s ∧ r.passes≤p
 def halts (M : Machine) (params input : Bits) (ok : Bits → Prop) := ∀ coins,
   ∃ t, let r := atTime M params input coins t; r.done=true ∧ ok r.out.reverse
+/-- A final output is written only once the last pass has reached its right
+endmarker. Once any output is present the machine cannot return to the stream. -/
+def finalOutput (M : Machine) (params input : Bits) :=
+  ∀ coins t, let r := atTime M params input coins t
+    (r.done=true ∨ r.out≠[]) → r.cursor=input.length+1
 noncomputable def prob (M : Machine) (params input : Bits) (ok : Bits → Prop) : ℝ :=
   sSup (Set.range fun t : Nat => (((allBits t).countP fun c => decide (
     let r := atTime M params input (fun i => c.getD i false) t
@@ -53,14 +58,16 @@ def edgeBits {n} (es : List (Fin n × Fin n)) := es.flatMap fun (u,v) => codeNat
 def TCS6556 := ∃ (A : Machine) (C a b : Nat), ∀ (n : Nat) (g : Graph n) (s t : Fin n) (es : List (Fin n × Fin n)),
   2≤n → s≠t → (∀ i, g i i=false) → es.Perm (arcList g) →
   let args := natListCode [n,s.val,t.val]; let x:=edgeBits es
-  resource A args x (C*n*logSize n^a) (C*logSize n^b) true ∧ halts A args x (fun _ => True) ∧
+  resource A args x (C*n*logSize n^a) (C*logSize n^b) true ∧
+    finalOutput A args x ∧ halts A args x (fun y => ∃ b, y=[b]) ∧
     prob A args x (fun y => y=[decide (reachable g s t)])≥2/3
 
 noncomputable def lis (xs : List Nat) := sSup {k : Nat | ∃ ys : List Nat, ys.Sublist xs ∧ ys.Pairwise (·<·) ∧ ys.length=k}
 def validSeq (n : Nat) (xs : List Nat) := xs.length=n ∧ ∀ i ∈ xs, 1 ≤ i ∧ i ≤ n
 def lisGood (A : Machine) := ∀ n ≥ 1, ∀ xs, validSeq n xs →
   let x := natListCode xs; let args:=bin n
-  halts A args x (fun _ => True) ∧ (∀ coins t, (atTime A args x coins t).passes=1) ∧
+  finalOutput A args x ∧ halts A args x (fun y => ∃ k, y=bin k) ∧
+    (∀ coins t, (atTime A args x coins t).passes=1) ∧
     prob A args x (fun y => ∃ k : Nat, y=bin k ∧ k≤lis xs ∧ lis xs≤2*k)≥2/3
 def lisSpace (A : Machine) (n : Nat) (s : Nat) := ∀ xs, validSeq n xs → resource A (bin n) (natListCode xs) s 1 true
 def TCS0969 (f : Nat → ℝ) := (∀ n ≥ 1, 0<f n) ∧
@@ -75,7 +82,8 @@ def TCS7376 := ∃ (A : Machine) (C K k : Nat), 1≤C ∧ 1≤K ∧ 1≤k ∧
   ∀ (n d Δ : Nat) (xs : Fin n → Fin d → Nat), 2≤n → 1≤d → 2≤Δ → Function.Injective xs →
     (∀ i j, xs i j≤Δ) →
     let args := natListCode [n,d,Δ]; let x := (List.ofFn fun i => (List.ofFn fun j => codeNat (xs i j)).flatten).flatten
-    resource A args x (K*(d*logSize n*logSize Δ)^k) 1 false ∧ halts A args x (fun _ => True) ∧
+    resource A args x (K*(d*logSize n*logSize Δ)^k) 1 false ∧
+      finalOutput A args x ∧ halts A args x (fun y => ∃ q, y=ratCode q) ∧
       prob A args x (fun y => ∃ q : ℚ, y=ratCode q ∧ mst xs≤q ∧ (q:ℝ)≤C*mst xs)≥2/3
 
 def matching {n} (g : Graph n) (es : List (Fin n × Fin n)) := es.Nodup ∧ (∀ e ∈ es, e ∈ undirectedList g) ∧
@@ -85,6 +93,7 @@ def TCS7400 := ∃ (A : Machine) (g : Nat → Nat) (F : Bits → Bits) (k : Nat)
   (∀ n ≥ 2, 1≤g n ∧ F (bin n)=bin (g n)) ∧ ∀ (n : Nat) (G : Graph n) (e : ℚ), n≥1 → simple G → 0<e → e≤1/2 →
     let args := pair (bin n) (ratCode e); let orders := (undirectedList G).permutations
     (∀ es ∈ orders, resource A args (edgeBits es) (g ⌈1/e⌉₊ * n*logSize n^k) 1 true ∧
+      finalOutput A args (edgeBits es) ∧
       halts A args (edgeBits es) (fun y => ∃ out, matching G out ∧ y=edgeBits out)) ∧
     (orders.map fun es => prob A args (edgeBits es) (fun y => ∃ out, matching G out ∧ y=edgeBits out ∧
       (1-(e:ℝ))*biggest G ≤ out.length)).sum ≥ (2/3 : ℝ)*orders.length
@@ -98,7 +107,7 @@ def TCS0980 := ∃ (A : Machine) (C a b : Nat), ∀ (n l : Nat) (g : Graph n) (s
   let args := natListCode [n,l,s.val]; let x:=edgeBits es
   let outs := fun p : Fin (l+1) → Fin n => wordCode (List.ofFn p)
   resource A args x (C*n*logSize n^a) (C*logSize n^b) true ∧
-  prob A args x (fun y => ∃ p, y=outs p)=1 ∧
+  finalOutput A args x ∧ prob A args x (fun y => ∃ p, p 0=s ∧ y=outs p)=1 ∧
   (∑ p : Fin (l+1) → Fin n, |prob A args x (fun y => y=outs p) - law g s p|) ≤ 1/50
 
 def charged (M : TM) (args : Bits) (budget : Nat) (out : Bits) :=

@@ -17,6 +17,20 @@ def walk {n} (g : Graph n) (s t : V n) (vs : List (V n)) :=
   (s::vs).getLast?=some t ∧ (s::vs).IsChain (fun a b => g a b = true)
 def reachable {n} (g : Graph n) (s t : V n) := ∃ vs, walk g s t vs
 def ReachLang : Lang := fun x => ∃ (n : Nat) (g : Graph n) (s t : V n), x=directedCode g s t ∧ reachable g s t
+/-- Matrix reachability, with a self-delimiting binary size and fixed-width
+one-based vertex fields. LogClass bounds space even on malformed strings. -/
+def TCS0004 := LogClass true fun x => ∃ (n : Nat) (g : Graph n) (s t : V n),
+  x=codeNat n ++ matrix g ++ fixed n.log2.succ (s.val+1) ++ fixed n.log2.succ (t.val+1) ∧
+  reachable g s t
+
+/-- Every vertex is listed, including isolated vertices. Edge order and
+duplicate edge records have no effect on reachability. UL counts distinct
+accepting branches and bounds the space and time of every branch. -/
+def TCS6533 := UL fun x => ∃ (n : Nat) (vs : List (V n)) (es : List (V n × V n)) (s t : V n),
+  vs.Perm (List.finRange n) ∧
+  x=tuple [tuple (vs.map fun v => bin (v.val+1)),
+    tuple (es.map fun (i,j) => pair (bin (i.val+1)) (bin (j.val+1))), bin (s.val+1), bin (t.val+1)] ∧
+  reachable (fun i j => decide ((i,j) ∈ es)) s t
 def TCS6817 := ∃ a k c : Nat, Class true (some (poly c a))
   (some fun n => (c+1)*(logSize n)^(k+1)) ReachLang
 
@@ -38,10 +52,11 @@ def deletion (F : List ((k : Nat) × Graph k)) : Lang := fun x =>
 def TCS7061 := ∀ F, (∀ f ∈ F, simple f.2) → P (deletion F) ∨ CompleteNP (deletion F)
 def afterDeletionConnected {n} (g : Graph n) (remove : Finset (V n)) :=
   ∀ i ∉ remove, ∀ j ∉ remove, ∃ vs, walk g i j vs ∧ ∀ v ∈ vs, v ∉ remove
-def augmentation : Lang := fun x => ∃ (n : Nat) (g h : Graph n) (k budget : Nat), 1 ≤ k ∧ k<n ∧
-  x=graphCode g ++ codeNat k ++ codeNat budget ∧ simple g ∧ simple h ∧ subgraph g h ∧
-  edges h - edges g ≤ budget ∧ ∀ del, del.card<k → afterDeletionConnected h del
-def TCS7075 := P augmentation
+def augments {n} (g h : Graph n) (k : Nat) :=
+  simple h ∧ subgraph g h ∧ ∀ del, del.card<k → afterDeletionConnected h del
+def TCS7075 := ∃ f, FP f ∧ ∀ (n : Nat) (g : Graph n) (k : Nat), simple g → 1≤k → k<n →
+  ∃ h : Graph n, augments g h k ∧ f (graphCode g ++ codeNat k)=bin (edges h-edges g) ∧
+    ∀ other : Graph n, augments g other k → edges h-edges g ≤ edges other-edges g
 
 structure Switch (n : Nat) where
   origin : V n

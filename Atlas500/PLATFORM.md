@@ -33,4 +33,38 @@ The earlier nine cards include a charged transfer for 3SUM, two SAT transfers in
 
 We screened all 60 index shards across the three Lean environments in the December 3 Formalpedia export. The first pass used theorem names, titles and card IDs to retrieve possible matches. The entries above were compared by reading their statements and hypotheses. The catalogue has no complete crosswalk to TCS500. A missing match in these notes leaves the proof status undetermined. [Frozen export, scope and licensing](https://github.com/prove2me/formalpedia/tree/d0e720b4634815fa183de15c18b9c9e6a5849849)
 
-The new atlas is a local Lake project pinned to Lean 4.30.0. To stage a card, use the module and fully qualified declaration in its index row. For a yes/no question the two possible solutions have types `P` and `¬ P`. Numerical and classification cards instead take the submitted candidate as an argument. A platform workspace needs the shared definitions available in its selected environment before it can import the target. The pilot includes working examples of the platform's JSON submission format and imports. [Prove2Me workspace](https://github.com/prove2me/prove2me_workspace/tree/f39bc01d026fa67140dbff6732f52d84627593b5) · [EFX submission example](../EFX/problem.json) · [Černý submission example](../Cerny/Hosting/problem.json)
+## Handoff for all 500 cards
+
+The import plan contains one entry per card, with its local import root, Lean module, fully qualified declaration, proof goal and semantic review status. Of the 500 goals, 466 are closed propositions, three take one or two Boolean answers and 31 take another type of submitted answer. Existing catalog theorems and transferable proofs appear as separate comparisons. [Machine-readable import plan](Hosting/import-plan.json) · [Review findings for each card](semantic-review.json)
+
+**Prove2Me privately published the Černý and complete positive EFX test statements.** Both authenticated jobs reached `PUBLISHED` with private visibility on December 6, 2026 in Pacific time (December 7 UTC), in the Lean 4.33.1 environment pinned below. Each submission kept the fixture’s imports and proposition and used a separate test theorem name. Local Lean checks also verified the full upstream imports and agreement with the benchmark formulations. The server test covered two of the 500 cards. The canonical names remain in the handoff payloads for the host to use. [Černý payload](../Cerny/Hosting/problem.json) · [EFX payload](../EFX/problem.json)
+
+| Goal role | How to use it |
+|---|---|
+| Proposition | Register the displayed proposition once. A contributor can submit a proof of it or use the platform’s disproof mode with a proof of its negation. |
+| Decision answer checker | Supply the indicated Boolean answer or answers, then prove the instantiated predicate. On TCS-6646, for example, the two Boolean values express different assertions relative to models of the background theory. |
+| Submitted answer checker | Review the proposed number, function, class or witness against the original answer criterion. Substitute those Lean terms for the named placeholders and prove the resulting proposition. An explicit answer is part of the submission. |
+
+TCS-5651 illustrates the need for the last step. The card asks for two independently specified complexity classes. Giving each recognition language its own reduction lower cone makes completeness automatic, and the card explicitly excludes that choice. The same principle applies to submitting a defining infimum as its own numerical estimate. [TCS-5651 criterion](https://vaclavrozhon.github.io/atlas/index.html#TCS-5651)
+
+The main Lake project uses Lean 4.30.0. The pilot files have their own import roots, including several modules named `Card`. Run the following from `Atlas500/` to check the plan against the built declarations and the current per-card review. The checker reflects answer types and their argument order from Lean and tests representative positive, negative and answer-dependent goal shapes.
+
+```sh
+lake build
+python3 Hosting/handoff.py --check
+```
+
+Prove2Me’s Lean 4.33.1 environment uses Mathlib revision `0df444a360eaa60ab8c11dca51a86af692955474`. A separate local export of the shared modules builds against this exact revision, applies three changes for Lean and Mathlib compatibility and runs the independent kernel checker. The 491 shared declarations and the nine card-specific projects are distinguished by their import roots in the manifest. To reproduce the shared check, populate Mathlib's cache with `lake exe cache get Mathlib` at that revision, then run the following from `Atlas500/`. [Export and kernel checker](Hosting/check_shared.py) · [Compatibility changes](Hosting/compat-4.33.1.patch)
+
+```sh
+python3 Hosting/check_shared.py "$PINNED_MATHLIB" --output "$EMPTY_EXPORT_DIRECTORY"
+```
+
+The offline renderer prints a private API request. For either prepared pilot it reads the pinned environment and published dependencies from its fixture. For other closed propositions it requires the chosen environment's exact Mathlib revision and the installed module exporting that declaration. Submitted-answer cards retain their typed goal in the manifest until someone supplies an answer.
+
+```sh
+python3 Hosting/request.py TCS-6558
+python3 Hosting/request.py TCS-0001 --env "$MATHLIB_REV" --host-module "$HOST_MODULE"
+```
+
+For a server import, first select an available environment and make the required definitions importable there. The public submission API accepts a theorem with its preamble; project-local definitions must be supplied through the platform’s definition mechanism or provisioned in an agreed environment. For each card, search the chosen environment for a duplicate, match the actual statement, then use the matching published module names. A successful authenticated submission yields a publish-job ID. Poll that job until it reports `PUBLISHED`, then retrieve the theorem by the returned ID and compare its formal statement and environment. This manifest records the local import paths, which may differ from the server’s module names. [Official problem and definition API](https://github.com/prove2me/prove2me_workspace/blob/f39bc01d026fa67140dbff6732f52d84627593b5/references/contribute.md) · [Proof and disproof conventions](https://github.com/prove2me/prove2me_workspace/blob/f39bc01d026fa67140dbff6732f52d84627593b5/references/prove.md)

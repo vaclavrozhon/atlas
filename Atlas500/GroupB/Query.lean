@@ -66,6 +66,8 @@ def dm {N} (hN : 0<N) (g h : Fin N × Bool) : Fin N × Bool :=
   (⟨(g.1.val+(if g.2 then N-h.1.val else h.1.val))%N,Nat.mod_lt _ hN⟩,xor g.2 h.2)
 def subgroupD {N} (hN : 0<N) (H : Set (Fin N × Bool)) := (⟨0,hN⟩,false) ∈ H ∧
   ∀ g∈H, ∀ h∈H, dm hN g h∈H
+def fixedBits (width value : ℕ) : Word := List.ofFn (fun i : Fin width => value.testBit (width-1-i.val))
+
 def tcs6521 : Prop := ∃ (F : ℕ × ℕ → OQC) (post : Word → Word), efficient (fun x => tuple [encNat x.1,unary x.2]) OQC.code F ∧ FP post ∧
   ∀ N : ℕ, ∀ h : 2≤N, ∀ l≥1, let hN : 0<N := lt_of_lt_of_le (by decide : 0<2) h; let b := (N-1).log2+1; let c := F (N,l)
     (∀ g∈c.gates, g.valid c.wires (b+1) l) ∧ ∀ H, subgroupD hN H → ∀ f : Fin N × Bool → Cube l,
@@ -73,7 +75,7 @@ def tcs6521 : Prop := ∃ (F : ℕ × ℕ → OQC) (post : Word → Word), effic
       let oracle := fun w : Word => let v := binaryValue (w.take b)
         if hv : v<N then List.ofFn (f (⟨v,hv⟩,w[b]?.getD false)) else List.replicate l false
       (∑ z, Complex.normSq (c.run oracle init0 z) * indicator (∃ out : List (Fin N × Bool),
-        post (tuple [encNat N,unary l,List.ofFn z])=tuple (out.map (fun p => encNat p.1.val++[p.2])) ∧
+        post (tuple [encNat N,unary l,List.ofFn z])=tuple (out.map (fun p => fixedBits b p.1.val++[p.2])) ∧
         ∀ S, subgroupD hN S → ((∀ g∈out, g∈S) ↔ H⊆S))) ≥ 2/3
 end
 end Atlas500.B

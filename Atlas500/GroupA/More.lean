@@ -5,6 +5,12 @@ attribute [local instance] Classical.propDecidable
 abbrev CNF3 := List (List (Bool × Nat))
 def cnfBytes (F : CNF3) := codeNat F.length ++ (F.flatMap fun c => codeNat c.length ++ c.flatMap fun (b,i) => b::codeNat i)
 def satisfiable (F : CNF3) := ∃ v : Nat → Bool, ∀ c ∈ F, ∃ l ∈ c, v l.2=l.1
+/-- Here no clause-width restriction is imposed. The deterministic verifier
+rejects all malformed inputs and every certificate for every satisfiable CNF,
+including certificates longer than the short-witness guarantee. -/
+def TCS0002 := ∃ (V : Lang) (c k : Nat), P V ∧
+  (∀ x, V x → ∃ (F : CNF3) (π : Bits), x=pair (cnfBytes F) π ∧ ¬satisfiable F) ∧
+  ∀ F : CNF3, ¬satisfiable F → ∃ π : Bits, π.length≤poly c k (cnfBytes F).length ∧ V (pair (cnfBytes F) π)
 def answers (next : Bits → Bits) (input random : Bits) (π : Nat → Nat) : Nat → List Nat
   | 0 => []
   | n+1 =>

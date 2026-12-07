@@ -1,6 +1,7 @@
 """Build the human index and executable Lean audit from the four review registers."""
 import argparse
 import collections
+import hashlib
 import json
 import re
 import urllib.parse
@@ -8,7 +9,12 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent
 bundle = root.parent
-cards = json.loads((bundle / "cards.json").read_text())["cards"]
+edition = json.loads((bundle / "cards.json").read_text())
+cards = edition["cards"]
+glossary = {e["id"]: e["text"] for e in edition["shared_definitions"]["entries"]}
+report = json.loads((root / "semantic-review.json").read_text())
+notes = report["cards"]
+verdicts = {"aligned": "Aligned", "qualified": "Read qualification", "hold": "Hold"}
 states = {"formalized", "adapted", "pilot", "partial", "skipped"}
 labels = {"formalized": "Original target", "adapted": "Model or encoding variant",
           "pilot": "Existing pilot", "partial": "Partial or restricted target", "skipped": "Deferred"}
@@ -35,6 +41,19 @@ if len(cards) != 500 or [c["id"] for c in cards] != [r["id"] for r in rows]:
     raise ValueError("Review order must equal the pinned 500-card list")
 if len({c["id"] for c in cards}) != 500:
     raise ValueError("Duplicate card ID")
+if list(notes) != [card["id"] for card in cards]:
+    raise ValueError("The semantic review must cover the current edition in order")
+for name, digest in report["sources_sha256"].items():
+    if hashlib.sha256((bundle / name).read_bytes()).hexdigest() != digest:
+        raise ValueError(f"Source changed since the semantic review: {name}")
+for card, row in zip(cards, rows):
+    note = notes[card["id"]]
+    terms = [(key, glossary[key]) for key in sorted(card.get("definition_refs", []))]
+    inputs = [card["formal"], card["definitions"], card["answer_criterion"], terms]
+    digest = hashlib.sha256(json.dumps(inputs, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+    if (note["statement_sha256"] != digest or note["declaration"] != row["declaration"]
+            or note["verdict"] not in verdicts or not note["check"].strip()):
+        raise ValueError(f"Semantic review and statement disagree for {card['id']}")
 if args.card:
     key = args.card.upper()
     original = next((card for card in cards if card["id"] == key), None)
@@ -44,6 +63,7 @@ if args.card:
     print(f"{key} · {original['title']}\n")
     print(original["formal"].strip(), "\n")
     print(labels[review["status"]], "·", review["note"])
+    print(verdicts[notes[key]["verdict"]], "·", notes[key]["check"])
     if review["status"] == "pilot":
         print(f"\n{review['module']}\n{review['declaration']}")
     elif review["module"]:
@@ -64,8 +84,8 @@ for state in ("skipped", "partial"):
     if group:
         index.extend(["", f"**{labels[state]} ({len(group)})**  " +
                       ", ".join(f"[{key}]({card_url(key)})" for key in group)])
-index.extend(["", "For the full card text, definitions and answer criterion, see [cards.json](../cards.json). Documented proof matches are in [PLATFORM.md](PLATFORM.md).", "",
-              "| # | Card | Target | Review note |", "|---:|---|---|---|"])
+index.extend(["", "The [semantic review](SEMANTIC-REVIEW.md) explains the verdicts and the handling of submitted answers. Each final column compares the chosen target with its English question. [English statements and definitions](../cards.json) · [Documented platform matches](PLATFORM.md)", "",
+              "| # | Card | Target | Formalization note | Semantic review |", "|---:|---|---|---|---|"])
 flat = []
 for i, (card, row) in enumerate(zip(cards, rows), 1):
     status = row["status"]
@@ -90,7 +110,9 @@ for i, (card, row) in enumerate(zip(cards, rows), 1):
             targets.append(row["declaration"])
     text = (card["id"] + " · " + card["title"]).replace("|", "&#124;")
     note = row["note"].replace("|", "&#124;").replace("\n", " ")
-    index.append(f"| {i} | [{text}]({card_url(card['id'])}) | {link} | {note} |")
+    comparison = notes[card["id"]]
+    comment = comparison["check"].replace("|", "&#124;").replace("\n", " ")
+    index.append(f"| {i} | [{text}]({card_url(card['id'])}) | {link} | {note} | **{verdicts[comparison['verdict']]}** · {comment} |")
     flat.append({"position": i, "id": card["id"], "title": card["title"], **row, "line": line})
 if len(targets) != len(set(targets)):
     raise ValueError("A new target is reused for multiple benchmark cards")

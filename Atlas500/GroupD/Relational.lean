@@ -58,10 +58,14 @@ structure Atom (σ : Sig) (X : Type) where
 
 def holds {σ X V} (db : Rel σ V) (assign : X → V) (a : Atom σ X) := db a.symbol (assign ∘ a.arguments)
 
-def linearConstraints (classify : (σ : Sig) → (d : Nat) → Rel σ (Fin d) → Bool) : Prop :=
-  ∀ σ : Sig, (∀ r ∈ σ, 0<r) → ∀ d : Nat, 0<d → ∀ Γ : Rel σ (Fin d), classify σ d Γ=true ↔
-  ∃ C : Nat, ∀ n : Nat, 1 ≤ n → ∀ φ : List (Atom σ (Fin n)), ∃ ψ : List (Atom σ (Fin n)),
+def indicatorValue (statement : Prop) : ℝ := by
+  classical exact if statement then 1 else 0
+
+def linearConstraints (classify : (σ : Sig) → (d : Nat) → Rel σ (Fin d) → ℝ) : Prop :=
+  ∀ σ : Sig, (∀ r ∈ σ, 0<r) → ∀ d : Nat, 0<d → ∀ Γ : Rel σ (Fin d),
+  let compressible := ∃ C : Nat, ∀ n : Nat, 1 ≤ n → ∀ φ : List (Atom σ (Fin n)), ∃ ψ : List (Atom σ (Fin n)),
     ψ.Sublist φ ∧ ψ.length ≤ C*n ∧ ∀ v : Fin n → Fin d, (∀ a ∈ φ, holds Γ v a) ↔ (∀ a ∈ ψ, holds Γ v a)
+  |classify σ d Γ - indicatorValue compressible| ≤ 1/100
 
 /-- A finite system written as a sum of monomials with coefficients. -/
 def stableRounds : Prop := ∃ C : Nat, 1 ≤ C ∧ ∀ p n : Nat, 0<n → ∀ (S : Type) [CommSemiring S],

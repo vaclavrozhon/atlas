@@ -13,8 +13,10 @@ def approximateEdit (wholeWord : Bool) (factor : ℝ) (clock : Nat → Nat) (B :
   restricted false wholeWord (!wholeWord) true true p ∧ ∀ n : Nat, 1≤n →
   ∀ x y : Fin n → Fin (n^2+2),
   let d := chainCost Change (List.ofFn x) (List.ofFn y)
-  tested p (clock n) (init (B*clog (n+2)) (n::(List.ofFn (fun i => (x i).val))++List.ofFn (fun i => (y i).val)) [])
-    (fun _ out => ∃ z : Nat, out=[z] ∧ d≤z ∧ (z:ℝ)≤factor*d)
+  let input := init (B*clog (n+2)) (n::(List.ofFn (fun i => (x i).val))++List.ofFn (fun i => (y i).val)) []
+  let printed := fun z : Int => (decide (z < 0) :: bin z.natAbs).map Bool.toNat
+  (∀ r, ∃ b z, AtlasA.RAM.run p (clock n) r input = some (b, printed z)) ∧
+  tested p (clock n) input (fun _ out => ∃ z : Int, out = printed z ∧ (d : Int) ≤ z ∧ (z : ℝ) ≤ factor*d)
 def nearLinearEdit := ∃ (C : ℝ) (K a B : Nat) (p : Program), 1≤C ∧ B≥3 ∧
   approximateEdit true C (fun n => K*n*(clog (n+2))^a) B p
 def nearExactEdit := ∀ ε : ℚ, 0<ε → ε<1 → ∃ (δ : ℝ) (K B : Nat) (p : Program),

@@ -40,19 +40,21 @@ def tcs3691 : Prop := ∀ a : ℝ, 0≤a → a<1 → ∃ C : ℝ, 0≤C ∧ ∀ 
   ∀ δ : ℝ, 0<δ → δ<1 → (∑ s, P s*indicator (∃ h ∈ H,
       |loss s h - ∑ z, D z*indicator (h z.1 ≠ z.2)| > C*Real.sqrt ((d+Real.log (2/δ))/m))) ≤ δ
 
-def halfInter : Concept := fun n k f => ∃ (t : ℕ) (w : Fin t → Fin n → ℝ) (b : Fin t → ℝ), t≤k ∧
+def halfInter : Concept := fun n k f => 1 ≤ k ∧ ∃ (t : ℕ) (w : Fin t → Fin n → ℝ) (b : Fin t → ℝ), t≤k ∧
   ∀ x, f x=true ↔ ∀ i, b i ≤ ∑ j, w i j*(if x j then 1 else -1)
-def tcs5088 := Learn halfInter id true true false
+def tcs5088 := Learn halfInter id true true false 3
 
 def codedLetter {q : ℕ} (z : Fin q) := List.ofFn fun i : Fin ((q-1).log2+1) => z.val.testBit i.val
 def codedWord {q n : ℕ} (w : Fin n → Fin q) := (List.ofFn w).flatMap codedLetter
 
 def tcs5902 : Prop := ∃ (L : Sampler Word Word) (B k : ℕ), fastSampler id id L ∧
-  ∀ q n s a b : ℕ, q≥2 → n≥1 → s≥1 → a≥2 → b≥2 → ∀ (init : Fin s) (step : Fin s → Fin q → Fin s)
+  ∀ q n s a b : ℕ, q≥2 → n≥1 → s≥1 → a≥3 → b≥3 → ∀ (init : Fin s) (step : Fin s → Fin q → Fin s)
     (accept : Fin s → Bool), let target := fun (w : Fin n → Fin q) => accept ((List.ofFn w).foldl step init)
     let m := polyBound B k (q+n+s+a+b)
-    (∑ xs : Fin m → Fin n → Fin q, mean L id (tuple [unary q,unary n,unary s,unary a,unary b,
-      (List.ofFn (fun i => codedWord (xs i)++[target (xs i)])).flatten]) (fun out =>
+    let input := fun xs : Fin m → Fin n → Fin q => tuple [unary q,unary n,unary s,unary a,unary b,
+      (List.ofFn (fun i => codedWord (xs i)++[target (xs i)])).flatten]
+    (∀ xs, outputsCircuit L (n*((q-1).log2+1)) (input xs)) ∧
+    (∑ xs : Fin m → Fin n → Fin q, mean L id (input xs) (fun out =>
         indicator (∃ h : BC, h.code=out ∧ h.valid ∧ h.inputs=n*((q-1).log2+1) ∧ h.outputs.length=1 ∧
           frac (fun w : Fin n → Fin q => h.run (codedWord w) ≠ [target w]) ≤ 1/(a:ℝ)))) /
         ((q:ℝ)^(n*m)) ≥ 1-1/(b:ℝ)

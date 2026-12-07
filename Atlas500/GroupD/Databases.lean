@@ -69,12 +69,14 @@ def coreSiggers : Prop :=
   let side := fun b x => ∃ (σ : Sig) (X : Instance σ), seqCode code σ ++ X.bits=x ∧ valid σ X ∧ (b=true ↔ admits σ X)
   promiseP (side true) (side false)
 
-def holant (classify : (σ : Sig) → Rel σ Bool → Bool) : Prop := (∃ L, isNP L ∧ ¬inP L) →
-  ∀ σ : Sig, (∀ r ∈ σ, 0<r) → ∀ T : Rel σ Bool, classify σ T=true ↔ inP (fun x =>
+def holant (classify : (σ : Sig) → Rel σ Bool → ℝ) : Prop := (∃ L, isNP L ∧ ¬inP L) →
+  ∀ σ : Sig, (∀ r ∈ σ, 0<r) → ∀ T : Rel σ Bool,
+  let tractable := inP (fun x =>
     ∃ (E : Nat) (vs : List (Atom σ (Fin E))), x=unary E ++ seqCode (atomBits (fun i => code i.val)) vs ∧
       (∀ a ∈ vs, Function.Injective a.arguments) ∧
       (∀ e, countTrue (fun i : Fin vs.length => ∃ j, (vs.get i).arguments j=e)=2) ∧
       ∃ a : Fin E → Bool, ∀ t ∈ vs, holds T a t)
+  |classify σ T - indicatorValue tractable| ≤ 1/100
 
 inductive FO (σ : Sig) : Nat → Type where
   | eq {n} (a b : Fin n) : FO σ n

@@ -40,9 +40,18 @@ def tcs7229 : Prop := (∃ f, oneWay true false f) → ∃ p : Talk, p.fast ∧
   indist false (fun n f => toss p (unary n) [] [] (fun _ _ o => f (tuple [tuple o.1,o.2.1])))
     (fun n f => toss p (unary n) [] [] (fun _ _ o => dollars n (fun b => f (tuple [tuple o.1,List.ofFn b]))))
 
-def tcs6549 : Prop := (∃ e, securePKE true e) → ∃ (p : Talk) (S R : Sampler Word Word),
+/-- The PKE hypothesis of oblivious transfer permits fresh coins during decryption. -/
+def randomizedDecryptPKE (p : PKE) (D : Sampler DecInput (Option Bool)) : Prop :=
+  fastSampler unary encPair p.key ∧ fastSampler enc3 id p.enc ∧ fastSampler encDec encOpt D ∧
+  (∀ b, negligible (fun n => mean p.key unary n (fun K => mean p.enc enc3 (n,K.1,b)
+    (fun c => mean D encDec (n,K.2,c) (fun result => indicator (result ≠ some b)))))) ∧
+  pkeHidesBit true p
+
+def tcs6549 : Prop := (∃ p D, randomizedDecryptPKE p D) → ∃ (p : Talk) (S R : Sampler Word Word),
   p.fast ∧ fastSampler id id S ∧ fastSampler id id R ∧
-  (∀ n x y z (a b : Cube (p.bits n)), p.capped (unary n) [x,y] [z] (List.ofFn a) (List.ofFn b)) ∧
+  (∀ n x y z (a b : Cube (p.bits n)),
+    let r := List.ofFn a; let s := List.ofFn b; let o := p.out (unary n) [x,y] [z] r s
+    p.capped (unary n) [x,y] [z] r s ∧ o.2.1 = [] ∧ (o.2.2 = [] ∨ ∃ b : Bool, o.2.2 = [b])) ∧
   ∀ x y z : ℕ → Bool, let xb := fun n => [x n,y n]; let yb := fun n => [z n]
     let selected := fun n => if z n then y n else x n
     negligible (fun n => toss p (unary n) (xb n) (yb n) (fun _ _ o => indicator (o.2.2≠[selected n]))) ∧
@@ -77,15 +86,17 @@ def countF {n} (f : Formula n) := (Finset.univ.filter (fun x => f.run x)).card
 def simBound (M : TM) (w : Word) (t : ℕ) (r : Cube t) :=
   sim M t (fun j => if h : j<t then r ⟨j,h⟩ else false) (initial M w)
 
+def countBits (k : ℕ) : Word := ((List.range (k.log2+1)).reverse).map k.testBit
+
 def tcs1138 : Prop := ∃ (P V : TM) (C c K : ℕ), c≥1 ∧ c<C ∧ 2≤K ∧
   let time := fun n : ℕ => 2^(K*(n+1)^c)
   let verify := fun (w pf : Word) => det V (frame w++pf) (K*(w.length+1)^C)
-  (∀ w pf, (verify w pf).isSome ∧ ((¬ ∃ n, ∃ φ : Formula n, inst φ=w) ∨ (w.length+1)^C<pf.length → verify w pf=some [])) ∧
+  (∀ w pf, (verify w pf = some [] ∨ ∃ k, verify w pf = some (countBits k)) ∧ ((¬ ∃ n, ∃ φ : Formula n, inst φ=w) ∨ (w.length+1)^C<pf.length → verify w pf=some [])) ∧
   (∀ n (f : Formula n), let w := inst f
-    ∃ pf, det P w (time w.length)=some pf ∧ pf.length≤(w.length+1)^C ∧ verify w pf=some (encNat (countF f))) ∧
+    ∃ pf, det P w (time w.length)=some pf ∧ pf.length≤(w.length+1)^C ∧ verify w pf=some (countBits (countF f))) ∧
   ∀ (A : TM) (a d : ℕ), a≥1 → d≥1 → ∃ N : ℕ, ∀ n≥N,
     frac (fun r => ∃ m, ∃ φ : Formula m, ∃ pf bad : Word, let w := inst φ
       w.length=n ∧ simBound A (unary n) ((time n)^a) r=some (tuple [w,pf]) ∧
-      verify w pf=some bad ∧ bad≠[] ∧ bad≠encNat (countF φ)) ≤ 1/((time n:ℕ):ℝ)^d
+      verify w pf=some bad ∧ bad≠[] ∧ bad≠countBits (countF φ)) ≤ 1/((time n:ℕ):ℝ)^d
 end
 end Atlas500.B

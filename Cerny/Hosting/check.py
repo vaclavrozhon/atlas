@@ -43,7 +43,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="tcs500-cerny-hosting-") as name:
         root = Path(name)
         env = os.environ.copy()
-        env["LEAN_PATH"] = os.pathsep.join(filter(None, [name, env.get("LEAN_PATH")]))
+        library_dirs = [str(Path(d).resolve()) for d in env.get("LEAN_PATH", "").split(os.pathsep) if d]
+        env["LEAN_PATH"] = os.pathsep.join([name, *library_dirs])
         (root / "Cerny").mkdir()
         shutil.copyfile(HERE.parent / "Statement.lean", root / "Cerny/Statement.lean")
         (root / "Definitions").mkdir()

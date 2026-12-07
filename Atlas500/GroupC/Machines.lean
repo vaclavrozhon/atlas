@@ -56,6 +56,8 @@ def TCS7222 : Prop := P (fun x => ∃ (n m : ℕ) (G : Graph n) (H : Graph m),
 
 def TCS6592 : Prop := ∃ (M : TM) (f : ℕ → ℕ) (c : ℕ) (g : Bits → Bits),
   Deterministic M ∧ Computed g ∧ (∀ k, 0 < f k ∧ g (bin k) = bin (f k)) ∧
+  (∃ a b : ℕ, ∀ x : Bits, (¬∃ (n : ℕ) (G : Graph n) (k : ℕ), x = graphBits G ++ bin k) →
+    outcome M x (poly a b x.length) (fun r => r.yes = false)) ∧
   ∀ n (G : Graph n) (k : ℕ), let x := graphBits G ++ bin k
   outcome M x (f k * (x.length+2)^c) (correct (∃ S : Finset (Fin n), S.card = k ∧
     ∀ u ∈ S, ∀ v ∈ S, u ≠ v → G.Adj u v))

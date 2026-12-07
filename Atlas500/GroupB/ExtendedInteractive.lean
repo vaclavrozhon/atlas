@@ -27,9 +27,22 @@ def efficientInteractiveQuantum (P : InteractiveP) (V : Verifier) :=
     (pre.length%2=0 ∧ normSqV v>0 → P x (pre++[q]) k b =
       (∑ z : Cube (m x.length), if (List.ofFn z).take k=List.ofFn b then Complex.normSq (u z) else 0)/normSqV v)
 
-def classicalQuantumVerification : Prop := ∃ (V : Verifier) (P : InteractiveP), efficientInteractiveQuantum P V ∧ proveLanguage V P
-  (fun w => ∃ c : QC, w=c.code ∧ c.valid ∧ qcAccept c vzero vzero≥2/3)
-  (fun w => ∃ c : QC, w=c.code ∧ c.valid ∧ qcAccept c vzero vzero≤1/3) (fun _=>1/3)
+/-- The published circuit format uses a unary wire count and one-based wire names. -/
+def verificationCircuitCode (c : QC) : Word :=
+  let index := fun (i : ℕ) => frame (((List.range (i.log2+1)).reverse).map i.testBit)
+  let gate : QGate → Word
+    | .h i => [false,false] ++ index (i+1)
+    | .t i => [false,true] ++ index (i+1)
+    | .cx i j => [true,false] ++ index (i+1) ++ index (j+1)
+  unary c.wires ++ [false] ++ index c.gates.length ++ index (c.out+1) ++ c.gates.flatMap gate
+
+def classicalQuantumVerification : Prop := ∃ (V : Verifier) (P : InteractiveP),
+  efficientInteractiveQuantum P V ∧
+  proveLanguage V P
+    (fun w => ∃ c : QC, w=verificationCircuitCode c ∧ c.valid ∧ qcAccept c vzero vzero≥2/3)
+    (fun w => ∃ c : QC, w=verificationCircuitCode c ∧ c.valid ∧ qcAccept c vzero vzero≤1/3) (fun _=>1/3) ∧
+  ∀ w, (¬ ∃ c : QC, c.valid ∧ verificationCircuitCode c = w) →
+    ∀ C : InteractiveP, properP C → proofExp V C w [] (fun _ b => indicator (b=true)) = 0
 
 abbrev Layers (H : ℕ) := Fin (H+1) → ℕ
 abbrev PolicyF {H} (s : Layers H) := (i : Fin (H+1)) → Fin (s i) → Bool

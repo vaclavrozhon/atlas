@@ -92,10 +92,11 @@ def sourceCode {n} : Source (Fin n) Int → Bits
   | .var i => [false,false]++code i.val
   | .scalar z => [false,true]++signed z | .prev i => [true]++code i
 
-def pit : Prop := ∃ (m : Machine) (C k : Nat), ∀ n : Nat, ∀ (p : List (Gate (Fin n) Int)) (o : Source (Fin n) Int),
-  goodGates p → o.legal p.length →
-  let x := List.replicate n true ++ [false] ++ seqCode (fun g => code (match g.op with | .plus => 0 | .minus => 1 | .times => 2) ++ sourceCode g.a ++ sourceCode g.b) p ++ sourceCode o
-  ∃ b y, detRun m x (C*(x.length+2)^k)=some (b,y) ∧ (b=true ↔ ∀ v : Fin n → Int, o.value v id (gates v id p)=0)
+def pit : Prop := inP fun x => ∃ (n : Nat) (p : List (Gate (Fin n) Int)) (o : Source (Fin n) Int),
+  goodGates p ∧ o.legal p.length ∧
+  x = List.replicate n true ++ [false] ++ seqCode (fun g =>
+    code (match g.op with | .plus => 0 | .minus => 1 | .times => 2) ++ sourceCode g.a ++ sourceCode g.b) p ++ sourceCode o ∧
+  ∀ v : Fin n → Int, o.value v id (gates v id p) = 0
 
 end
 end TCS500.Full.D

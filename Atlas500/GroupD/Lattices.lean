@@ -18,10 +18,46 @@ def approxSVP := ∃ (C K k : Nat) (m : Machine), 1≤C ∧ ∀ d n (B : BasisMa
   (∀ r, ∃ z : Fin n → Int, z≠0 ∧ run m t r (initial m x) = some (true,zout z)) ∧
   coinsOK m x t (fun a => ∃ z : Fin n → Int, z≠0 ∧ a=(true,zout z) ∧ ∀ u : Fin n → Int, u≠0 →
     normSquare B z ≤ (n:ℚ)^(2*C)*normSquare B u)
-def svpHard := ∀ L : Lang, isNP L → ∃ (m : Machine) (K k : Nat), ∀ x,
+namespace SVPText
+
+/-- Transport the card's finite text alphabet on the machine's binary tapes. -/
+def bytes (s : List Char) : Bits := s.flatMap fun c => binWidth 8 c.toNat
+
+def digits (n : Nat) : List Char := (bin n).map fun b => if b then '1' else '0'
+
+structure Literal where
+  positive : Bool
+  /-- Zero-based internally; the first external variable is printed as `1`. -/
+  index : Nat
+
+abbrev Clause := Fin 3 → Literal
+
+def literal (l : Literal) : List Char :=
+  (if l.positive then '+' else '-') :: digits (l.index + 1)
+
+def clause (C : Clause) : Bits :=
+  binWidth 8 '('.toNat ++ bytes (List.intercalate [','] ((List.ofFn C).map literal) ++ [')'])
+
+def formula (F : List Clause) : Bits := F.flatMap clause
+
+/-- Precisely the wire encodings of satisfied 3-CNFs. The empty conjunction is allowed. -/
+def sat (s : Bits) : Prop :=
+  ∃ (F : List Clause) (v : Nat → Bool), s = formula F ∧
+    ∀ C ∈ F, ∃ i, v (C i).index = (C i).positive
+
+def rational (q : ℚ) : List Char :=
+  (if q.num < 0 then '-' else '+') :: (digits q.num.natAbs ++ ['/'] ++ digits q.den)
+
+def output {n : Nat} (B : BasisMat n n) (b : ℚ) : Bits :=
+  let entries := (List.ofFn fun i => List.ofFn fun j => rational (B i j)).flatten
+  bytes (List.intercalate [';'] (digits n :: (entries ++ [rational b])))
+
+end SVPText
+
+def svpHard := ∃ (m : Machine) (K k : Nat), 1 ≤ K ∧ 1 ≤ k ∧ ∀ x : Bits,
   ∃ (n : Nat) (B : BasisMat n n) (b : ℚ), latticeBasis B ∧ 0<b ∧
-  detRun m x (K*(x.length+1)^k)=some (true,bcode B ++ ratCode b) ∧
-  (L x ↔ ∃ z : Fin n → Int, z≠0 ∧ normSquare B z≤b)
+  detRun m x (K*(x.length+1)^k) = some (true, SVPText.output B b) ∧
+  (SVPText.sat x ↔ ∃ z : Fin n → Int, z ≠ 0 ∧ normSquare B z ≤ b)
 def shortSpaceSVP := ∃ (C d : Nat) (m : AtlasA.TM), 1≤C ∧ 1≤d ∧ ∀ h n (B : BasisMat h n), latticeBasis B →
   let x := bcode B
   let t := 2^(C*n)*(x.length+1)^d

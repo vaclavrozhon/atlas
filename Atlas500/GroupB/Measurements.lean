@@ -15,7 +15,7 @@ def diagInv {α : Type} [Fintype α] (G T P : QM α) := ∃ (U : QM α) (l : α 
     G i j = ∑ t, U i t*(l t:ℂ)*star (U j t) ∧
     T i j = ∑ t, U i t*((Real.sqrt (l t))⁻¹:ℝ)*star (U j t) ∧
     P i j = ∑ t, if 0<l t then U i t*star (U j t) else 0
-def cosetInput {N k} (x : Fin k → Cyc N) := (List.ofFn x).flatMap (fun (b,i) => b::codedLetter i)
+def cosetInput {N k} (x : Fin k → Cyc N) := (List.ofFn x).flatMap (fun (b,i) => b::fixedBits ((N-1).log2+1) i.val)
 def tcs4811 : Prop := ∃ (F : Word → QC) (out : Word → Word), efficient id (fun c => unary c.wires++c.code) F ∧ FP out ∧
   ∀ N k m : ℕ, 2≤N → 1≤k → 2≤m →
   let w := tuple [encNat N,unary k,unary m]; let c := F w; let h := k*(2+(N-1).log2)

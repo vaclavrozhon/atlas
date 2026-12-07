@@ -97,6 +97,6 @@ def gaussianIntersections : Prop := ∃ (P : List ROp) (B a : ℕ), ratProg P �
   batch T standard (fun z => frac (fun r => ∃ g o, testOK n g o ∧ run z r=some (testCode g o) ∧
     riskG target (evalTest g o)≤1/(t:ℝ))) ≥ 2/3
 def halfspaceIntersections (gaussianAnswer cubeAnswer : Bool) : Prop :=
-  (gaussianAnswer=true ↔ gaussianIntersections) ∧ (cubeAnswer=true ↔ Learn halfInter id true true false)
+  (gaussianAnswer=true ↔ gaussianIntersections) ∧ (cubeAnswer=true ↔ Learn halfInter id true true false 3)
 end
 end Atlas500.B.Extended

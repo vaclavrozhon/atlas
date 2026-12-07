@@ -47,8 +47,16 @@ def vzero : QState 0 := fun _ => 1
 def bqp (L : Language) := ∃ F, uniformQC (fun _ => 0) (fun _ => 0) F ∧ ∀ x,
   (L x → qcAccept (F x) vzero vzero ≥ 2/3) ∧ (¬ L x → qcAccept (F x) vzero vzero ≤ 1/3)
 
-def tcs0036 : Prop := ∃ L, bqp L ∧ ¬ InBPP L
-def tcs0037 : Prop := ∃ L, InNP L ∧ ¬ bqp L
+/-- A single generator seeing only the input length prints a circuit. The data
+bits themselves initialize its first n wires in the computational basis. -/
+def lengthBQP (L : Language) : Prop :=
+  ∃ (F : ℕ → QC) (B k : ℕ), efficient unary QC.code F ∧ ∀ n, let c := F n
+    c.valid ∧ n+1 ≤ c.wires ∧ c.wires ≤ polyBound B k n ∧ c.gates.length ≤ polyBound B k n ∧
+    ∀ x : Cube n, (L (List.ofFn x) → 2/3 ≤ qcAccept c (basis x) vzero) ∧
+      (¬L (List.ofFn x) → qcAccept c (basis x) vzero ≤ 1/3)
+
+def tcs0036 : Prop := ∃ L, lengthBQP L ∧ ¬ InBPP L
+def tcs0037 : Prop := ∃ L, InNP L ∧ ¬ lengthBQP L
 
 def witOK (classicalOnly : Bool) {n} (a : QState n) := unitState a ∧ (classicalOnly=true → ∃ x, a=basis x)
 def qma (classicalOnly two : Bool) (Y N : Language) : Prop :=
@@ -64,10 +72,11 @@ def adviceBQP (classicalOnly : Bool) (L : Language) : Prop :=
   ∀ x, (L x → 2/3 ≤ qcAccept (F x) (a x.length) vzero) ∧ (¬L x → qcAccept (F x) (a x.length) vzero ≤ 1/3)
 def tcs6449 : Prop := ∀ L, adviceBQP false L → adviceBQP true L
 
-def graphWord {n} (G : Fin n → Fin n → Bool) := encNat n ++ (List.ofFn (fun i => List.ofFn (G i))).flatten
+def graphWord {n} (G : Fin n → Fin n → Bool) :=
+  frame (((List.range (n.log2+1)).reverse).map n.testBit) ++ (List.ofFn (fun i => List.ofFn (G i))).flatten
 def simpleGraph {n} (G : Fin n → Fin n → Bool) := (∀ i, G i i=false) ∧ ∀ i j, G i j = G j i
 def gi (w : Word) := ∃ (n : ℕ) (G H : Fin n → Fin n → Bool), simpleGraph G ∧ simpleGraph H ∧
-  w=tuple [graphWord G,graphWord H] ∧ ∃ σ : Equiv.Perm (Fin n), ∀ i j, G i j = H (σ i) (σ j)
+  w=graphWord G ++ graphWord H ∧ ∃ σ : Equiv.Perm (Fin n), ∀ i j, G i j = H (σ i) (σ j)
 def tcs6522 : Prop := bqp gi
 
 abbrev QM (α : Type) := Matrix α α ℂ

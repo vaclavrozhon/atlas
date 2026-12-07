@@ -65,7 +65,7 @@ noncomputable def InP (L : Language) : Prop := ∃ M : TM, ∃ B k : ℕ, ∀ w,
 noncomputable def InNP (L : Language) : Prop := ∃ (V : Language) (B k : ℕ), InP V ∧ ∀ w,
   L w ↔ ∃ cert : Word, cert.length ≤ polyBound B k w.length ∧ V (tuple [w,cert])
 noncomputable def InBPP (L : Language) : Prop := ∃ M : TM, ∃ B k : ℕ, ∀ w,
-  (∀ r, (clocked M B k w r).isSome) ∧ frac (fun r => ∃ b : Bool, clocked M B k w r = some [b] ∧ (b = true ↔ L w)) ≥ 2/3
+  (∀ r, ∃ b : Bool, clocked M B k w r = some [b]) ∧ frac (fun r => ∃ b : Bool, clocked M B k w r = some [b] ∧ (b = true ↔ L w)) ≥ 2/3
 
 def negligible (p : ℕ → ℝ) : Prop := ∀ d : ℕ, d ≥ 1 → ∃ N : ℕ, ∀ n ≥ N, p n ≤ 1 / (n : ℝ)^d
 

@@ -1,4 +1,5 @@
 """Check the EFX card against the pinned published Prove2Me definitions."""
+import argparse
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -13,7 +14,13 @@ SHA256 = "cd4af494af489fafd646a1f1dac0edb0ecc0ce783ad3aae9759c5a221f9aa790"
 
 
 def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--full", action="store_true",
+                     help="Compile the byte-for-byte platform module with the pinned Lean 4.33.1 and Mathlib")
+    args = cli.parse_args()
     lean = os.environ.get("LEAN_BIN", "lean")
+    if args.full and "version 4.33.1," not in subprocess.check_output([lean, "--version"], text=True):
+        cli.error("The full hosting check needs the platform's Lean 4.33.1 toolchain.")
     data = DEFINITION.read_bytes()
     if sha256(data).hexdigest() != SHA256:
         raise ValueError("The published allocation module differs from the reviewed revision.")
@@ -28,7 +35,8 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
         root = Path(tmp)
         module = Path("Definitions/Def_ParetoEFX296_Approx_Setting.lean")
         (root / module.parent).mkdir()
-        (root / module).write_text(source.replace("import Mathlib\n", imports, 1))
+        module_source = source if args.full else source.replace("import Mathlib\n", imports, 1)
+        (root / module).write_text(module_source)
         for filename in ["Card.lean", "Checks.lean"]:
             shutil.copyfile(HERE / filename, root / filename)
         env = os.environ.copy()

@@ -80,14 +80,16 @@ structure PKE where
 
 def pkeLaw (p : PKE) (n : ℕ) (b : Bool) (test : Word → ℝ) := mean p.key unary n (fun K =>
   mean p.enc enc3 (n,K.1,b) (fun c => test (tuple [unary n,K.1,c])))
-def securePKE (nonuniform : Bool) (p : PKE) : Prop := fastSampler unary encPair p.key ∧
-  fastSampler enc3 id p.enc ∧ efficient encDec encOpt p.dec ∧
-  (∀ b, negligible (fun n => mean p.key unary n (fun K => mean p.enc enc3 (n,K.1,b)
-      (fun c => indicator (p.dec (n,K.2,c) ≠ some b))))) ∧
+def pkeHidesBit (nonuniform : Bool) (p : PKE) : Prop :=
   ∀ (D : Sampler Word Bool), fastSampler id (fun b => [b]) D → ∀ ad, adviceOK ad →
   (nonuniform = false → ∀ n, ad n = []) → negligible (fun n =>
     let test := fun w => mean D id (tuple [w,ad n]) (fun b => indicator (b=true))
     |pkeLaw p n true test-pkeLaw p n false test|)
+def securePKE (nonuniform : Bool) (p : PKE) : Prop := fastSampler unary encPair p.key ∧
+  fastSampler enc3 id p.enc ∧ efficient encDec encOpt p.dec ∧
+  (∀ b, negligible (fun n => mean p.key unary n (fun K => mean p.enc enc3 (n,K.1,b)
+      (fun c => indicator (p.dec (n,K.2,c) ≠ some b))))) ∧
+  pkeHidesBit nonuniform p
 
 def tcs6545 : Prop := (∃ f, oneWay true false f) → ∃ p, securePKE false p
 
@@ -107,7 +109,7 @@ def tcs6546 : Prop := (∃ f, oneWay true true f ∧ lengthRegular f) →
     mean gen unary n (fun pk => dollars (m n) (fun x => let y := eval (n,pk,List.ofFn x)
       mean I id (tuple [unary n,pk,y,ad n]) (fun z => indicator (z.length = m n ∧ eval (n,pk,z) = y)))))
 
-def tcs6547 : Prop := (∃ f, oneWay true true f ∧ lengthRegular f) →
+def tcs6547 : Prop := (∃ f, oneWay true true f) →
   ∃ (gen : Sampler ℕ Word) (hash : DecInput → Word), fastSampler unary id gen ∧ efficient encDec id hash ∧
   (∀ n, n ≥ 1 → ∀ r : Cube (randLen gen unary n), ∀ x : Cube (2*n),
     (hash (n, gen.sample n (List.ofFn r), List.ofFn x)).length = n) ∧
@@ -117,8 +119,11 @@ def tcs6547 : Prop := (∃ f, oneWay true true f ∧ lengthRegular f) →
 
 def tv {m} (p q : Cube m → ℝ) := (∑ z, |p z-q z|)/2
 def law (C : BC) (m : ℕ) (z : Cube m) := frac (fun r : Cube C.inputs => C.run (List.ofFn r) = List.ofFn z)
+/-- Charge all random input nodes, including unused ones, in the sampling-circuit description. -/
+def samplingCode (c : BC) : Word := unary c.inputs ++ [false] ++ c.code
+
 def tcs7272 : Prop := ∃ red : Word → Word, FP red ∧ ∀ X Y : BC, X.valid → Y.valid →
-  X.outputs.length = Y.outputs.length → ∃ Z : BC, Z.valid ∧ Z.code = red (tuple [X.code,Y.code]) ∧
+  X.outputs.length = Y.outputs.length → ∃ Z : BC, Z.valid ∧ samplingCode Z = red (tuple [samplingCode X,samplingCode Y]) ∧
   let m := Z.outputs.length; let s := X.outputs.length
   m ≥ 3 ∧ (tv (law X s) (law Y s) < 1/3 → tv (law Z m) (fun _ => (2:ℝ)^(-(m:ℤ))) < 1/(m:ℝ)) ∧
   (tv (law X s) (law Y s) > 2/3 → tv (law Z m) (fun _ => (2:ℝ)^(-(m:ℤ))) > 1-1/(m:ℝ))

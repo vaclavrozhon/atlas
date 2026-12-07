@@ -103,6 +103,7 @@ def conjecture {A} (M : Model A) (a : Arithmetic M) :=
   (∀ X, (∃ t, M.mem t X) → (∀ t, M.mem t X → F t) → ∃ f, M.mem f X ∧ ∀ g, M.mem g X → le f g) ∧
   (∀ f, F f → ∃ g, F g ∧ jumpOf M a f g ∧ lt f g ∧ ∀ h, F h → lt f h → ¬lt h g)
 
-def tcs6646 : Prop := ∀ (A : Type) (M : Model A), zf M → ∀ a : Arithmetic M,
-  DC M → AD M a → conjecture M a
+/-- A negative submission must refute the conjecture in every allowed universe. -/
+def tcs6646 (answer : Bool) : Prop := ∀ (A : Type) (M : Model A), zf M → ∀ a : Arithmetic M,
+  DC M → AD M a → (conjecture M a ↔ answer = true)
 end Atlas500.B.Determinacy

@@ -47,6 +47,8 @@ import GroupB.Gaussian
 import GroupB.GaussianAdaptive
 import GroupB.Geometry
 import GroupB.Hamiltonians
+import GroupB.Homeomorphism
+import GroupB.HomeomorphismChecks
 import GroupB.KnotDiagrams
 import GroupB.Learning
 import GroupB.MatroidOracle
@@ -302,10 +304,10 @@ run_cmd do
     ``Atlas500.B.tcs0406,
     ``Atlas500.B.tcs0408,
     ``Atlas500.B.tcs6199,
-    ``Atlas500.B.tcs6527,
     ``Atlas500.B.tcs7292,
     ``Atlas500.B.tcs0377,
     ``Atlas500.B.tcs0381,
+    ``Atlas500.B.tcs0427,
     ``Atlas500.B.tcs7006,
     ``Atlas500.B.tcs7184,
     ``Atlas500.B.tcs7377,

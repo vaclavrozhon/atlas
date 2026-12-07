@@ -18,12 +18,14 @@ def dialogue (m : Machine) (x : Bits) (oracle : Bits → Option Bits) (localTime
         let a ← oracle query
         dialogue m x oracle localTime i r u (h++[a]) (c+1)
     | _ => none
-def queryRun (m : Machine) (x : Bits) (ref : Bits → Option Bits) (vertexCount budget : Nat) (spec : Bits → Prop) :=
+def bitAnswer (out : Bits) : Prop := ∃ b : Bool, out = [b]
+def queryRun (m : Machine) (x : Bits) (ref : Bits → Option Bits) (vertexCount budget : Nat)
+    (wellFormed spec : Bits → Prop) : Prop :=
   ∃ t : Nat, let U := Fin (max 1 vertexCount)
   let runIt := fun (s : (Fin t → Bool) × (Fin t → U)) => dialogue m x ref t t
     (fun j => if h : j<t then s.1 ⟨j,h⟩ else false)
     (fun j => if h : j<t then (s.2 ⟨j,h⟩).val else 0) [] 0
-  (∀ s, ∃ o c, runIt s=some (o,c) ∧ c≤budget) ∧
+  (∀ s, ∃ o c, runIt s=some (o,c) ∧ c≤budget ∧ wellFormed o) ∧
   2*Fintype.card ((Fin t → Bool) × (Fin t → U)) ≤ 3*countTrue (fun s => ∃ o c, runIt s=some (o,c) ∧ spec o)
 
 def distProp {n} (P : UG n → Prop) (G : UG n) : ℚ := if n≤1 then 0 else
@@ -32,7 +34,9 @@ def adjOracle {n} (G : UG n) (q : Bits) : Option Bits :=
   let pairs := (List.finRange n).flatMap (fun i => (List.finRange n).map (fun j => (i,j)))
   (pairs.find? (fun (i,j) => i≠j ∧ q=code i.val++code j.val)).map (fun (i,j) => [G i j])
 def denseTest (P : (n : Nat) → UG n → Prop) (estimate : Bool) := ∃ (m : Machine) (C a : Nat),
-  ∀ n ≥ 1, ∀ t ≥ 2, ∀ G : UG n, AtlasA.simple G → queryRun m (code n++code t) (adjOracle G) 1 (C*t^a) (fun o =>
+  1 ≤ C ∧ 1 ≤ a ∧ ∀ n ≥ 1, ∀ t ≥ 2, ∀ G : UG n, AtlasA.simple G →
+  queryRun m (code n++code t) (adjOracle G) 1 (C*t^a)
+    (fun o => if estimate then ∃ q : ℚ, o=ratCode q else bitAnswer o) (fun o =>
     if estimate then ∃ q : ℚ, o=ratCode q ∧ |q-distProp (P n) G|≤1/(t:ℚ) else
     (P n G → o=[true]) ∧ (1/(t:ℚ)≤distProp (P n) G → o=[false]))
 def testEstimation := ∀ P : (n : Nat) → UG n → Prop,
@@ -53,7 +57,7 @@ def isoTesting := ∃ (m : Machine) (Q : Nat → Nat → Nat → Nat),
   ∀ n ≥ 1, ∀ d ≥ 1, ∀ q ≥ 2, ∀ (G H : UG n) (R S : Neighbors n d),
   AtlasA.simple G → AtlasA.simple H → listsGraph R G → listsGraph S H →
   let diff := fun (e : Equiv.Perm (Fin n)) => differentEdges G (fun i j => H (e i) (e j))
-  queryRun m (code n++code d++code q) (incidence R S) n (Q n d q) (fun out =>
+  queryRun m (code n++code d++code q) (incidence R S) n (Q n d q) bitAnswer (fun out =>
     ((∃ e, diff e=0) → out=[true]) ∧ ((∀ e, d*n≤q*diff e) → out=[false]))
 /-- Deterministic Turing reduction to a string-valued oracle. No random or sample
 instruction is needed: their fixed zero answers can be generated locally. -/

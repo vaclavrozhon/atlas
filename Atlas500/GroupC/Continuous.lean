@@ -81,7 +81,10 @@ def TCS7379 : Prop := ∃ (p : RealProgram) (B a b : ℕ), (∀ i ∈ p, permitt
   let sample (d : (Fin n × Fin n) → ℝ) (t : ℕ) (ok : List ℕ → Prop) :=
     fieldChance p ((B+1)*WordRAM.clog (n+2)) [n] ((List.ofFn fun i =>
       (List.ofFn fun j => if i=j then 0 else d (i,j))).flatten) t ok
-  (∀ d t, sample d t (good d) = sample d t (fun _ => True)) ∧
+  (∀ (d : (Fin n × Fin n) → ℝ) (t : ℕ) (r : Cube t) (out : List (BitVec ((B+1)*WordRAM.clog (n+2))) × List (Option ℝ)),
+    let start := realStart ((B+1)*WordRAM.clog (n+2)) [n] ((List.ofFn fun i =>
+      (List.ofFn fun j => if i=j then 0 else d (i,j))).flatten)
+    realRun p t r start = some out → out.2 = [] ∧ good d (out.1.map BitVec.toNat)) ∧
   (∀ ζ : ℝ, 0 < ζ → ∃ t, 1-ζ ≤ ∫ d, sample d t (good d) ∂independentLaw unitLaw) ∧
   (∀ ζ : ℝ, 0 < ζ → ∃ N : ℕ, ∀ m ≥ max 2 N, 1-ζ ≤
    ∫ d : (Fin m × Fin m) → ℝ, fieldChance p ((B+1)*WordRAM.clog (m+2)) [m]

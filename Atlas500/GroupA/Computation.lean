@@ -113,9 +113,7 @@ def Sigma (k : Nat) (L : Lang) := ∃ (R : Lang) (a b : Nat), P R ∧ ∀ x,
 def PH (L : Lang) := ∃ k, Sigma k L
 
 def TCS0001 := ∀ L, NP L → P L
-def TCS0004 := ∀ L, LogClass false L → LogClass true L
 def TCS6530 := ∀ L, PSpace L → P L
-def TCS0002 := ∀ L, NP L → NP (Complement L)
 def TCS6532 := ∀ k, ∃ L, Sigma (k+1) L ∧ ¬ Sigma k L
 def TCS7524 := ∀ L, ExpClass false L → ExpClass false (Complement L)
 def TCS6531 := ∀ L, P L → LogClass true L
@@ -136,6 +134,5 @@ def UL (L : Lang) := ∃ (M : TM) (c a b : Nat), ∀ x,
   ((L x) ↔ ∃ ch t r, M.exec x ch t (initial M) = some r ∧ r.yes = true) ∧
   (∀ ch t r ch' t' r', M.exec x ch t (initial M) = some r →
     M.exec x ch' t' (initial M) = some r' → r.yes = true → r'.yes = true → r.path = r'.path)
-def TCS6533 := ∀ L, LogClass false L → UL L
 
 end AtlasA

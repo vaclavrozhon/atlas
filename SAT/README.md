@@ -1,6 +1,6 @@
 # ETH and SETH
 
-The original TCS500 questions both specify deterministic multitape machines. The closest published Lean proof is already deterministic. We use its bit encoding and its convention on valid formulas for the proof-compatible versions of both cards. [TCS-6593 (ETH)](https://vaclavrozhon.github.io/atlas/index.html#TCS-6593) · [TCS-6595 (SETH)](https://vaclavrozhon.github.io/atlas/index.html#TCS-6595)
+The original TCS500 questions both specify deterministic multitape machines. The closest published Lean proof is already deterministic. The primary index entries are the original multitape propositions `RawETH` and `RawSETH`. The separate proof-compatible versions use the published bit encoding and its convention on valid formulas. [TCS-6593 (ETH)](https://vaclavrozhon.github.io/atlas/index.html#TCS-6593) · [TCS-6595 (SETH)](https://vaclavrozhon.github.io/atlas/index.html#TCS-6595)
 
 ## Cards for review
 
