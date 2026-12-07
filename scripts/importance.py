@@ -1,5 +1,6 @@
 """Editorial importance, independent of publication date and review status."""
 import collections
+from card_activity import CUTOFF_LABEL
 from benchmark_selection import QUOTAS, LABELS, apply_focus, update_benchmarks
 
 METHOD = ('Importance ordering is an editorial assessment of foundational significance, '
@@ -19,7 +20,7 @@ METHOD = ('Importance ordering is an editorial assessment of foundational signif
           'Category positions include all candidates and remain fixed when filtering. '
           'Publication date, source date, and card detail do not increase importance. '
           'Inactive cards are archived outside the ranking. Problems first resolved '
-          'on or after 1 January 2026 can remain eligible, with dated evidence, '
+          f'on or after {CUTOFF_LABEL} can remain eligible, with dated evidence, '
           'without changing their historical importance score. Importance review '
           'does not establish that a saved question is still open.')
 

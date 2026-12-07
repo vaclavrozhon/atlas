@@ -24,6 +24,7 @@ assert (site / 'selected-yellow.json').is_file(), 'Exercise migration from the e
 publish(site)
 data = load('catalog.json')
 assert data['meta']['scope'] == 'TCS500' and data['meta']['total'] == len(ids)
+assert data['meta']['cutoff'] == '2023-01-01'
 assert {c['id'] for c in data['cards']} == ids and len(data['cards']) == len(ids)
 assert all(c['selection']['color'] == 'green' and c['area'] == c['selection']['area'] for c in data['cards'])
 assert all(set(c['related_problem_ids']) <= ids for c in data['cards'])
@@ -37,6 +38,11 @@ assert not {'taxonomy','final_selection','benchmarks'} & data['meta'].keys()
 assert json.loads((site/'data.js').read_text().removeprefix('window.TCS_ATLAS=').strip().removesuffix(';')) == data
 assert {c['id'] for c in load('selected-green.json')['cards']} == ids
 assert {c['id'] for c in load('solution-assessments.json')} == ids
+for card in data['cards']:
+    record = card.get('benchmark_eligibility', {})
+    if 'open_at_cutoff' in record and record['open_at_cutoff'] is None:
+        assert record['cutoff'] <= record['open_as_of'] < record['resolution_first_public_on']
+        assert record['open_source_url'].startswith(('https://', 'http://'))
 for name in ['catalog.csv', 'solution-assessments.csv']:
     with (site/name).open(encoding='utf-8-sig',newline='') as f:
         assert {r['id'] for r in csv.DictReader(f)} == ids
@@ -84,7 +90,7 @@ assert load('catalog.json') == data and not load('updates-delta.json')['changed_
 
 
 def progress(cards):
-    fixture = dict(meta={'cutoff': '2026-01-01'}, areas=[{'area': 'a', 'label': 'Area A'}], cards=cards)
+    fixture = dict(meta={'cutoff': data['meta']['cutoff']}, areas=[{'area': 'a', 'label': 'Area A'}], cards=cards)
     return progress_page(fixture)
 
 
@@ -101,19 +107,25 @@ def solution(identifier, published, proved=None):
     return dict(id=identifier, title=identifier, area='a', solution_assessment=assessment)
 
 
-sample = [solution('TCS-0001', '2025-12-31', '2026-01-03'),
+sample = [solution('TCS-0001', '2022-12-31', '2026-01-03'),
           solution('TCS-0002', '2026-01-03', '2026-01-05'),
           solution('TCS-0003', '2026-01-03', '2026-01-03'),
-          solution('TCS-0004', '2026-01-01')]
+          solution('TCS-0004', '2023-01-01')]
 html = progress(sample)
 # The timeline counts each first public solution once, including those before or at the cutoff.
-assert timeline_points(html) == [['2026-01-01', 2], ['2026-01-03', 4]]
+assert timeline_points(html) == [['2023-01-01', 2], ['2026-01-03', 4]]
 # A later proof stays visible on its own date in the publication history and in the area totals.
 lean_day = html.split('id="published-2026-01-05"', 1)[1].split('</section>', 1)[0]
 assert '1 Lean proof' in lean_day and 'index.html#TCS-0002' in lean_day
 assert 'Area A, 4 problems. Lean-verified 3 (75%) · Public solution likely 1 (25%)' in html
 open_card = dict(id='TCS-0005', title='Open', area='a', solution_assessment=dict(solved=False, reviewed_on='2026-01-03'))
-assert timeline_points(progress([open_card])) == [['2026-01-01', 0], ['2026-01-03', 0]]
+assert timeline_points(progress([open_card])) == [['2023-01-01', 0], ['2026-01-03', 0]]
+# A 2023 paper and a later Lean proof enter different parts of the history.
+early = solution('TCS-0006', '2023-10-13', '2026-01-03')
+early_html = progress([early, open_card])
+assert '<time datetime="2023-01-01">January 1, 2023</time>' in early_html
+assert timeline_points(early_html) == [['2023-01-01', 0], ['2023-10-13', 1], ['2026-01-03', 1]]
+assert 'id="published-2023-10-13"' in early_html and 'id="published-2026-01-03"' in early_html
 # Daily least squares includes the flat intervals between publications up to the review.
 irregular = [('2026-01-01', 0), ('2026-01-04', 4), ('2026-01-09', 5),
              ('2026-01-11', 7), ('2026-01-16', 14)]

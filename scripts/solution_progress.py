@@ -95,6 +95,7 @@ def progress_page(catalog):
     cards = catalog['cards']
     total = len(cards)
     start = catalog['meta']['cutoff']
+    start_day = date.fromisoformat(start)
     reviewed = max((card['solution_assessment']['reviewed_on'] for card in cards), default=start)
     by_area = defaultdict(Counter)
     overall = Counter()
@@ -137,6 +138,7 @@ def progress_page(catalog):
     return template.substitute(
         solved=cumulative, total=total, share=percentage(cumulative, total),
         reviewed=end, review_label=f'{day:%B} {day.day}, {day.year}',
+        cutoff=start, cutoff_label=f'{start_day:%B} {start_day.day}, {start_day.year}',
         timeline=json.dumps(dict(total=total, points=points, raw_fit=raw_logistic_fit(points, total, reviewed)),
                             separators=(',', ':')),
         status_legend=''.join(legend), area_bars='\n'.join(bars),

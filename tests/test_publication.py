@@ -57,7 +57,8 @@ def assert_export_parity(site, payload, *, independent_build=False):
     assert offline == data
     assert not (site / 'updates.json').exists()
     assert not (site / 'README.md').exists()
-    for name in ['index.html', 'app.js', 'proposal.js', 'math.js', 'style.css', '.nojekyll']:
+    assert '<time datetime="2023-01-01">January 1, 2023</time>' in (site / 'index.html').read_text()
+    for name in ['app.js', 'proposal.js', 'math.js', 'style.css', '.nojekyll']:
         assert (site / name).read_bytes() == (SOURCE / 'web' / name).read_bytes()
     assert (site / 'vendor/katex.min.js').exists()
     assert read_json(site / 'version.json')['version'] == data['meta']['version']

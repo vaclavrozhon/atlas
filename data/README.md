@@ -86,8 +86,8 @@ Archival moves the exact card file into `archive/cards/`, keeps its ID reserved,
 records the reason and removes it from focus selections. It does not choose
 replacement problems. Multiple IDs may be supplied for the same reason.
 Live snapshots and removal deltas also remove inactive cards from open readers.
-Do not delete card files. Resolved active cards require the explicit 2026-cutoff
-eligibility evidence described in the rules; excluded cards remain archived.
+Do not delete card files. Resolved active cards require the dated evidence for the January 1, 2023
+tracking cutoff described in the rules; excluded cards remain archived.
 
 Ordinary imports, even with `--replace`, reject inactive IDs and their historical
 source keys. A stale card copied into `cards/` cannot override the archive.

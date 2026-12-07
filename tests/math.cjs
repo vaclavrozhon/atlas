@@ -39,7 +39,7 @@ function walk(value,location){
 for(const file of fs.readdirSync(path.resolve(__dirname,'../data/cards'))){
  if(!file.endsWith('.json'))continue;
  const card=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/cards',file)));
- if(card.scope_exclusion||card.status==='excluded'||(card.status==='resolved'&&!card.benchmark_eligibility?.open_at_cutoff))continue;
+ if(card.scope_exclusion||card.status==='excluded')continue;
  cards++;
  for(const [key,value] of Object.entries(card))if(top.has(key))walk(value,card.id+'.'+key);
 }

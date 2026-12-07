@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 
+from card_activity import BENCHMARK_CUTOFF
 from catalog_exports import atomic, csvtext, jsdump
 from green_subsets import write_green_subsets
 from paths import DATA
@@ -38,7 +39,7 @@ def benchmark(data, now):
              for a in data['areas'] if a['area'] in counts]
     if len(areas) != len(counts):
         raise ValueError('A selected category is missing its label')
-    meta = dict(scope='TCS500', total=len(cards), cutoff='2026-01-01',
+    meta = dict(scope='TCS500', total=len(cards), cutoff=BENCHMARK_CUTOFF.isoformat(),
                 edition=data['meta']['final_selection']['reviewed_on'], green_subsets=edition)
     former = json.loads((DATA / 'former_benchmark_cards.json').read_text())
     if any(not re.fullmatch('[0-9a-f]{40}', ref) for ref in former.values()):

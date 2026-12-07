@@ -8,10 +8,13 @@ scientific status (open, uncertain, resolved, etc.) is a separate property.
 import json
 import re
 import datetime
+from urllib.parse import urlsplit
 
 from paths import CARDS, ARCHIVE, ARCHIVED_CARDS
 
 INDEX = ARCHIVE / 'index.json'
+BENCHMARK_CUTOFF = datetime.date(2023, 1, 1)
+CUTOFF_LABEL = f'{BENCHMARK_CUTOFF:%B} {BENCHMARK_CUTOFF.day}, {BENCHMARK_CUTOFF.year}'
 
 
 def eligible_candidate(card):
@@ -21,16 +24,32 @@ def eligible_candidate(card):
     if card.get('status') != 'resolved':
         return True
     record = card.get('benchmark_eligibility', {})
-    if record.get('cutoff') != '2026-01-01' or record.get('open_at_cutoff') is not True:
+    if not isinstance(record, dict) or record.get('cutoff') != BENCHMARK_CUTOFF.isoformat():
         return False
     try:
-        date = datetime.date.fromisoformat(record.get('resolution_first_public_on', ''))
+        resolved = datetime.date.fromisoformat(record.get('resolution_first_public_on', ''))
+        if record.get('open_at_cutoff', False) is None:
+            # Some retained questions have an open-status witness only from a later date.
+            open_as_of = datetime.date.fromisoformat(record.get('open_as_of', ''))
+            if not (BENCHMARK_CUTOFF <= open_as_of < resolved and evidence_url(record.get('open_source_url'))):
+                return False
+        elif record.get('open_at_cutoff') is not True:
+            return False
     except (TypeError, ValueError):
         return False
-    return (date >= datetime.date(2026, 1, 1)
-            and date <= datetime.date.today()
-            and bool(record.get('source_url', '').startswith(('https://', 'http://')))
-            and bool(record.get('reason', '').strip()))
+    return (BENCHMARK_CUTOFF <= resolved <= datetime.date.today()
+            and evidence_url(record.get('source_url'))
+            and isinstance(record.get('reason'), str) and bool(record['reason'].strip()))
+
+
+def evidence_url(value):
+    if not isinstance(value, str):
+        return False
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return False
+    return parts.scheme in {'https', 'http'} and bool(parts.netloc)
 
 
 def read_inactive():

@@ -79,6 +79,8 @@ const {pathToFileURL}=require('node:url');
     const lastYear=Math.max(Number(firstDay.slice(0,4))+3, Number(reviewed.slice(0,4)));
     assert.equal(await page.locator('.x-tick').last().textContent(),'Jan '+lastYear);
     const shapesBefore=await bands.evaluateAll(items=>items.map(el=>el.getAttribute('d')));
+    const observations=page.locator('#progress-chart a.observation circle');
+    const observedLevels=await observations.evaluateAll(items=>items.map(el=>el.getAttribute('cy')));
     const fitToggle=page.locator('#raw-fit');
     const fitLines=page.locator('#progress-chart .raw-fit-line');
     assert(await fitToggle.isVisible());
@@ -105,7 +107,11 @@ const {pathToFileURL}=require('node:url');
     assert(Math.abs(join.share-fittedShare(elapsed))<0.0001,'Raw sigmoid uses the fitted share at the review date');
     assert(Math.abs(join.sampleShare-fittedShare(elapsed*join.sampleTimeRatio))<0.001,
       'The extrapolated curve follows the same sigmoid beyond the review date');
+    // A projection can extend the time axis while keeping each observed share fixed.
+    assert.deepEqual(await observations.evaluateAll(items=>items.map(el=>el.getAttribute('cy'))),observedLevels);
+    await fitToggle.uncheck();
     assert.deepEqual(await bands.evaluateAll(items=>items.map(el=>el.getAttribute('d'))),shapesBefore);
+    await fitToggle.check();
     await page.getByLabel('Zoom to data').check();
     assert.equal(await fitLines.count(),1);
     assert.equal(await page.locator('.raw-fit-line.projection').count(),0);

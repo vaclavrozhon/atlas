@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from string import Template
 
 from paths import ROOT, DATA, WEB, BUILD
 from card_schema import reader_record
@@ -19,7 +20,7 @@ from categories import BY_KEY
 from catalog_exports import atomic, jsdump, write_catalog_exports, write_live_updates
 from importance import apply_importance, validate_importance
 from taxonomy import apply_taxonomy
-from card_activity import read_inactive, active_card_paths, eligible_candidate
+from card_activity import BENCHMARK_CUTOFF, CUTOFF_LABEL, read_inactive, active_card_paths, eligible_candidate
 from related_problems import apply_related_problems
 from final_selection import apply_final_selection
 from shared_definitions import attach_shared_definitions
@@ -187,11 +188,11 @@ def update_metadata(data, now):
         for card in data['cards']
     )
     data['meta'].update(
-        total=len(data['cards']), added=sum(card['is_new'] for card in data['cards']),
+        total=len(data['cards']), cutoff=BENCHMARK_CUTOFF.isoformat(), added=sum(card['is_new'] for card in data['cards']),
         evidence_counts=dict(levels), updated_at=now,
         completed_reviews=completed, remaining_reviews=len(data['cards']) - completed,
     )
-    version_content = dict(cards=data['cards'], areas=data['areas'], taxonomy=data['meta']['taxonomy'],
+    version_content = dict(cutoff=data['meta']['cutoff'], cards=data['cards'], areas=data['areas'], taxonomy=data['meta']['taxonomy'],
                            benchmarks=data['meta']['benchmarks'], methodology=data['meta']['methodology'])
     version_content['green_subsets'] = data['meta']['green_subsets']
     version_content['shared_definitions'] = data.get('shared_definitions')
@@ -238,6 +239,8 @@ def _publish(site, editorial):
     # A complete build works offline and needs no previously generated files.
     for name in WEB_ASSETS:
         atomic(site / name, (WEB / name).read_text())
+    homepage = Template((WEB / 'index.html').read_text())
+    atomic(site / 'index.html', homepage.substitute(cutoff=BENCHMARK_CUTOFF.isoformat(), cutoff_label=CUTOFF_LABEL))
     shutil.copytree(WEB / 'vendor', site / 'vendor', dirs_exist_ok=True)
     if editorial:
         write_catalog_exports(site, data, report)

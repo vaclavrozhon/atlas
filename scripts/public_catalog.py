@@ -73,7 +73,7 @@ def public_card(raw):
     if 'benchmark_focus' in raw:
         card['benchmark_focus'] = keep(raw['benchmark_focus'], 'position topic reason reviewed_on')
     if 'benchmark_eligibility' in raw:
-        card['benchmark_eligibility'] = keep(raw['benchmark_eligibility'], 'cutoff open_at_cutoff resolution_first_public_on source_url reason')
+        card['benchmark_eligibility'] = keep(raw['benchmark_eligibility'], 'cutoff open_at_cutoff open_as_of open_source_url resolution_first_public_on source_url reason')
     if 'statement_review' in raw:
         card['statement_review'] = keep(raw['statement_review'], 'status remaining_issue reviewed_on')
     if raw.get('definition_revision', {}).get('remaining_issue'):
