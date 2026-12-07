@@ -47,6 +47,10 @@
     return result + '</section>';
   }
   function leanStatements(lean) {
+    const review = lean.semantic_review;
+    const headings = {aligned: 'Statement review', qualified: 'Qualification', hold: 'Pending mathematical review'};
+    const comparison = review ? '<h3>' + (headings[review.verdict] || 'Statement review') + '</h3>' +
+      definitions.paragraphs(review.check) : '';
     const results = lean.results?.length ? '<h3>Related theorems</h3><ul>' +
       lean.results.map(result => '<li>' + urlLink(result.url, result.label) + '</li>').join('') + '</ul>' : '';
     if (lean.alternatives?.length) {
@@ -57,12 +61,12 @@
         return '<h3>' + heading + '</h3><p>' + urlLink(version.url, version.declaration) + '</p>' +
           definitions.paragraphs(version.note) + proof;
       }).join('');
-      return '<details class="subdetail" data-section="lean"><summary>Lean statements</summary><div>' + content + results + '</div></details>';
+      return '<details class="subdetail" data-section="lean"><summary>Lean statements</summary><div>' + content + comparison + results + '</div></details>';
     }
     const titles = {formalized: 'Lean statement', adapted: 'Lean statement · model or encoding choice',
       pilot: 'Lean statement · pilot', partial: 'Lean statement · restricted target'};
     return '<details class="subdetail" data-section="lean"><summary>' + (titles[lean.status] || 'Lean statement') +
-      '</summary><div><p>' + urlLink(lean.url, lean.declaration) + '</p>' + definitions.paragraphs(lean.note) + results + '</div></details>';
+      '</summary><div><p>' + urlLink(lean.url, lean.declaration) + '</p>' + definitions.paragraphs(lean.note) + comparison + results + '</div></details>';
   }
   function detail(card) {
     const refs = card.references || [];
