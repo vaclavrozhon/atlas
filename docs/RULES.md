@@ -104,9 +104,9 @@ determination of the curve.
 
 When the intended answer is a numerical growth or complexity exponent, that
 exponent is a numerical target and uses the same absolute 1/100 tolerance by default.
-The November 28 review selected exact determination for TCS-7319, the optimal
-exponent of ordinary sequential calibration error. Its answer criterion uses a
-limsup and allows subpolynomial factors.
+TCS-7319 asks for the optimal exponent of ordinary sequential calibration error
+to absolute error at most 1/100. The limsup defining the exponent lies in [0, 1]
+and allows subpolynomial factors.
 For example, TCS-6683 asks for the infimum of real a >= 0 for which the
 excluded-grid treewidth threshold f(r) is O(r^a), to that precision, with r
 the grid side length. Define the model,

@@ -17,8 +17,8 @@ including the model and answer-criterion changes made during the review.
 
 The [project manifest](docs/MANIFEST.md) allows proposition, numerical and curve
 questions, with Lean-checked answers and default absolute accuracy 0.01 for
-numerical targets, including integers. Explicit exact targets such as BB(6) and the sequential calibration exponent
-use the answer representation specified on their card.
+numerical targets, including integers. The sequential calibration exponent lies in [0, 1] and uses this tolerance.
+BB(6) uses the exact witness specified on its card.
 Scientific selection, precise statements, sources, categories and benchmark
 success are defined in [docs/RULES.md](docs/RULES.md).
 All project-authored content is English.

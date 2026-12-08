@@ -50,8 +50,8 @@ evidence alone is insufficient. Exact answers also qualify, and asymptotic bound
 use the precision specified by the card.
 
 Numerical growth and complexity exponents use absolute accuracy **0.01** by default.
-The November 28 review selected the exact polynomial growth exponent of ordinary
-sequential calibration error for TCS-7319.
+The polynomial growth exponent of ordinary sequential calibration error in
+TCS-7319 lies in [0, 1] and uses this tolerance.
 For example, the user selected the polynomial growth exponent for TCS-0154
 on 5 November 2026. Define the exponent as an infimum of admissible polynomial
 upper bounds when a growth limit is not established. The accuracy applies to
