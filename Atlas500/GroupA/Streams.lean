@@ -70,9 +70,26 @@ def lisGood (A : Machine) := ∀ n ≥ 1, ∀ xs, validSeq n xs →
     (∀ coins t, (atTime A args x coins t).passes=1) ∧
     prob A args x (fun y => ∃ k : Nat, y=bin k ∧ k≤lis xs ∧ lis xs≤2*k)≥2/3
 def lisSpace (A : Machine) (n : Nat) (s : Nat) := ∀ xs, validSeq n xs → resource A (bin n) (natListCode xs) s 1 true
-def TCS0969 (f : Nat → ℝ) := (∀ n ≥ 1, 0<f n) ∧
+def TCS0969 (f : Nat → ℝ) :=
   (∃ (A : Machine) (C : ℝ) (N : Nat), lisGood A ∧ 0<C ∧ ∀ n ≥ max 1 N, ∃ s, lisSpace A n s ∧ s≤C*f n) ∧
   ∀ A, lisGood A → ∃ (c : ℝ) (N : Nat), 0<c ∧ ∀ n ≥ max 1 N, ∀ s, lisSpace A n s → c*f n≤s
+
+/-- The task asks for an asymptotic answer: changing finitely many values
+of a submitted rate, including at small n where log n may vanish, is harmless. -/
+theorem lis_rate_eventually {f g : Nat → ℝ} {m : Nat}
+    (same : ∀ n ≥ m, f n=g n) (answer : TCS0969 f) : TCS0969 g := by
+  obtain ⟨⟨A,C,N,ok,pos,upper⟩,lower⟩ := answer
+  constructor
+  · refine ⟨A,C,max N m,ok,pos,?_⟩
+    intro n hn
+    rw [←same n (by omega)]
+    exact upper n (by omega)
+  · intro B hb
+    obtain ⟨c,N,pos,bound⟩ := lower B hb
+    refine ⟨c,max N m,pos,?_⟩
+    intro n hn
+    rw [←same n (by omega)]
+    exact bound n (by omega)
 
 noncomputable def pointCost {d} (x y : Fin d → Nat) : ℝ := Real.sqrt (∑ i, ((x i : ℝ)-y i)^2)
 noncomputable def mst {d n} (xs : Fin n → Fin d → Nat) := sInf {v : ℝ |

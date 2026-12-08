@@ -54,10 +54,21 @@ def basic {A : Type} (M : Model A) : Prop :=
   sm a b=sm b a ∧ (lg a=lg b → sm a c=sm b c) ∧
   (lg a=u (lg b) (lg c) → sm a d=m (sm b d) (sm c d)) ∧
   (a ≠ z → lg a=s (lg (h a))) ∧ (a=h b ↔ dbl a=b ∨ s (dbl a)=b)
+def Term.scoped (depth : ℕ) : Term → Prop
+  | .v i => i < depth
+  | .zero | .one => True
+  | .add a b | .mul a b | .smash a b => a.scoped depth ∧ b.scoped depth
+  | .len a | .half a => a.scoped depth
+def Fml.scoped (depth : ℕ) : Fml → Prop
+  | .atom _ s t => s.scoped depth ∧ t.scoped depth
+  | .neg p => p.scoped depth
+  | .conj p q | .disj p q => p.scoped depth ∧ q.scoped depth
+  | .quant _ b p => (∀ t, b=some t → t.scoped depth) ∧ p.scoped (depth+1)
+
 def theory (r : ℕ) (p : Fml) : Prop := ∀ (A : Type) (M : Model A), basic M →
   (∀ f, Class r true f → ∀ v : ℕ → A, holds M f (push M.zero v) →
     (∀ x, holds M f (push x v) → holds M f (push (M.add x M.one) v)) → ∀ x, holds M f (push x v)) →
   ∀ v, holds M p v
 end BA
-def TCS1099 : Prop := ∃ (i j : ℕ) (p : BA.Fml), 1 ≤ j ∧ j < i ∧ BA.theory i p ∧ ¬BA.theory j p
+def TCS1099 : Prop := ∃ (i j : ℕ) (p : BA.Fml), 1 ≤ j ∧ j < i ∧ p.scoped 0 ∧ BA.theory i p ∧ ¬BA.theory j p
 end Atlas500.GroupC

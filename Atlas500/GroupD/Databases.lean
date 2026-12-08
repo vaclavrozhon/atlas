@@ -72,9 +72,12 @@ def coreSiggers : Prop :=
 def holant (classify : (σ : Sig) → Rel σ Bool → ℝ) : Prop := (∃ L, isNP L ∧ ¬inP L) →
   ∀ σ : Sig, (∀ r ∈ σ, 0<r) → ∀ T : Rel σ Bool,
   let tractable := inP (fun x =>
-    ∃ (E : Nat) (vs : List (Atom σ (Fin E))), x=unary E ++ seqCode (atomBits (fun i => code i.val)) vs ∧
+    ∃ (E : Nat) (vs : List (Atom σ (Fin E))) (ends : Fin E → Fin vs.length × Fin vs.length),
+      x = unary vs.length ++ unary E ++ (allFin (fun e => code (ends e).1.val ++ code (ends e).2.val)).flatten
+        ++ seqCode (atomBits (fun i => code i.val)) vs ∧
+      (∀ e, (ends e).1 ≠ (ends e).2 ∧ ∀ i : Fin vs.length,
+        ((∃ j, (vs.get i).arguments j=e) ↔ i=(ends e).1 ∨ i=(ends e).2)) ∧
       (∀ a ∈ vs, Function.Injective a.arguments) ∧
-      (∀ e, countTrue (fun i : Fin vs.length => ∃ j, (vs.get i).arguments j=e)=2) ∧
       ∃ a : Fin E → Bool, ∀ t ∈ vs, holds T a t)
   |classify σ T - indicatorValue tractable| ≤ 1/100
 

@@ -1,4 +1,6 @@
 import GroupB.Numerical
+import Mathlib.Topology.Compactification.OnePoint.Basic
+import Mathlib.Topology.Homeomorph.Defs
 
 namespace Atlas500.B.KnotDiagrams
 noncomputable section
@@ -47,14 +49,32 @@ structure Drawing {n} (D : Diagram n) where
 def image {n} {D : Diagram n} (G : Drawing D) : Set (Vec 3) :=
   {x | ∃ h t, t∈Set.Icc (0:ℝ) 1 ∧ x=G.path h t}
 
+/-- The dart names the sector immediately counterclockwise from its initial port. -/
+def isOuter {n} {D : Diagram n} (G : Drawing D) : Prop :=
+  let h := D.outer
+  let next : Fin 4 := ⟨(h.2.val+1)%4, by omega⟩
+  let complement := (proj '' image G)ᶜ
+  ∃ δ : ℝ, 0 < δ ∧ ∀ t : ℝ, 0 < t → t < δ →
+    let p := G.vertex h.1 + t • (axis h.2 + axis next)
+    p ∈ complement ∧ ∀ R : ℝ, ∃ y ∈ connectedComponentIn complement p, R < lengthE y
+
+/-- The ambient space is the one-point compactification of three-space. The
+isotopy is free to move infinity, just as in the formulation using S³. -/
+def sphereIsotopy (K L : Set (Vec 3)) : Prop :=
+  let X := OnePoint (Vec 3)
+  ∃ H : Set.Icc (0:ℝ) 1 → X → X, Continuous (Function.uncurry H) ∧
+    (∀ t, ∃ e : X ≃ₜ X, ∀ p, H t p = e p) ∧ (∀ p, H ⟨0,by norm_num⟩ p = p) ∧
+    H ⟨1,by norm_num⟩ '' ((fun z : Vec 3 => (z : OnePoint (Vec 3))) '' K) =
+      ((fun z : Vec 3 => (z : OnePoint (Vec 3))) '' L)
+
 /-- A crossing-free code and the combinatorial encoding of each nonempty diagram.
 On the sphere the chosen face changes the planar chart and preserves knot type. -/
 def unknotInP : Prop := ∃ (M : TM) (C k : Nat), 0<C ∧ 0<k ∧
   det M [false] (polyBound C k 1)=some [true] ∧
-  ∀ n, 0<n → ∀ D : Diagram n, oneComponent D → ∀ G : Drawing D,
+  ∀ n, 0<n → ∀ D : Diagram n, oneComponent D → ∀ G : Drawing D, isOuter G →
     let w := code D
     ∃ b : Bool, det M w (polyBound C k w.length)=some [b] ∧
-      (b=true ↔ ambientEq (image G) {x | x 2=0 ∧ x 0^2+x 1^2=1})
+      (b=true ↔ sphereIsotopy (image G) {x | x 2=0 ∧ x 0^2+x 1^2=1})
 
 end
 end Atlas500.B.KnotDiagrams

@@ -1,4 +1,5 @@
 import GroupA.Logic
+import Mathlib.Tactic.Linarith
 
 namespace AtlasA
 attribute [local instance] Classical.propDecidable
@@ -13,11 +14,23 @@ def plane {n} (g : Graph n) := ∃ p : Fin n → ℝ × ℝ, Function.Injective 
 def TCS5969 := ∃ L, P L ∧ ∀ (n : Nat) (g : Graph n), simple g → plane g →
   (L (graphCode g) ↔ ∃ col : Fin n → Fin n → Fin 3, (∀ i j, col i j=col j i) ∧
     ∀ i j k, g i j=true → g i k=true → j≠k → col i j≠col i k)
-def TCS6785 (answer : ℝ → ℝ) := ∀ c : ℝ, 1≤c →
-  |answer c - sInf {a : ℝ | 0≤a ∧ ∃ (K : ℝ) (N : Nat), 0<K ∧ ∀ n ≥ max 1 N,
+noncomputable def spannerExponent (c : ℝ) := sInf {a : ℝ | 0≤a ∧ ∃ (K : ℝ) (N : Nat), 0<K ∧ ∀ n ≥ max 1 N,
     ∀ g : Graph n, simple g → ∃ h : Graph n, simple h ∧ subgraph h g ∧ (edges h : ℝ) ≤ c*n ∧
     ∀ i j, reachable g i j → reachable h i j ∧
-      ((distance h i j - distance g i j + 1 : Nat) : ℝ) ≤ K * (n : ℝ)^a}| ≤ 1/100
+      ((distance h i j - distance g i j + 1 : Nat) : ℝ) ≤ K * (n : ℝ)^a}
+def TCS6785 (answer : ℝ → ℝ) := ∀ c : ℝ, 1≤c → |answer c-spannerExponent c|≤1/100
+
+/-- Certified endpoints with width at most 0.02 give a midpoint within 0.01. -/
+theorem midpoint_error {L U x : ℝ} (lower : L≤x) (upper : x≤U) (width : U-L≤1/50) :
+    |(L+U)/2-x|≤1/100 := by
+  rw [abs_le]
+  constructor <;> linarith
+theorem spanner_of_bounds (L U : ℝ → ℝ)
+    (certificate : ∀ c ≥ 1, L c≤spannerExponent c ∧ spannerExponent c≤U c ∧ U c-L c≤1/50) :
+    TCS6785 (fun c => (L c+U c)/2) := by
+  intro c hc
+  obtain ⟨l,u,w⟩ := certificate c hc
+  exact midpoint_error l u w
 
 abbrev Capacity (n : Nat) := Fin n → Fin n → ℝ
 def capacity {n} (c : Capacity n) := (∀ i j, 0≤c i j ∧ c i j=c j i) ∧ ∀ i, c i i=0

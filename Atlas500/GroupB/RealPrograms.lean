@@ -1,4 +1,5 @@
 import GroupB.Geometry
+import GroupB.ArithmeticMachine
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
 namespace Atlas500.B
@@ -62,8 +63,8 @@ def rlist {d n} (x : Fin n → Vec d) := (List.ofFn (fun i => List.ofFn (x i))).
 def energy {n} (p : Fin n → Vec 3) := -∑ i, ∑ j, if i=j then 0 else Real.log (distanceE (p i) (p j))
 def spherePts {n} (p : Fin n → Vec 3) := Function.Injective p ∧ ∀ i, lengthE (p i) = 1
 
-def tcs6578 : Prop := ∃ (P : List ROp) (C : ℝ) (K k : ℕ), noSqrt P ∧ C>0 ∧ K ≥ 1 ∧ k ≥ 1 ∧ ∀ n ≥ 2,
-  ∃ x : Fin n → Vec 3, spherePts x ∧ realDet P [(n:ℝ)] (K*n^k) = some (rlist x) ∧
+def tcs6578 : Prop := ∃ (P : List ArithmeticMachine.Instruction) (C : ℝ) (K k : ℕ), C>0 ∧ K ≥ 1 ∧ k ≥ 1 ∧ ∀ n ≥ 2,
+  ∃ x : Fin n → Vec 3, spherePts x ∧ ArithmeticMachine.deterministic ⟨.real, .tape, false, false⟩ P n [(n:ℝ)] (K*n^k) = some (rlist x) ∧
   ∀ y : Fin n → Vec 3, spherePts y → energy x ≤ energy y+C*Real.log n
 
 abbrev GraphEdges (n : ℕ) := Finset (Fin n × Fin n)
@@ -74,20 +75,20 @@ def edgeOutput {n} (l : List (Fin n × Fin n)) : List ℝ := l.flatMap (fun (a,b
 def matchEdges {n} (edges : GraphEdges n) := (∀ e ∈ edges, e.1 < e.2) ∧
   ∀ i, (edges.filter (fun p => i=p.1 ∨ i=p.2)).card=1
 
-def tcs0403 : Prop := ∀ d : ℕ, d ≥ 3 → ∃ (P : List ROp) (C : ℝ) (a : ℕ), ratProg P ∧ C>0 ∧ a ≥ 1 ∧
+def tcs0403 : Prop := ∀ d : ℕ, d ≥ 3 → ∃ (P : List ArithmeticMachine.Instruction) (C : ℝ) (a w : ℕ), 0 < w ∧ C>0 ∧ a ≥ 1 ∧
   ∀ n : ℕ, n ≥ 2 → ∀ p : Fin n → Vec d, Function.Injective p → ∃ l : List (Fin n × Fin n), l.Nodup ∧
     spanning l.toFinset ∧ (∀ T, spanning T → edgeCost p l.toFinset ≤ edgeCost p T) ∧
-    realDet P ((n:ℝ)::rlist p) ⌊C*n*(logtwo (n+2))^a⌋₊ = some (edgeOutput l)
+    ArithmeticMachine.deterministic ⟨.rational, .sized w true false, true, false⟩ P n ((n:ℝ)::rlist p) ⌊C*n*(logtwo (n+2))^a⌋₊ = some (edgeOutput l)
 
-def tcs0408 : Prop := ∃ (P : List ROp) (C : ℝ) (a : ℕ), ratProg P ∧ C>0 ∧ a ≥ 1 ∧ ∀ n : ℕ, n ≥ 1 →
+def tcs0408 : Prop := ∃ (P : List ArithmeticMachine.Instruction) (C : ℝ) (a w : ℕ), 0 < w ∧ C>0 ∧ a ≥ 1 ∧ ∀ n : ℕ, n ≥ 1 →
   ∀ p : Fin (2*n) → Vec 2, Function.Injective p → ∃ l : List (Fin (2*n) × Fin (2*n)), l.Nodup ∧
     matchEdges l.toFinset ∧ (∀ S, matchEdges S → edgeCost p l.toFinset ≤ edgeCost p S) ∧
-    realDet P ((n:ℝ)::rlist p) ⌊C*n*(logtwo (n+2))^a⌋₊ = some (edgeOutput l)
+    ArithmeticMachine.deterministic ⟨.rational, .sized w true false, true, false⟩ P n ((n:ℝ)::rlist p) ⌊C*n*(logtwo (n+2))^a⌋₊ = some (edgeOutput l)
 
 def permCost {n d} (r b : Fin n → Vec d) (σ : Equiv.Perm (Fin n)) := ∑ i, distanceE (r i) (b (σ i))
-def tcs7377 : Prop := ∃ (P : List ROp) (D C : ℝ), ratProg P ∧ 0 < D ∧ C>0 ∧ ∀ n : ℕ, n ≥ 1 →
+def tcs7377 : Prop := ∃ (P : List ArithmeticMachine.Instruction) (D C : ℝ), 0 < D ∧ C>0 ∧ ∀ n : ℕ, n ≥ 1 →
   ∀ r b : Fin n → Vec 2, let t := ⌊C*(n:ℝ)^(2-D)⌋₊
-    let result := fun (coins : Cube t) => rrun P ([(n:ℝ)]++rlist r++rlist b) t (fun j => atD coins j) {limit := (4*n+t+3)^3}
+    let result := fun (coins : Cube t) => ArithmeticMachine.compute ⟨.rational, .ordinary, true, true⟩ P n ([(n:ℝ)]++rlist r++rlist b) t (fun j => atD coins j)
     (∀ coins, (result coins).isSome) ∧ frac (fun coins => ∃ σ : Equiv.Perm (Fin n),
       result coins=some (List.ofFn (fun i => ((σ i).val:ℝ))) ∧ ∀ τ, permCost r b σ ≤ permCost r b τ) ≥ 2/3
 where atD {n : ℕ} (f : Cube n) (j : ℕ) : Bool := if h : j<n then f ⟨j,h⟩ else false

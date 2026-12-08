@@ -1,6 +1,8 @@
 import GroupA.Transducers
 import Mathlib.Order.ScottContinuity
 import Mathlib.Data.ENNReal.Real
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 
 namespace AtlasA
 def compNat (f : Nat → Nat) := ∃ F, Computed F ∧ ∀ n, F (bin n)=bin (f n)
@@ -23,7 +25,18 @@ def TCS7195 := ∃ (syntaxOK : Lang) (meaning : List Nat → Bits → Lang) (M :
 
 def queryOK (expanded : Bool) (a : RAtom) := match a with
   | .eq .. => True | .rel 0 xs => xs.length=2 | .rel (_+1) xs => expanded=true ∧ xs.length=1
-def qcode (p : Fml RAtom) := p.code RAtom.code
+/-- The six three-bit prefix tags and the U(i) fields of the card.
+Ill-formed atoms never occur in the quantified well-scoped query syntax. -/
+def qcode : Fml RAtom → Bits
+  | .atom (.eq i j) => [false,false,false] ++ ucode i ++ ucode j
+  | .atom (.rel 0 [i,j]) => [false,false,true] ++ ucode i ++ ucode j
+  | .neg p => [false,true,false] ++ qcode p
+  | .both p q => [false,true,true] ++ qcode p ++ qcode q
+  | .ex i p => [true,false,false] ++ ucode i ++ qcode p
+  | .atom (.rel (j+1) [i]) => [true,false,true] ++ ucode j ++ ucode i
+  | .atom (.rel _ _) => [true,true,true]
+def upperGraphCode {n} (g : Graph n) := ucode n ++ (List.finRange n).flatMap fun i =>
+  ((List.finRange n).filter (i<·)).map (g i)
 def graphTruth {n} (g : Graph n) (colors : Nat → Fin n → Prop) : Fml RAtom → (Nat → Option (Fin n)) → Prop
   | .atom (.eq i j),v => ∃ a, v i=some a ∧ v j=some a
   | .atom (.rel 0 [i,j]),v => ∃ a b, v i=some a ∧ v j=some b ∧ g a b=true
@@ -44,7 +57,7 @@ def TCS6678 := ∀ C : (n : Nat) → Graph n → Prop,
   ∃ (M : TM) (f : Nat → Nat) (d : Nat), Deterministic M ∧ compNat f ∧ (∀ i, 1≤f i) ∧
     (∀ x, ∃ t r, M.exec x (fun _=>false) t (initial M)=some r) ∧
     ∀ (n : Nat) (g : Graph n) (p : Fml RAtom), C n g → p.scoped RAtom.vars [] → p.all (queryOK false) (fun _=>True) →
-    ∃ r, M.exec (pair (graphCode g) (qcode p)) (fun _=>false) (f (qcode p).length*(n+1)^d) (initial M)=some r ∧
+    ∃ r, M.exec (upperGraphCode g ++ qcode p) (fun _=>false) (f (qcode p).length*(n+1)^d) (initial M)=some r ∧
       (r.yes=true ↔ graphTruth g (fun _ _=>False) p (fun _=>none))
 
 def Dcpo (X : Type) [PartialOrder X] := ∀ S : Set X, S.Nonempty → DirectedOn (·≤·) S → ∃ s, IsLUB S s
@@ -54,10 +67,46 @@ def valuation {X : Type} [PartialOrder X] (μ : Set X → ENNReal) := μ ∅=0 �
   (∀ U V, scOpen U → scOpen V → U⊆V → μ U≤μ V) ∧
   (∀ U V, scOpen U → scOpen V → μ U+μ V=μ (U∪V)+μ (U∩V)) ∧
   ∀ S : Set (Set X), S.Nonempty → DirectedOn (·⊆·) S → (∀ U ∈ S, scOpen U) → μ (⋃₀ S)=sSup (μ '' S)
-/-- Lower Darboux sums of the decreasing level-set function on finite intervals. -/
-noncomputable def choquet {X : Type} (μ : Set X → ENNReal) (h : X → ENNReal) : ENNReal :=
-  sSup {z | ∃ (n k : Nat), 0<k ∧ z=∑ j ∈ Finset.range n,
-    μ {x | (j+1 : ENNReal)/k < h x}/k}
+theorem strictLevelsOpen {X : Type} [PartialOrder X] {f : X → ENNReal}
+    (hf : ScottContinuous f) (t : ENNReal) : scOpen {x | t < f x} := by
+  constructor
+  · intro x y hxy hx
+    exact lt_of_lt_of_le hx (hf.monotone hxy)
+  · intro S hS hd x hx hsup
+    change t < f x at hx
+    by_contra hn
+    apply (not_le_of_gt hx)
+    apply (hf hS hd hsup).2
+    rintro _ ⟨y,hy,rfl⟩
+    exact le_of_not_gt (fun h => hn ⟨y,hy,h⟩)
+
+/-- Canonical extension from Scott opens. Values a total Lean function happens
+to assign to nonopens cannot influence the integral. -/
+noncomputable def openValue {X : Type} [PartialOrder X] (μ : Set X → ENNReal) (S : Set X) :=
+  sSup {r | ∃ U : Set X, scOpen U ∧ U ⊆ S ∧ r=μ U}
+theorem openValue_eq {X : Type} [PartialOrder X] {μ : Set X → ENNReal}
+    (hμ : valuation μ) {S : Set X} (hs : scOpen S) : openValue μ S=μ S := by
+  apply le_antisymm
+  · apply sSup_le
+    rintro _ ⟨U, hu, sub, rfl⟩
+    exact hμ.2.2.1 U S hu hs sub
+  · exact le_sSup ⟨S,hs,fun _ hv => hv,rfl⟩
+/-- The layer-cake integral from the statement, using Lebesgue measure on
+the positive real threshold axis; the singleton at zero has zero measure. -/
+noncomputable def choquet {X : Type} [PartialOrder X] (μ : Set X → ENNReal) (h : X → ENNReal) : ENNReal :=
+  MeasureTheory.lintegral (MeasureTheory.volume.restrict (Set.Ioi (0 : ℝ)))
+    (fun t : ℝ => openValue μ {x | ENNReal.ofReal t < h x})
+/-- On its stated domain this is exactly the integral of the valuation's
+own open-level values, regardless of the encoding of nonopen subsets. -/
+theorem choquet_layerCake {X : Type} [PartialOrder X] {μ : Set X → ENNReal}
+    (hμ : valuation μ) {h : X → ENNReal} (hh : ScottContinuous h) :
+    choquet μ h=MeasureTheory.lintegral (MeasureTheory.volume.restrict (Set.Ioi (0 : ℝ)))
+      (fun t : ℝ => μ {x | ENNReal.ofReal t < h x}) := by
+  unfold choquet
+  congr 1
+  funext t
+  exact openValue_eq hμ (strictLevelsOpen hh _)
+
 def TCS7428 := ∀ (X Y : Type) [PartialOrder X] [PartialOrder Y], Dcpo X → Dcpo Y →
   ∀ (μ : Set X → ENNReal) (ν : Set Y → ENNReal), valuation μ → valuation ν → ∀ f : X×Y → ENNReal,
   ScottContinuous f → choquet μ (fun x => choquet ν (fun y => f (x,y)))=choquet ν (fun y => choquet μ (fun x => f (x,y)))

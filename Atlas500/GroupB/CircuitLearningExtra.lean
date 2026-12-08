@@ -1,10 +1,8 @@
 import GroupA.Finite
 
-/-! Adaptive membership-query Turing machines. A submitted query is written one
-bit at a time, its answer selects the next finite control state and the query
-port is cleared. Rewriting an n-bit query costs at most an n-factor compared
-with a retained query tape. Both time classes here absorb polynomial factors
-in n. Oracle distributions and probabilities occur only in the semantics. -/
+/-! Adaptive membership-query machines have a persistent editable query tape. One move
+updates one cell. A query consults the current string and keeps the tape for subsequent
+queries. A submitted word of the wrong length is an invalid computation. -/
 namespace TCS500.Full.B.CircuitLearning
 open AtlasA
 open scoped BigOperators
@@ -42,7 +40,7 @@ def tag : Kind → List Nat
   | .binary f => [5]++(List.ofFn f).map Bool.toNat | .const b => [6,b.toNat]
 def circuitCode (c : Circuit) := codeNat c.gates.length ++ (c.gates.flatMap fun g => nums (tag g.kind) ++ nums g.wires) ++ nums c.outs
 
-inductive Port where | idle | output (b : Bool) | queryBit (b : Bool)
+inductive Port where | idle | output (b : Bool) | queryCell (value : Option Bool) (direction : Motion)
 inductive Command (Q Γ I : Type) where
   | halt (accept : Bool) | coin (no yes : Q) | ask (no yes : Q)
   | move (q : Q) (input : Motion) (write : I → Γ) (motion : I → Motion) (port : Port)
@@ -50,42 +48,52 @@ structure Machine where
   states : Nat
   symbols : Nat
   tapes : Nat
-  table : Fin (states+1) → InSym → (Fin tapes → Fin (symbols+1)) →
+  table : Fin (states+1) → InSym → (Fin tapes → Fin (symbols+1)) → Option Bool →
     Command (Fin (states+1)) (Fin (symbols+1)) (Fin tapes)
 structure State (M : Machine) where
   q : Fin (M.states+1)
   inp : Int
   head : Fin M.tapes → Int
   cells : Fin M.tapes → Int → Fin (M.symbols+1)
-  queryRev : Bits
+  queryHead : Nat
+  queryBound : Nat
+  queryCells : Nat → Option Bool
   outRev : Bits
-def start (M : Machine) : State M := ⟨0,0,fun _ => 0,fun _ _ => 0,[],[]⟩
-inductive Step (S : Type) where | done (accept : Bool) (out : Bits) | go (s : S) | fork (p : ℝ) (a b : S)
-def step (M : Machine) (x : Bits) (oracle : Bits → ℝ) (s : State M) : Step (State M) :=
-  match M.table s.q (symbolAt x s.inp) (fun i => s.cells i (s.head i)) with
+def start (M : Machine) : State M := ⟨0,0,fun _ => 0,fun _ _ => 0,0,0,fun _ => none,[]⟩
+def queryWord {M : Machine} (s : State M) : Bits :=
+  (((List.range s.queryBound).map s.queryCells).takeWhile Option.isSome).filterMap id
+
+inductive Step (S : Type) where | invalid | done (accept : Bool) (out : Bits) | go (s : S) | fork (p : ℝ) (a b : S)
+def step (M : Machine) (x : Bits) (oracle : Bits → Option ℝ) (s : State M) : Step (State M) :=
+  match M.table s.q (symbolAt x s.inp) (fun i => s.cells i (s.head i)) (s.queryCells s.queryHead) with
   | .halt b => .done b s.outRev.reverse
   | .coin no yes => .fork (1/2) {s with q:=no} {s with q:=yes}
-  | .ask no yes => .fork (oracle s.queryRev.reverse) {s with q:=no,queryRev:=[]} {s with q:=yes,queryRev:=[]}
+  | .ask no yes => match oracle (queryWord s) with
+    | none => .invalid | some p => .fork p {s with q:=no} {s with q:=yes}
   | .move q dir v motion port => .go {
       q, inp:=max 0 (min ((x.length+1:Nat):Int) (shift s.inp dir))
       head:=fun i => shift (s.head i) (motion i)
       cells:=fun i j => if j=s.head i then v i else s.cells i j
-      queryRev:=match port with | .queryBit b=>b::s.queryRev | _=>s.queryRev
+      queryHead:=match port with | .queryCell _ d => (shift s.queryHead d).toNat | _ => s.queryHead
+      queryBound:=match port with | .queryCell _ _ => max s.queryBound (s.queryHead+1) | _ => s.queryBound
+      queryCells:=match port with | .queryCell cell _ => Function.update s.queryCells s.queryHead cell | _ => s.queryCells
       outRev:=match port with | .output b=>b::s.outRev | _=>s.outRev }
-def chance (M : Machine) (x : Bits) (O : Bits → ℝ) (accept : Bool → Bits → Prop) : Nat → State M → ℝ
+def chance (M : Machine) (x : Bits) (O : Bits → Option ℝ) (accept : Bool → Bits → Prop) : Nat → State M → ℝ
   | 0,_ => 0
   | t+1,s => match step M x O s with
+    | .invalid => 0
     | .done b y => if accept b y then 1 else 0
     | .go z => chance M x O accept t z
     | .fork p a b => (1-p)*chance M x O accept t a + p*chance M x O accept t b
-def safe (M : Machine) (x : Bits) (O : Bits → ℝ) (terminal : Bits → Prop) : Nat → State M → Prop
+def safe (M : Machine) (x : Bits) (O : Bits → Option ℝ) (terminal : Bits → Prop) : Nat → State M → Prop
   | 0,_ => False
   | t+1,s => match step M x O s with
+    | .invalid => False
     | .done _ y => terminal y
     | .go z => safe M x O terminal t z
     | .fork p a b => (p<1 → safe M x O terminal t a) ∧ (0<p → safe M x O terminal t b)
-def liftOracle {n} (p : Cube n → ℝ) (z : Bits) : ℝ :=
-  if h : z.length=n then p (fun i=> z[i.val]'(h.symm ▸ i.isLt)) else 0
+def liftOracle {n} (p : Cube n → ℝ) (z : Bits) : Option ℝ :=
+  if h : z.length=n then some (p (fun i=> z[i.val]'(h.symm ▸ i.isLt))) else none
 def deterministic {n} (f : Cube n → Bool) := liftOracle (fun x => if f x then 1 else 0)
 def average {α : Type} [Fintype α] (g : α → ℝ) := (∑ x, g x)/(Fintype.card α:ℝ)
 def unary (n : Nat) := List.replicate n true

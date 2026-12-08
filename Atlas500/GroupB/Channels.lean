@@ -26,6 +26,14 @@ def capacity {α β : Type} [Fintype α] [Fintype β] (J : Channel α β) :=
 def pauli (i : Fin 4) (x y : Bool) : ℂ :=
   if i.val=0 then (if x=y then 1 else 0) else if i.val=1 then (if x≠y then 1 else 0) else
   if i.val=2 then (if x=y then 0 else if x then Complex.I else -Complex.I) else (if x≠y then 0 else if x then -1 else 1)
+def pauliM {n} (p : Fin n → Fin 4) (k : Fin 4) : QM (Cube n) :=
+  fun x y => Complex.I^k.val*(∏ i, pauli (p i) (x i) (y i))
+abbrev CheckP (n : ℕ) := Bool × (Fin n → Fin 4)
+def checkOp {n} (z : CheckP n) : QM (Cube n) := (if z.1 then (-1:ℂ) else 1) • pauliM z.2 0
+/-- The common +1 eigenspace of the actual signed checks. -/
+def stabilizerSpace {n m} (checks : Fin m → CheckP n) : Submodule ℂ (Cube n → ℂ) :=
+  ⨅ j, LinearMap.ker ((checkOp (checks j)).mulVecLin - LinearMap.id)
+
 def depol (q : ℝ) : Channel Bool Bool := fun (i,u) (j,v) =>
   ∑ a : Fin 4, ((if a.val=0 then 1-q else q/3 : ℝ) : ℂ) * pauli a u i * star (pauli a v j)
 def tcs6519 (guess : ℝ → ℝ) : Prop := ∀ q, 0≤q → q≤1 → |guess q - capacity (depol q)| ≤ 1/100

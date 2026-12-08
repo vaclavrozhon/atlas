@@ -78,7 +78,7 @@ def shareCount (db : Handles) (q : Nat) (bs : Packet) (hs : List Nat) :=
 def micro {n} (P : Protocol) (limit t : Nat) (x : Fin n → Bool) (s : World n) (i : Fin n) : World n :=
   let old:=s.localState i
   if i∈s.bad ∨ old.finished then s else
-  let cmd:=command P n t i.val s.round (x i) old
+  let cmd:=command P n t (i.val+1) s.round (x i) old
   let l:={old with memory:=cmd.1,reply:=[]}
   let next:=setLocal s i l
   let fail:=setLocal s i {l with reply:=[false]}
@@ -90,10 +90,10 @@ def micro {n} (P : Protocol) (limit t : Nat) (x : Fin n → Bool) (s : World n) 
   | .idle => next
   | .finish => setLocal s i {l with finished:=true}
   | .decide b => if l.decision.isSome then {next with violation:=true} else setLocal s i {l with decision:=some b}
-  | .send j rs => bindBody rs fun bs => if hj : j<n then
-      if bs.isEmpty then fail else send next i ⟨j,hj⟩ bs true else fail
-  | .sign rs => bindBody rs fun bs=>output (.signature i.val bs)
-  | .share q rs => bindBody rs fun bs=>if 1≤q ∧ q≤n then output (.share q i.val bs) else fail
+  | .send j rs => bindBody rs fun bs => if hj : 1≤j ∧ j≤n then
+      if bs.isEmpty then fail else send next i ⟨j-1,by omega⟩ bs true else fail
+  | .sign rs => bindBody rs fun bs=>output (.signature (i.val+1) bs)
+  | .share q rs => bindBody rs fun bs=>if 1≤q ∧ q≤n then output (.share q (i.val+1) bs) else fail
   | .combine q rs hs => bindBody rs fun bs=>if 1≤q ∧ q≤n ∧ q≤shareCount l.db q bs hs then output (.certificate q bs) else fail
   | .checkSign j h rs => bindBody rs fun bs=>check h (.signature j bs)
   | .checkShare q j h rs => bindBody rs fun bs=>check h (.share q j bs)
@@ -102,10 +102,10 @@ def micro {n} (P : Protocol) (limit t : Nat) (x : Fin n → Bool) (s : World n) 
 inductive Knows {n} (limit : Nat) (s : World n) : Atom → Prop where
   | observed (a) : a∈s.observed → Knows limit s a
   | data (v) : v<limit → Knows limit s (.data v)
-  | sign (i : Fin n) (bs) : i∈s.bad → (∀ a∈bs, Knows limit s a) → Knows limit s (.signature i.val bs)
-  | share (q) (i : Fin n) (bs) : i∈s.bad → 1≤q → q≤n → (∀ a∈bs, Knows limit s a) → Knows limit s (.share q i.val bs)
+  | sign (i : Fin n) (bs) : i∈s.bad → (∀ a∈bs, Knows limit s a) → Knows limit s (.signature (i.val+1) bs)
+  | share (q) (i : Fin n) (bs) : i∈s.bad → 1≤q → q≤n → (∀ a∈bs, Knows limit s a) → Knows limit s (.share q (i.val+1) bs)
   | cert (q : Nat) (bs : Packet) (ids : Finset (Fin n)) : 1 ≤ q → q ≤ ids.card → (∀ a∈bs, Knows limit s a) →
-    (∀ i∈ids, Knows limit s (.share q i.val bs)) → Knows limit s (.certificate q bs)
+    (∀ i∈ids, Knows limit s (.share q (i.val+1) bs)) → Knows limit s (.certificate q bs)
 
 inductive Event (n : Nat) where
   | tick (i : Fin n) | corrupt (i : Fin n)
@@ -115,7 +115,7 @@ def closeRound {n} (s : World n) (order : Fin n → List Mail → List Mail) : W
   if ∀ i, i∈s.bad ∨ (s.localState i).finished then
     {s with round:=s.round+1,transit:=[],localState:=fun i =>
       let l:=s.localState i
-      let inbox:=(s.transit.filterMap fun (j,v,bs) => if i=v then some (j.val,bs) else none)
+      let inbox:=(s.transit.filterMap fun (j,v,bs) => if i=v then some (j.val+1,bs) else none)
       let ordered:=order i inbox
       let received:=if ordered.Perm inbox then ordered else inbox
       {l with inbox:=received,db:=(received.flatMap Prod.snd).foldl record l.db,reply:=[],finished:=false}}
@@ -126,6 +126,16 @@ def act {n} (P : Protocol) (limit t : Nat) (x : Fin n → Bool) (s : World n) : 
       {s with bad:=insert i s.bad,observed:=s.observed ∪ {a | a∈(s.localState i).db}}
   | .byzantineSend i j bs => if i∈s.bad ∧ bs≠[] ∧ (∀ a∈bs, Knows limit s a) then send s i j bs false else s
   | .nextRound f => closeRound s f
+/-- Corruption is allowed between two sends but cannot recall an earlier send. -/
+theorem corrupt_preserves_transit {n} (P : Protocol) (L t : Nat) (x : Fin n → Bool)
+    (s : World n) (i : Fin n) : (act P L t x s (.corrupt i)).transit=s.transit := by
+  simp only [act]
+  split <;> rfl
+
+theorem send_accounting {n} (s : World n) (i j : Fin n) (bs : Packet) :
+    (send s i j bs true).words=s.words+bs.length ∧ (send s i j bs false).words=s.words := by
+  simp [send]
+
 def trace {n} (P : Protocol) (L t : Nat) (x : Fin n → Bool) (e : Nat → Event n) : Nat → World n
   | 0 => initialWorld n | k+1 => act P L t x (trace P L t x e k) (e k)
 def roundAttempt {n} : Event n → Prop | .nextRound _ => True | _=>False

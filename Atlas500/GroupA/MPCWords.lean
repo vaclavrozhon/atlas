@@ -63,7 +63,7 @@ def advance {w} (P : List Instr) (params : List Nat) (p cap : Nat) (pub : Nat �
     let dst ← addr i; let a ← addr j; let len ← addr k
     let data ← slice a len
     let cost:=1+len
-    if dst<p ∧ cost≤available then some (.next {s with pc,queue:=s.queue++[(dst,data)],used:=s.used+cost}) else none
+    if 1≤dst ∧ dst≤p ∧ cost≤available then some (.next {s with pc,queue:=s.queue++[(dst-1,data)],used:=s.used+cost}) else none
   | .yieldRound k verdict =>
     let len ← addr k
     some (.finish ⟨←slice 0 len,s.queue,verdict⟩)
@@ -85,11 +85,11 @@ def invoke {w} (P : List Instr) (pars : List Nat) (p cap : Nat) (pub priv : Nat 
 def next {w p} (P : List Instr) (n h B cap t : Nat) (ω : Coins (p+1)) (s : Fin p → Local w) :
     Option (Fin p → Local w) := by
   classical
-  let result:=fun i : Fin p => invoke P [n,p,h,B,i.val] p cap (ω 0 (Fin.last p)) (ω t i.castSucc) (s i)
+  let result:=fun i : Fin p => invoke P [n,p,h,B,i.val+1] p cap (ω 0 (Fin.last p)) (ω t i.castSucc) (s i)
   if all : ∀ i, (result i).isSome then
     let rep:=fun i => (result i).get (all i)
     let incoming:=fun i : Fin p => (List.finRange p).flatMap fun j=> (rep j).queue.flatMap fun (k,data) =>
-      if k=i.val then frame j.val data else []
+      if k=i.val then frame (j.val+1) data else []
     let headers:=fun i : Fin p => (List.finRange p).flatMap fun j=>(rep j).queue.flatMap fun (k,data) =>
       if k=i.val then true::List.replicate data.length false else []
     let load:= fun i : Fin p => (rep i).saved++incoming i
@@ -103,12 +103,15 @@ def run {w p} (P : List Instr) (n h B cap : Nat) (ω : Coins (p+1)) (x : Fin p �
 def answer {w p} (P : List Instr) (n h B cap : Nat) (hp : 0<p) (x : Fin p → List (BitVec w)) (ω : Coins (p+1)) (t : Nat) :=
   (run P n h B cap ω x t).bind fun s=>(s ⟨0,hp⟩).verdict
 
-def TCS6505 := ∀ (δ : ℚ) (P : List Instr) (K B : Nat → Nat) (T : Nat → Nat → Nat), 0<δ → δ<1 →
+/-- Word width can vary with the requested confidence, but its choice must
+come from one finite computable rule, not an arbitrary advice sequence. -/
+def uniformWidth (B : Nat → Nat) := ∃ F, Computed F ∧ ∀ h ≥ 1, F (bin h)=bin (B h)
+def TCS6505 := ∀ (δ : ℚ) (P : List Instr) (K B : Nat → Nat) (T : Nat → Nat → Nat), 0<δ → δ<1 → uniformWidth B →
   (∀ h ≥ 1, 4≤K h ∧ 2≤B h ∧ ∀ n ≥ 6, Even n →
     let p:=MPC.processors δ n; let cap:=MPC.capacity δ n (K h); let w:=B h*RAM.clog (n+2)
     have hp : 0<p := Nat.lt_of_lt_of_le (by decide : 0<1) (Nat.le_max_left ..)
     ∀ (g : Graph n) (init : Fin p → List (Fin n × Fin n)), MPC.cycleType g → MPC.placement g cap init →
-    let x:=fun i : Fin p => (init i).flatMap fun (u,v)=>[BitVec.ofNat w u.val,BitVec.ofNat w v.val]
+    let x:=fun i : Fin p => (init i).flatMap fun (u,v)=>[BitVec.ofNat w (u.val+1),BitVec.ofNat w (v.val+1)]
     let out:=answer P n h (B h) cap hp x
     (∀ ω, ∃ j≤T h n, (out ω j).isSome) ∧
     probable (T h n) (fun ω=>∃ j≤T h n, out ω j=some (decide (connected g))) (1-1/(n:ℚ)^h)) →

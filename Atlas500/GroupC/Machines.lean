@@ -36,13 +36,18 @@ def TCS0026 : Prop := ∀ L, (∃ c : ℕ, randomized (some fun n => (c+1)*logSi
 def TCS1005 : Prop := ∀ L, BPP L → ∀ k : ℕ, 0 < k → ∃ c : ℕ,
   Class true (some fun n => (c+1)*⌈(2:ℝ)^((n:ℝ)^(1/(k:ℝ)))⌉₊) none L
 
+def messageLength (p : ℕ → ℕ) : Prop :=
+  (∃ c d, ∀ n, p n ≤ poly c d n) ∧
+  ∃ f, FP f ∧ ∀ n, f (List.replicate n true) = bin (p n)
+
 def AM (L : Lang) : Prop := by
   classical
-  exact ∃ (V : Lang) (a b c d : ℕ), P V ∧ ∀ x,
-    let prob := avg (fun r : Cube (poly a b x.length) =>
-      if ∃ y : Cube (poly c d x.length), V (tuple [x,List.ofFn r,List.ofFn y]) then 1 else 0)
+  exact ∃ (V : Lang) (p q : ℕ → ℕ), P V ∧ messageLength p ∧ messageLength q ∧ ∀ x,
+    let prob := avg (fun r : Cube (p x.length) =>
+      if ∃ y : Cube (q x.length), V (tuple [x,List.ofFn r,List.ofFn y]) then 1 else 0)
     (L x → 2/3 ≤ prob) ∧ (¬ L x → prob ≤ 1/3)
-def TCS6699 : Prop := ∀ L, AM L → NP L
+def TCS6699 : Prop := ∀ L, AM L → ∃ (W : Lang) (s : ℕ → ℕ),
+  P W ∧ messageLength s ∧ ∀ x, L x ↔ ∃ z : Cube (s x.length), W (pair x (List.ofFn z))
 
 def countWitnesses (V : Lang) (w : ℕ) (x : Bits) : ℕ := by
   classical exact (Finset.univ.filter (fun a : Cube w => V (pair x (List.ofFn a)))).card
@@ -62,15 +67,27 @@ def TCS6592 : Prop := ∃ (M : TM) (f : ℕ → ℕ) (c : ℕ) (g : Bits → Bit
   outcome M x (f k * (x.length+2)^c) (correct (∃ S : Finset (Fin n), S.card = k ∧
     ∀ u ∈ S, ∀ v ∈ S, u ≠ v → G.Adj u v))
 
+/-- Fixed-width big-endian and the Atlas SAT length-prefixed integer convention. -/
+def fixedBits (width value : ℕ) : Bits := (List.range width).reverse.map value.testBit
+def satNat (k : ℕ) : Bits := codeNat (k+1)
+
 def TCS7035 : Prop := ∃ (M : TM) (A c d : ℕ), Deterministic M ∧
-  ∀ n (R : Fin n → Fin n → Bool) (k : ℕ), k ≤ n →
-  let x := unary n ++ table (fun b => [b]) R ++ codeNat k
+  ∀ n (R : Fin n → Fin n → Bool) (k : ℕ), 1 ≤ n → k ≤ n →
+  let x := unary n ++ table (fun b => [b]) R ++ fixedBits (n.log2+1) k
   outcome M x ((A+1)*2^((c+1)*k)*(n+1)^d) (correct (∃ S : Finset (Fin n), S.card ≤ k ∧
     ∀ l, 1 ≤ l → ¬ cyclic (fun u v => R u v = true ∧ u ∉ S ∧ v ∉ S) l))
 
-def TCS6728 : Prop := ∃ (M : TM) (K c d : ℕ), Deterministic M ∧ ∀ n (G : Graph n),
-  outcome M (graphBits G) ((K+1)*2^n*(n+1)^c) (fun r =>
-    r.output = bin (sInf {q : ℕ | G.Colorable q}) ∧ r.work ≤ (K+1)*(n+1)^d)
+def triangleBits {n} (G : Graph n) : Bits := by
+  classical exact unary n ++ (List.finRange n).flatMap (fun i =>
+    ((List.finRange n).filter (fun j => i < j)).map (fun j => decide (G.Adj i j)))
+
+def rejectsMalformed (M : TM) (valid : Bits → Prop) : Prop :=
+  ∃ a b : ℕ, ∀ x, ¬ valid x → outcome M x (poly a b x.length) (fun r => r.yes = false)
+
+def TCS6728 : Prop := ∃ (M : TM) (K c d : ℕ), Deterministic M ∧
+  rejectsMalformed M (fun x => ∃ (n : ℕ) (G : Graph n), x = triangleBits G) ∧
+  ∀ n (G : Graph n), outcome M (triangleBits G) ((K+1)*2^n*(n+1)^c)
+    (fun r => r.output = bin (sInf {q : ℕ | G.Colorable q}) ∧ r.work ≤ (K+1)*(n+1)^d)
 
 inductive Formula where
   | var (i : ℕ)
@@ -98,9 +115,28 @@ def proofSystem (f : Bits → Bits) := FP f ∧ ∀ w,
   (∃ x, f x = w) ↔ ∃ p : Formula, p.enc = w ∧ ∀ v, p.eval v = true
 def TCS7162 : Prop := ∃ f, proofSystem f ∧ ∀ g, proofSystem g →
   ∃ h, FP h ∧ ∀ x, f (h x) = g x
+/-- Preorder SAT tree. Vertex zero in Fin n denotes the first named variable x₁. -/
+inductive SatTree (n : ℕ) where
+  | const (b : Bool) | var (i : Fin n) | neg (p : SatTree n)
+  | conj (p q : SatTree n) | disj (p q : SatTree n)
+def SatTree.bits {n} : SatTree n → Bits
+  | .const b => [false,false,b]
+  | .var i => [false,true,false] ++ satNat (i.val+1)
+  | .neg p => [false,true,true] ++ p.bits
+  | .conj p q => [true,false,false] ++ p.bits ++ q.bits
+  | .disj p q => [true,false,true] ++ p.bits ++ q.bits
+def SatTree.used {n} : SatTree n → Finset (Fin n)
+  | .const _ => ∅ | .var i => {i} | .neg p => p.used
+  | .conj p q | .disj p q => p.used ∪ q.used
+def SatTree.truth {n} (x : Cube n) : SatTree n → Bool
+  | .const b => b | .var i => x i | .neg p => !(p.truth x)
+  | .conj p q => p.truth x && q.truth x | .disj p q => p.truth x || q.truth x
+
 def TCS6974 : Prop := ∃ (M : TM) (ε : ℚ) (K d : ℕ), 0 < ε ∧ ε < 1 ∧ Deterministic M ∧
-  ∀ p : Formula, outcome M p.enc ((K+1)*⌈(2:ℝ)^((1-(ε:ℝ))*p.vars.card)⌉₊*(p.enc.length+1)^d)
-    (correct (∃ v, p.eval v = true))
+  rejectsMalformed M (fun s => ∃ (n : ℕ) (p : SatTree n), p.used=Finset.univ ∧ s=satNat n ++ p.bits) ∧
+  ∀ n (p : SatTree n), p.used=Finset.univ → let s := satNat n ++ p.bits
+  outcome M s ⌊(K+1 : ℝ)*2^((1-(ε:ℝ))*n)*(s.length+1)^(d+1)⌋₊
+    (correct (∃ x : Cube n, p.truth x=true))
 
 abbrev Mat2 := Fin 2 → Fin 2 → ℤ
 def mul2 (A B : Mat2) (i j : Fin 2) := ∑ k, A i k * B k j

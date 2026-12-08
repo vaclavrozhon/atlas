@@ -1,4 +1,5 @@
 import GroupB.Numerical
+import GroupD.BitMachine
 
 namespace TCS500.Full.D.RealExtra
 open Atlas500.B MeasureTheory
@@ -14,28 +15,85 @@ def polyVal (c : List ℝ) (x : ℝ) := c.foldr (fun a t => a+x*t) 0
 def rootList (c : List ℝ) : List ℝ := Classical.epsilon (fun roots : List ℝ =>
   roots.Pairwise (· < ·) ∧ ∀ x, x∈roots ↔ polyVal c x=0)
 
-/-- The controller returns a tagged command. For roots it explicitly emits every
-coefficient and receives a framed list of all distinct ordered real roots. -/
-def rootRun (P : List ROp) (w : List ℝ) (T : ℕ) (random : Fin T → ℝ) :
-    ℕ → ℕ → List ℝ → Option (List ℝ)
- | 0, _, _ => none
- | fuel+1, i, h => match realDet P ([(w.length:ℝ)]++w++h) T with
-   | some (tag::args) =>
-     if tag=0 then some args else if tag=1 ∧ args.length≤T ∧ (∃ a∈args, a≠0) then
-       let v := rootList args
-       rootRun P w T random fuel (i+1) (h++[(v.length:ℝ)]++v)
-     else if tag=2 ∧ args=[] then
-       if hi : i<T then rootRun P w T random fuel (i+1) (h++[1,random ⟨i,hi⟩]) else none
-     else none
-   | _ => none
+/-- Exact algebraic operations, binary control, uniform draws and sorted real roots. -/
+inductive RootInstruction where
+  | stop | jump (pc : Nat)
+  | literal (dst : Nat) (v : Bool) | copy (dst src : Nat)
+  | arithmetic (dst a b : Nat) (op : Arith) | compare (a b yes no : Nat)
+  | intLit (dst value : Nat) | intAdd (dst a b : Nat) | intSub (dst a b : Nat)
+  | intMul (dst a b : Nat) | intDiv (dst a b : Nat) | intRem (dst a b : Nat)
+  | intCompare (a b yes no : Nat)
+  | input (dst address : Nat) | load (dst address : Nat) | store (address src : Nat)
+  | realOfNat (dst src : Nat) | emit (src : Nat) | sample (dst : Nat)
+  /-- At inputBase read count coefficients; at outputBase write all roots, saving their count. -/
+  | roots (inputBase count outputBase resultCount : Nat)
 
-def kruskalTensor : Prop := ∃ (P : List ROp) (B d : ℕ), noSqrt P ∧
-  (∀ i x, ROp.literal i x∈P → x=0 ∨ x=1) ∧ ∀ a b c : ℕ, 1≤a → 1≤b → 1≤c →
+structure RootState where
+  pc : Nat := 0
+  index : Nat → Nat := fun _ => 0
+  real : Nat → ℝ := fun _ => 0
+  mem : Nat → ℝ := fun _ => 0
+  out : List ℝ := []
+  draws : Nat := 0
+  busy : Nat := 0
+
+/-- Every extra bit/word operation is paid with fuel. The bound for binary
+multiplication and division is the elementary quadratic schoolbook bound.
+Replacing one polynomial bit cost by another preserves polynomial time. -/
+def rootRun (P : List RootInstruction) (input : List ℝ) (random : Nat → ℝ) :
+    Nat → RootState → Option (List ℝ)
+  | 0, _ => none
+  | t+1, s => do
+    let go := rootRun P input random t
+    if s.busy>0 then return ←go {s with busy:=s.busy-1}
+    let next := {s with pc:=s.pc+1}
+    let real := fun i x => go {next with real:=Function.update s.real i x}
+    let integer := fun i x effort => go {next with index:=Function.update s.index i x, busy:=effort}
+    let bitLength := fun i => (s.index i).log2+1
+    let bitCost := fun a b => bitLength a + bitLength b
+    match ←P[s.pc]? with
+    | .stop => return s.out.reverse
+    | .jump pc => go {s with pc}
+    | .literal d v => real d (if v then 1 else 0)
+    | .copy d a => real d (s.real a)
+    | .arithmetic d a b op => match op with
+      | .plus => real d (s.real a+s.real b) | .minus => real d (s.real a-s.real b)
+      | .times => real d (s.real a*s.real b)
+      | .divide => if s.real b=0 then none else real d (s.real a/s.real b)
+    | .compare a b yes no => go {s with pc:=if s.real a < s.real b then yes else no}
+    | .intLit d v => integer d v (v.log2+1)
+    | .intAdd d a b => integer d (s.index a+s.index b) (bitCost a b)
+    | .intSub d a b => integer d (s.index a-s.index b) (bitCost a b)
+    | .intMul d a b => integer d (s.index a*s.index b) ((bitCost a b)^2)
+    | .intDiv d a b => if s.index b=0 then none else integer d (s.index a/s.index b) ((bitCost a b)^2)
+    | .intRem d a b => if s.index b=0 then none else integer d (s.index a%s.index b) ((bitCost a b)^2)
+    | .intCompare a b yes no => go {s with pc:=if s.index a<s.index b then yes else no, busy:=bitCost a b}
+    | .input d a => real d (input[s.index a]?.getD 0)
+    | .load d a => real d (s.mem (s.index a))
+    | .store a d => go {next with mem:=Function.update s.mem (s.index a) (s.real d)}
+    | .realOfNat d a => go {next with real:=Function.update s.real d (s.index a : ℝ),busy:=bitLength a}
+    | .emit a => go {next with out:=s.real a::s.out}
+    | .sample d => go {next with real:=Function.update s.real d (random s.draws),draws:=s.draws+1}
+    | .roots base count dst size =>
+      let n := s.index count
+      guard (n ≤ t)
+      let coeff := (List.range n).map (fun i => s.mem (s.index base+i))
+      guard (∃ z ∈ coeff, z≠0)
+      let roots := rootList coeff
+      let address := s.index dst
+      go {next with
+        index:=Function.update s.index size roots.length
+        mem:=fun i => if address ≤ i then roots[i-address]?.getD (s.mem i) else s.mem i
+        busy:=n+roots.length}
+
+def kruskalTensor : Prop := ∃ (P : List RootInstruction) (B d : ℕ),
+  ∀ a b c : ℕ, 1≤a → 1≤b → 1≤c →
   ∀ T : Tensor a b c, ∀ r≥2, (∃ (A : Fin r → Vec a) (F : Fin r → Vec b) (G : Fin r → Vec c) (i j k : ℕ),
     expands T A F G ∧ kr A i ∧ kr F j ∧ kr G k ∧ 2*r+2 ≤ i+j+k) →
   let t := polyBound B d (a*b*c)
-  let w := [(a:ℝ),b,c]++(List.ofFn (fun i => rlist (T i))).flatten
-  let run := fun z => rootRun P w t z t 0 []
+  let w := ((code a ++ code b ++ code c).map (fun b => (b.toNat : ℝ))) ++
+    (List.ofFn (fun i => rlist (T i))).flatten
+  let run := fun (z : Fin t → ℝ) => rootRun P w (fun j => if h : j<t then z ⟨j,h⟩ else 0) t {}
   let unit := {z : Fin t → ℝ | ∀ i, 0≤z i ∧ z i≤1}
   (∀ z∈unit, (run z).isSome) ∧
   (leb (Fin t) {z ∈ unit | ∃ (A : Fin r → Vec a) (F : Fin r → Vec b) (G : Fin r → Vec c),

@@ -28,7 +28,7 @@ def tcs7264 : Prop := ∃ (M : TM) (C c : ℕ), C ≥ 1 ∧ c ≥ 1 ∧ ∀ (m n
 
 def tcs7231 : Prop := ∃ (M : TM) (B k : ℕ), B ≥ 1 ∧ k ≥ 1 ∧ ∀ n ≥ 1,
   ∀ (A : Matrix (Fin n) (Fin n) ℚ) (q : Fin n → ℚ),
-    let input := matWord encRat A ++ vector encRat q
+    let input := encNat n ++ vector (vector encRat) A ++ vector encRat q
     ∃ out, det M input (polyBound B k input.length) = some out ∧
       ((∀ S : Finset (Fin n), S.Nonempty → 0 < (A.submatrix (fun i : S => i.val) (fun i : S => i.val)).det) →
         ∃ z w : Fin n → ℚ, out = vector encRat z ++ vector encRat w ∧
@@ -65,9 +65,12 @@ def tcs6483 : Prop := ∀ C : ℝ, ∃ N : ℕ, ∀ n ≥ N, ∀ t : ℕ,
     MeasurableSet success ∧ μ.real success ≥ 2/3) → (t:ℝ) > C*n
 
 def tcs7298 : Prop := ∃ (M : TM) (b k : ℕ) (C : ℝ), C ≥ 1 ∧ ∀ m n r,
-  r ≤ min m n → ∀ A : Entries m n ℚ, let w := encNat r ++ matWord encRat A
-    (∀ coins, (clocked M b k w coins).isSome) ∧ frac (fun coins =>
-      ∃ (U : Entries m r ℚ) (V : Entries r n ℚ), clocked M b k w coins = some (vector (vector encRat) U ++ vector (vector encRat) V) ∧
+  1 ≤ m → 1 ≤ n → r ≤ min m n → ∀ raw : Entries m n Fraction,
+    let A := fun i j => (raw i j).val
+    let w := encNat m ++ encNat n ++ encNat r ++ vector (vector Fraction.encode) raw
+    let factors := fun (U : Entries m r ℚ) (V : Entries r n ℚ) => vector (vector encRat) U ++ vector (vector encRat) V
+    (∀ coins, ∃ U V, clocked M b k w coins = some (factors U V)) ∧ frac (fun coins =>
+      ∃ (U : Entries m r ℚ) (V : Entries r n ℚ), clocked M b k w coins = some (factors U V) ∧
       ∀ (X : Entries m r ℝ) (Y : Entries r n ℝ),
         (∑ i, ∑ j, |(A i j : ℝ) - ∑ h, (U i h : ℝ)*(V h j : ℝ)|) ≤ C*∑ i, ∑ j, |(A i j : ℝ) - ∑ h, X i h*Y h j|) ≥ 2/3
 end

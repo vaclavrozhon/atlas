@@ -70,16 +70,19 @@ def conditionalInformation : Prop := ∃ c : ℝ, 0<c ∧ ∀ (X : Type) [Measur
     (∀ (P : Measure (X × Bool)) [IsProbabilityMeasure P], fullCMI P A≤c*d) ∧
     ∀ s : Fin n → X × Bool, ∀ h : H, (∫ w : H, loss s w.val ∂(A s))≤loss s h.val+c*Real.sqrt ((d:ℝ)/n)
 
+abbrev Other {n : ℕ} (i : Fin n) := {j : Fin n // j ≠ i}
+
+def without {n : ℕ} {Z : Type} (i : Fin n) (s : Fin n → Z) : Other i → Z := fun j => s j.val
+
 def coordinateVersion {Z : Type} [MeasurableSpace Z] {n : ℕ} (P : Measure (Fin n → Z)) (i : Fin n)
-    (K : Kernel (Fin n → Z) Z) :=
-  IsMarkovKernel K ∧ (∀ s t, (∀ j, j≠i → s j=t j) → K s=K t) ∧
-    ∀ E : Set (Fin n → Z), MeasurableSet E →
-    (∀ s t, (∀ j, j≠i → s j=t j) → (s∈E ↔ t∈E)) →
-    ∀ F : Set Z, MeasurableSet F → (∫⁻ s in E, K s F ∂P)=P {s∈E | s i∈F}
+    (K : Kernel (Other i → Z) Z) :=
+  IsMarkovKernel K ∧ ∀ E : Set (Other i → Z), MeasurableSet E →
+    ∀ F : Set Z, MeasurableSet F → (∫⁻ s in (without i ⁻¹' E), K (without i s) F ∂P) =
+      P {s | without i s ∈ E ∧ s i ∈ F}
 def dobrushin {Z : Type} [MeasurableSpace Z] {n : ℕ} (P : Measure (Fin n → Z)) (a : ℝ) :=
-  ∃ (K : Fin n → Kernel (Fin n → Z) Z) (c : Fin n → Fin n → ℝ),
+  ∃ (K : (i : Fin n) → Kernel (Other i → Z) Z) (c : Fin n → Fin n → ℝ),
   (∀ i, coordinateVersion P i (K i) ∧ c i i=0 ∧ (∑ j, c i j)≤a) ∧
-  ∀ i j, i≠j → ∀ s t, (∀ k, k≠j → s k=t k) →
+  ∀ i j, i≠j → 0 ≤ c i j ∧ ∀ s t : Other i → Z, (∀ k, k.val≠j → s k=t k) →
     ∀ E : Set Z, MeasurableSet E → |((K i s) E).toReal-((K i t) E).toReal| ≤ c i j
 def dobrushinGeneralization : Prop := ∀ a : ℝ, 0≤a → a<1 → ∃ C : ℝ, 0≤C ∧
   ∀ (X : Type) [MeasurableSpace X] (H : Set (X → Bool)) (m d : ℕ), 1≤m → H.Nonempty → vc H d →

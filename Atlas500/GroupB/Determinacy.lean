@@ -90,18 +90,25 @@ def jumpOf {A} (M : Model A) (a : Arithmetic M) (f g : A) :=
   ∀ x y z, M.entry f x y → M.entry g x z → ∀ i : Nums M,
     M.mem i.val z ↔ RCA.halts (arithmetic a) i (fun j => M.mem j.val y)
 
-/-- Least elements in each internally available nonempty set of representatives
-are equivalent to well-order of the internal quotient. In a well-order, strict
-increase with no intervening class is exactly ordinal rank successor. -/
+/-- A von Neumann ordinal in the internal universe. Well-order is tested on
+internal subsets, so this does not assume external well-foundedness. -/
+def ordinal {A} (M : Model A) (o : A) :=
+  (∀ x, M.mem x o → M.sub x o) ∧
+  (∀ x, M.mem x o → ∀ y, M.mem y o → x=y ∨ M.mem x y ∨ M.mem y x) ∧
+  ∀ S, M.sub S o → (∃ x, M.mem x S) →
+    ∃ x, M.mem x S ∧ ∀ y, M.mem y S → x=y ∨ M.mem x y
+
+/-- A surjective internal rank map identifies precisely the equivalence classes
+of the full cone preorder with the elements of one internal ordinal, in order.
+This expresses the well-order and uses the actual ordinal successor for jumps. -/
 def conjecture {A} (M : Model A) (a : Arithmetic M) :=
   let F := fun f => invariant M a f ∧ above M a f
-  let le := leM M a
-  let lt := fun f g => le f g ∧ ¬le g f
   (∀ f, invariant M a f → (∃ y, realSet M y ∧ onCone M a (fun x => ∀ u, M.entry f x u → both M a u y)) ∨ above M a f) ∧
-  (∀ f, F f → le f f) ∧ (∀ f g h, F f → F g → F h → le f g → le g h → le f h) ∧
-  (∀ f g, F f → F g → le f g ∨ le g f) ∧
-  (∀ X, (∃ t, M.mem t X) → (∀ t, M.mem t X → F t) → ∃ f, M.mem f X ∧ ∀ g, M.mem g X → le f g) ∧
-  (∀ f, F f → ∃ g, F g ∧ jumpOf M a f g ∧ lt f g ∧ ∀ h, F h → lt f h → ¬lt h g)
+  ∃ height rank, ordinal M height ∧ mapOn M rank F (M.mem · height) ∧
+    (∀ i, M.mem i height → ∃ f, F f ∧ M.entry rank f i) ∧
+    (∀ f g u v, F f → F g → M.entry rank f u → M.entry rank g v →
+      (leM M a f g ↔ u=v ∨ M.mem u v)) ∧
+    (∀ f, F f → ∃ g u, F g ∧ jumpOf M a f g ∧ M.entry rank f u ∧ M.entry rank g (M.sc u))
 
 /-- A negative submission must refute the conjecture in every allowed universe. -/
 def tcs6646 (answer : Bool) : Prop := ∀ (A : Type) (M : Model A), zf M → ∀ a : Arithmetic M,

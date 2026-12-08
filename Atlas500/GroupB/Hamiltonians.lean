@@ -30,14 +30,29 @@ def pw {n} (x : BinaryPauli n) := (Finset.univ.filter (fun i => x i≠(false,fal
 def anticomm {n} (x y : BinaryPauli n) := ((Finset.univ.filter (fun i => xor ((x i).1 && (y i).2) ((x i).2 && (y i).1))).card % 2 = 1)
 def pauliSpan {n m} (c : Fin m → BinaryPauli n) (x : BinaryPauli n) := ∃ I : Finset (Fin m), ∀ i,
   x i=(decide ((I.filter (fun j => (c j i).1)).card%2=1),decide ((I.filter (fun j => (c j i).2)).card%2=1))
+def pauliWeight {n} (p : Fin n → Fin 4) := (Finset.univ.filter (fun j => p j ≠ 0)).card
+
+def errorSpace {n} (Q : Submodule ℂ (Cube n → ℂ)) (t : ℕ) : Submodule ℂ (Cube n → ℂ) :=
+  Submodule.span ℂ {v | ∃ (p : Fin n → Fin 4) (ψ : Cube n → ℂ),
+    pauliWeight p ≤ t ∧ ψ ∈ Q ∧ v = (pauliM p 0).mulVec ψ}
+
+def orthogonalProjection {n} (A : QM (Cube n)) (V : Submodule ℂ (Cube n → ℂ)) :=
+  herm A ∧ A*A = A ∧ LinearMap.range A.mulVecLin = V
+
 def tcs6515 : Prop := ∃ (r δ s : ℝ) (w b : ℕ), 0<r ∧ 0<δ ∧ 0<s ∧ 1≤w ∧ 1≤b ∧ ∀ N≥1,
-  ∃ n m k : ℕ, N≤n ∧ 1≤m ∧ 1≤k ∧ k≤n ∧ r*n≤k ∧ ∃ c : Fin m → BinaryPauli n,
-    (∀ i, 0<pw (c i) ∧ pw (c i)≤w ∧ ∀ j, ¬anticomm (c i) (c j)) ∧
-    (∀ z, (Finset.univ.filter (fun i => c i z ≠ (false,false))).card≤b) ∧
-    (Finset.univ.filter (pauliSpan c)).card=2^(n-k) ∧
-    (∀ x, (∀ i, ¬anticomm x (c i)) → ¬pauliSpan c x → δ*n≤pw x) ∧
-    ∀ x : BinaryPauli n, ∃ y : BinaryPauli n, (∀ i, anticomm y (c i) ↔ anticomm x (c i)) ∧
-      s*pw y/n ≤ ((Finset.univ.filter (fun i => anticomm x (c i))).card:ℝ)/m
+  ∃ (n m k : ℕ) (c : Fin m → CheckP n), N≤n ∧ 1≤m ∧ 1≤k ∧ r*n≤k ∧
+  (∀ i, 0 < pauliWeight (c i).2 ∧ pauliWeight (c i).2 ≤ w ∧
+    ∀ j, checkOp (c i) * checkOp (c j) = checkOp (c j) * checkOp (c i)) ∧
+  (∀ z, (Finset.univ.filter (fun i => (c i).2 z ≠ 0)).card ≤ b) ∧
+  let Q := stabilizerSpace c
+  Nonempty (Q ≃ₗ[ℂ] (Fin (2^k) → ℂ)) ∧
+  (∀ p : Fin n → Fin 4, let E := pauliM p 0
+    Q.map E.mulVecLin = Q →
+    (¬ ∃ coefficient : ℂ, ∀ ψ ∈ Q, E.mulVec ψ = coefficient • ψ) → δ*n ≤ pauliWeight p) ∧
+  ∃ proj : Fin n → QM (Cube n), (∀ t, orthogonalProjection (proj t) (errorSpace Q t.val)) ∧
+    let H : QM (Cube n) := ((2*(m:ℂ))⁻¹) • ∑ i, (1 - checkOp (c i))
+    let distOp : QM (Cube n) := ∑ t, (1 - proj t)
+    psd (H - ((s/n:ℝ):ℂ) • distOp)
 
 def sepState {a b} (ρ : QM (Fin a × Fin b)) := ∃ k : ℕ, ∃ (p : Vec k) (A : Fin k → QM (Fin a)) (B : Fin k → QM (Fin b)),
   distribution p ∧ (∀ i, state (A i) ∧ state (B i)) ∧ ∀ x y, ρ x y = ∑ i, (p i:ℂ)*A i x.1 y.1*B i x.2 y.2

@@ -60,9 +60,32 @@ def sparseCode {m} (p : SparsePoly m) := codeNat p.length ++ (p.map fun (z,v) =>
   intCode z ++ (List.ofFn fun i => codeNat (v i)).flatten).flatten
 noncomputable def sparseVal {m} (x : Fin m → ℝ) (p : SparsePoly m) :=
   (p.map fun (z,e) => (z : ℝ) * ∏ i : Fin m, (x i)^(e i)).sum
-def TCS7363 := NP fun x => ∃ (m : Nat) (f : Fml (Bool × SparsePoly m)),
-  x=unaryNat m ++ f.code (fun (b,p) => [b]++sparseCode p) ∧ f.all (fun _ => True) (fun _ => False) ∧
-  ∃ y : Fin m → ℝ, f.eval (fun (b,p) (_ : Nat → Unit) => if b then 0<sparseVal y p else sparseVal y p=0) (fun _ => ())
+/-- The verifier sees two delimited bit strings. Its clock counts both
+inputs on every pair. A separate instance-only clock is checked on all
+permitted witnesses. Malformed instances reject for all lengths. -/
+def certificateVerifier (wellFormed yes : Lang) :=
+  ∃ (V : TM) (C k D d : Nat), 1≤C ∧ 1≤k ∧ 1≤D ∧ 1≤d ∧ Deterministic V ∧
+    let accepted := fun x w => ∃ r, V.exec (pair x w) (fun _ => false)
+      (C*(x.length+w.length+1)^k) (initial V)=some r ∧ r.yes=true
+    (∀ x w, ∃ r, V.exec (pair x w) (fun _ => false) (C*(x.length+w.length+1)^k) (initial V)=some r) ∧
+    (∀ (x w : Bits), w.length≤C*(x.length+1)^k → ∃ r,
+      V.exec (pair x w) (fun _ => false) (D*(x.length+1)^d) (initial V)=some r) ∧
+    (∀ x w, accepted x w → wellFormed x) ∧
+    ∀ x, yes x ↔ ∃ w, w.length≤C*(x.length+1)^k ∧ accepted x w
+
+inductive ETRFormula (m : Nat)
+  | truth (b : Bool) | atom (positive : Bool) (p : SparsePoly m)
+  | neg (p : ETRFormula m) | both (p q : ETRFormula m) | either (p q : ETRFormula m)
+def ETRFormula.code {m} : ETRFormula m → Bits
+  | .truth b => codeNat 0 ++ [b] | .atom b p => codeNat 1 ++ [b] ++ sparseCode p
+  | .neg p => codeNat 2 ++ p.code | .both p q => codeNat 3 ++ p.code ++ q.code
+  | .either p q => codeNat 4 ++ p.code ++ q.code
+noncomputable def ETRFormula.holds {m} (y : Fin m → ℝ) : ETRFormula m → Prop
+  | .truth b => b=true | .atom b p => if b then 0<sparseVal y p else sparseVal y p=0
+  | .neg p => ¬p.holds y | .both p q => p.holds y ∧ q.holds y | .either p q => p.holds y ∨ q.holds y
+def TCS7363 := certificateVerifier
+  (fun x => ∃ (m : Nat) (f : ETRFormula m), x=unaryNat m ++ f.code)
+  (fun x => ∃ (m : Nat) (f : ETRFormula m), x=unaryNat m ++ f.code ∧ ∃ y, f.holds y)
 
 inductive RAtom where | eq (i j : Nat) | rel (r : Nat) (xs : List Nat)
 def RAtom.vars : RAtom → List Nat | .eq i j => [i,j] | .rel _ xs => xs
@@ -102,7 +125,9 @@ structure LengthAtom (r : Nat) where
 def LengthAtom.code {r} (a : LengthAtom r) := [a.equality] ++ intCode a.bound ++ (List.ofFn fun i => intCode (a.coeff i)).flatten
 def wordEqCode {a r} (u v : Pattern a r) := unaryNat a ++ unaryNat r ++ unaryNat u.length ++ unaryNat v.length ++
   ((u++v).flatMap fun s => fixed (a+r).log2.succ (scode s))
-def TCS0163 := NP fun x => ∃ (a r : Nat) (u v : Pattern a r), a≥1 ∧ x=wordEqCode u v ∧ ∃ σ, subst σ u=subst σ v
+def TCS0163 := certificateVerifier
+  (fun x => ∃ (a r : Nat) (u v : Pattern a r), a≥1 ∧ x=wordEqCode u v)
+  (fun x => ∃ (a r : Nat) (u v : Pattern a r), a≥1 ∧ x=wordEqCode u v ∧ ∃ σ, subst σ u=subst σ v)
 def TCS6562 := Recursive fun x => ∃ (a r : Nat) (eqs : List (Pattern a r × Pattern a r)) (cs : List (LengthAtom r)),
   a≥1 ∧ x=codeNat a ++ codeNat r ++ pair (tuple (eqs.map fun (u,v) => pair (patternCode u) (patternCode v))) (tuple (cs.map LengthAtom.code)) ∧
   ∃ σ : Fin r → Word a, (∀ e ∈ eqs, subst σ e.1=subst σ e.2) ∧ ∀ c ∈ cs,

@@ -1,4 +1,5 @@
 import GroupB.Oracles
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 namespace Atlas500.B
 open scoped BigOperators ENNReal
@@ -6,12 +7,12 @@ open MeasureTheory
 noncomputable section
 open Classical
 
-/-- Rectangle volumes characterize product Lebesgue measure on finite real tuples. -/
-def leb (ι : Type) [Fintype ι] : Measure (ι → ℝ) := Classical.epsilon fun μ : Measure (ι → ℝ) =>
-  ∀ l u : ι → ℝ, (∀ i, l i≤u i) → μ {x | ∀ i, l i < x i ∧ x i ≤ u i}=ENNReal.ofReal (∏ i, (u i-l i))
+/-- The finite product of the standard one-dimensional Lebesgue measures. -/
+def leb (ι : Type) [Fintype ι] : Measure (ι → ℝ) :=
+  Measure.pi fun _ : ι => (volume : Measure ℝ)
 
 abbrev ColBasis (m n : ℕ) := Fin m → Fin n
-def bWord {m n : ℕ} (B : ColBasis m n) := vector (fun j : Fin n => encNat j.val) B
+def bWord {m n : ℕ} (B : ColBasis m n) := vector (fun j : Fin n => encNat (j.val+1)) B
 def coord {m n : ℕ} (A : Entries m n ℚ) (B : ColBasis m n) (u v : Fin m → ℚ) := ∀ i, (∑ j, A i (B j)*u j) = v i
 def legalB {m n} (A : Entries m n ℚ) (B : ColBasis m n) := Function.Injective B ∧
   ∀ v, ∃! u, coord A B u v
@@ -21,10 +22,14 @@ def pivot {m n} (A : Entries m n ℚ) (b : Fin m → ℚ) (c : Fin n → ℚ) (B
   ∃ j : Fin n, j ∉ Set.range B ∧ ∃ i : Fin m, ∃ u a : Fin m → ℚ, coord A B u b ∧ rc A c B j a ∧
     0<a i ∧ (∀ l, 0<a l → u i/a i ≤ u l/a l) ∧ Set.range D=insert j (Set.range B \ {B i})
 
-def tcs6572 : Prop := ∃ M : TM, ∃ C k : ℕ, ∀ m n, 1≤m → m≤n → ∀ A b c (B : ColBasis m n),
+def tcs6572 : Prop := ∃ M : TM, ∃ C k : ℕ, 1 ≤ C ∧ 1 ≤ k ∧ ∀ m n, 1≤m → m≤n →
+  ∀ (rawA : Entries m n Fraction) (rawB : Fin m → Fraction) (rawC : Fin n → Fraction) (B : ColBasis m n),
+  let A := fun i j => (rawA i j).val
+  let b := fun i => (rawB i).val
+  let c := fun j => (rawC j).val
   legalB A B → (∃ u, coord A B u b ∧ ∀ i, 0≤u i) →
   (∃ V : ℚ, ∀ x : Fin n → ℚ, (∀ j, 0≤x j) → (∀ i, (∑ j, A i j*x j)=b i) → (∑ j, c j*x j)≤V) →
-  let w := tuple [matWord encRat A,vector encRat b,vector encRat c,bWord B]
+  let w := matWord Fraction.encode rawA ++ vector Fraction.encode rawB ++ vector Fraction.encode rawC ++ bWord B
   ∃ t : ℕ, ∃ S : Fin (t+1) → ColBasis m n, S 0=B ∧
     det M w (polyBound C k w.length) = some (encNat (t+1)++vector bWord S) ∧
     (∀ i, legalB A (S i) ∧ ∃ u, coord A (S i) u b ∧ ∀ h, 0≤u h) ∧

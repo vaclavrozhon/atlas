@@ -71,7 +71,17 @@ def ratio (a : ℝ) : Prop := ∃ (P : List Op) (C k : Nat), 1≤C ∧ ∀ n : N
        (initial n) = some (List.ofFn fun i => decide (i∈out coins))) ∧
     ∀ S, I S → a*f S ≤ (∑ coins, f (out coins))/(2:ℝ)^T
 
-def approximation (answer : ℝ) : Prop :=
-  |answer - sSup {a : ℝ | 0≤a ∧ a≤1 ∧ ratio a}| ≤ 1/100
+def optimum : ℝ := sSup {a : ℝ | 0≤a ∧ a≤1 ∧ ratio a}
+
+def approximation (answer : ℝ) : Prop := |answer - optimum| ≤ 1/100
+
+/-- The alternative interval certificate offered on the card implies the
+primary submission criterion at its midpoint. -/
+theorem approximation_of_interval (l u : ℝ) (low : l ≤ optimum)
+    (high : optimum ≤ u) (width : u-l ≤ 1/50) :
+    approximation ((l+u)/2) := by
+  unfold approximation
+  apply abs_le.mpr
+  constructor <;> linarith
 end
 end Atlas500.B.MatroidOracle

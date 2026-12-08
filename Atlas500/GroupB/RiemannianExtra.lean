@@ -109,6 +109,7 @@ inductive Instr where
   | indexBin (op : Fin 5) (dst a b : Nat) | realLt (a b label : Nat) | indexLt (a b label : Nat)
   | jump (label : Nat) | distance (dst x y : Nat) | inner (dst u v : Nat)
   | linear (dst a u b v : Nat)
+  | linearRegisters (dst x : Nat) (terms : List (Nat × Nat))
   | linearList (dst x weights vectors count : Nat)
   | exp (dst u : Nat) | log (dst x y : Nat) | transport (dst u v : Nat)
   | objective (x f g : Nat) | returnPoint (x : Nat)
@@ -157,6 +158,14 @@ def instruction (G : Atlas M d) (D : Set M) (O : Primitives M d) (P : List Instr
   | .linear i a j b k =>
     let (x,u) ←vv j; let (y,v) ←vv k; let α ←rr a; let β ←rr b
     if x=y then put geometry i (.tangent x (α•u+β•v)) else none
+  | .linearRegisters i j args =>
+    let x ←pt j
+    let terms ← args.mapM fun (w,u) => do
+      let α ←rr w
+      let (y,v) ←vv u
+      guard (x = y)
+      return α • v
+    put geometry i (.tangent x terms.sum)
   | .linearList i j a b k =>
     let x ←pt j; let wa ←ii a; let va ←ii b; let len ←ii k
     guard (0≤len)
@@ -187,8 +196,55 @@ def solves (D : Set M) (G : Atlas M d) (O : Primitives M d) (f : M→ℝ) (P : L
     | none => False
     | some (.done x) => 1≤h ∧ x∈D ∧ ∀ y∈D, f x≤f y+slack
     | some (.next cost z) => cost≤h ∧ solves D G O f P slack overhead fuel q (h-cost) z
-    | some (.request x resume) => 0<q ∧ ∀ g, subgradient D G O f x g →
+    | some (.request x resume) => x∈D ∧ 0<q ∧ ∀ g, subgradient D G O f x g →
         solves D G O f P slack overhead fuel (q-1) overhead (resume (f x) g)
+/-- The algorithm only observes the restriction of the objective to the promised ball,
+including after an adversary chooses different valid replies on repeated queries. -/
+theorem subgradient_congr {D : Set M} {G : Atlas M d} {O : Primitives M d}
+    {f h : M → ℝ} (agree : Set.EqOn f h D) {x : M} (hx : x ∈ D) (g : E d) :
+    subgradient D G O f x g ↔ subgradient D G O h x g := by
+  unfold subgradient
+  constructor <;> intro good y hy <;> specialize good y hy
+  · simpa only [← agree hx, ← agree hy] using good
+  · simpa only [agree hx, agree hy] using good
+
+/-- All clocked executions, including failure and adversarial subgradient branches,
+depend only on values on the promised domain. This is an iff, also usable negatively. -/
+theorem solves_congr {D : Set M} {G : Atlas M d} {O : Primitives M d}
+    {f h : M → ℝ} (agree : Set.EqOn f h D) (P : List Instr) (ε : ℝ) (B : ℕ)
+    (fuel q overhead : ℕ) (s : State M d) :
+    solves D G O f P ε B fuel q overhead s ↔ solves D G O h P ε B fuel q overhead s := by
+  induction fuel generalizing q overhead s with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [solves]
+    cases he : instruction G D O P s with
+    | none => exact Iff.rfl
+    | some e =>
+      cases e with
+      | done x =>
+        constructor <;> rintro ⟨ht,hx,ho⟩ <;> refine ⟨ht,hx,fun y hy => ?_⟩
+        · simpa only [← agree hx, ← agree hy] using ho y hy
+        · simpa only [agree hx, agree hy] using ho y hy
+      | next cost z => exact and_congr_right fun _ => ih _ _ _
+      | request x resume =>
+        apply and_congr_right
+        intro hx
+        apply and_congr_right
+        intro _
+        apply forall_congr'
+        intro g
+        rw [subgradient_congr agree hx g, agree hx]
+        exact imp_congr_right fun _ => ih _ _ _
+
+/-- Extend a ball objective without revealing any off-domain values. -/
+def extendObjective (D : Set M) (f : D → ℝ) (x : M) : ℝ :=
+  if hx : x ∈ D then f ⟨x,hx⟩ else 0
+
+omit [MetricSpace M] in
+@[simp] theorem extendObjective_on (D : Set M) (f : D → ℝ) (x : D) :
+    extendObjective D f x = f x := by simp [extendObjective, x.property]
+
 def start (x : M) (r L K ε : ℝ) (basis : Fin d → E d) : State M d :=
   ⟨0,(fun i=>match i with
     | 0=>.index d | 1=>.scalar r | 2=>.scalar L | 3=>.scalar K | 4=>.scalar ε | 5=>.point x | _=>.empty),
@@ -196,12 +252,13 @@ def start (x : M) (r L K ε : ℝ) (basis : Fin d → E d) : State M d :=
 
 def tcs0722 := ∃ (P : List Instr) (C a b : ℝ), 0<C ∧ 0<a ∧ 0<b ∧
   ∀ (d : Nat) (M : Type) [MetricSpace M] [CompleteSpace M] [ConnectedSpace M] [SecondCountableTopology M]
-    (G : Atlas M d) (x₀ : M) (r L K ε : ℝ) (basis : Fin d → E d) (O : Primitives M d) (f : M→ℝ),
+    (G : Atlas M d) (x₀ : M) (r L K ε : ℝ) (basis : Fin d → E d) (O : Primitives M d),
     1≤d → 0<r → 0<L → 0≤K → 0<ε → ε≤1/2 →
     tensorRules G → lengthMetric G → boundedCurvature G K →
     (∀ i j, inner G x₀ (basis i) (basis j) = if i=j then 1 else 0) →
     let D:=Metric.closedBall x₀ r
-    stronglyConvex G D → faithful G D O →
+    stronglyConvex G D → faithful G D O → ∀ objective : D → ℝ,
+    let f := extendObjective D objective
     (∀ x∈D, ∀ y∈D, |f x-f y|≤L*dist x y) →
     (∀ x∈D, ∀ y∈D, ∀ c, minimizing G x y c → ∀ t∈unitI, f (c t)≤(1-t)*f x+t*f y) →
     (∀ x∈D, ∃ g, subgradient D G O f x g) →

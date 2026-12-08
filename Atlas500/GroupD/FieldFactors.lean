@@ -6,7 +6,7 @@ open scoped BigOperators Classical
 noncomputable section
 def dense {R : Type} [Semiring R] (cs : List R) : Polynomial R :=
   (cs.zipIdx.map (fun p => Polynomial.monomial p.2 p.1)).sum
-def fieldFactor := ∃ (M : Machine) (K d : Nat), ∀ (p e : Nat), Nat.Prime p → 0<e →
+def fieldFactor := ∃ (M : Machine) (K d : Nat), 1 ≤ K ∧ 1 ≤ d ∧ ∀ (p e : Nat), Nat.Prime p → 0<e →
   ∀ hc : List (Fin p), hc.length=e+1 →
   let h := dense (hc.map (fun a => (a.val : ZMod p)))
   h.Monic → h.natDegree=e → Irreducible h →
@@ -21,6 +21,6 @@ def fieldFactor := ∃ (M : Machine) (K d : Nat), ∀ (p e : Nat), Nat.Prime p �
     (∀ g ∈ fs, let G := dense (g.1.map val)
                0<g.2 ∧ g.1.length=G.natDegree+1 ∧ 0<G.natDegree ∧ G.Monic ∧ Irreducible G) ∧
     f=Polynomial.C (val u)*(fs.map (fun g => (dense (g.1.map val))^g.2)).prod ∧
-    detRun M x (K*(x.length+1)^d)=some (true,enc u++seqCode (fun g => seqCode enc g.1 ++ code g.2) fs)
+    detRun M x (K*(n+AtlasA.RAM.clog (p^e)+1)^d)=some (true,enc u++seqCode (fun g => seqCode enc g.1 ++ code g.2) fs)
 end
 end TCS500.Full.D

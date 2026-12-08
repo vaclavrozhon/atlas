@@ -66,8 +66,28 @@ def hilProof (ext : Bool) (p : Hilbert) (s : ℕ) :=
     Derive ext p (p::h) S l ∧ s = l + (codeNat (h.length+1)).length
 def TCS6663 : Prop := ∃ C k : ℕ, 1 ≤ C ∧ 1 ≤ k ∧ ∀ p s, hilProof true p s →
   ∃ t, hilProof false p t ∧ t ≤ C*(s+2)^k
+/-- TCS-6601 has one variable alphabet. Its ordinary and extension variables
+share indices; freshness is checked against every preceding formula. -/
+def Hilbert.publicBits : Hilbert → ℕ
+  | .v _ i => 2 + (satNat i).length
+  | .neg p => 2 + p.publicBits
+  | .arr p q => 2 + p.publicBits + q.publicBits
+
+inductive CardEF (target : Hilbert) : List Hilbert → Finset ℕ → ℕ → Prop
+  | start : CardEF target [] ∅ 0
+  | ax {h S l} (p : Hilbert) (i : Fin 3) : CardEF target h S l → ordinary p → hilAxiom i p →
+    CardEF target (p::h) S (l+2+(satNat (i.val+1)).length+p.publicBits)
+  | mp {h S l} (a b : Hilbert) (i j : ℕ) : CardEF target h S l →
+    h.reverse[i]? = some a → h.reverse[j]? = some (.arr a b) →
+    CardEF target (b::h) S (l+2+(satNat (i+1)).length+(satNat (j+1)).length+b.publicBits)
+  | extend {h S l} (i : ℕ) (p : Hilbert) : CardEF target h S l → ordinary p →
+    (false,i) ∉ target.vars → (false,i) ∉ p.vars → (∀ q ∈ h, (false,i) ∉ q.vars) →
+    (∀ j, (false,j) ∈ p.vars → (false,j) ∈ target.vars ∨ j ∈ S) →
+    CardEF target (.arr p (.v false i) :: .arr (.v false i) p :: h) (insert i S)
+      (l+4+(satNat i).length+(Hilbert.arr (.v false i) p).publicBits+(Hilbert.arr p (.v false i)).publicBits)
+
 def TCS6601 : Prop := ∀ C k : ℕ, 1 ≤ C → 1 ≤ k → ∃ p, ordinary p ∧ (∀ x, p.val x=true) ∧
-  ∀ s, hilProof true p s → C*(p.bits+2)^k < s
+  ∀ h S l, CardEF p (p::h) S l → C*(p.publicBits+2)^k < l+(satNat (h.length+1)).length
 
 abbrev Poly (n : ℕ) := (Fin n → ℝ) → ℝ
 def affine {n} (v : Fin n → ℝ) (b : ℝ) : Poly n := fun x => (∑ i, v i*x i)-b

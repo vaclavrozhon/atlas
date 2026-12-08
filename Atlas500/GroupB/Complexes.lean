@@ -28,14 +28,35 @@ def simplePoint (K : SC) := ∃ v : ℕ, Relation.ReflTransGen (fun A B => colla
 def tcs6199 : Prop := ∃ M : TM, ∀ F : List (List ℕ), (∃ A ∈ faces F, A.Nonempty) → (∀ A ∈ faces F, A.card ≤ 3) →
   ∃ t b, det M (faceCode F) t=some [b] ∧ (b=true ↔ simplePoint (faces F))
 
+/-- Standard barycentric vertices. Only the finitely many axes occurring in K are used. -/
+def baryVertex (j : ℕ) : ℕ → ℝ := fun k => if j = k then 1 else 0
+
+def hullFace {ι : Type} (v : ι → ℕ → ℝ) (F : Finset ι) : Set (ℕ → ℝ) :=
+  convexHull ℝ (v '' (F : Set ι))
+
+/-- Embed a common, finite abstract subdivision into the canonical realization of K.
+Every original simplex must be covered by its subdividing simplices. -/
+def realizesSubdivision {v : ℕ} (S : Finset (Finset (Fin v))) (K : SC)
+    (x : Fin v → ℕ → ℝ) : Prop :=
+  Function.Injective x ∧
+  (∀ F ∈ S, ∀ c : F → ℝ, (∑ i, c i) = 0 → (∑ i, (c i) • x i) = 0 → ∀ i, c i = 0) ∧
+  (∀ F ∈ S, ∀ G ∈ S, hullFace x F ∩ hullFace x G = hullFace x (F ∩ G)) ∧
+  (∀ F ∈ S, ∃ T ∈ K, hullFace x F ⊆ hullFace baryVertex T) ∧
+  ∀ T ∈ K, ∀ z ∈ hullFace baryVertex T,
+    ∃ F ∈ S, z ∈ hullFace x F ∧ hullFace x F ⊆ hullFace baryVertex T
+
+def plSubdivision (K L : SC) := ∃ (v : ℕ) (S : Finset (Finset (Fin v))),
+  ∅ ∈ S ∧ (∀ i, {i} ∈ S) ∧ (∀ F ∈ S, ∀ G ⊆ F, G ∈ S) ∧
+  (∃ x, realizesSubdivision S K x) ∧ (∃ x, realizesSubdivision S L x)
+
 def tcs7292 : Prop := ∃ (M : TM) (B k : ℕ),
-  (∀ w, ∃ b : Bool, det M w (polyBound B k w.length)=some [b]) ∧ ∀ (m : ℕ) (F : List (List ℕ)),
+  1 ≤ B ∧ (∀ w, ∃ b : Bool, det M w (polyBound B k w.length)=some [b]) ∧ ∀ (m : ℕ) (F : List (List ℕ)),
   (∀ T ∈ F, T.length = 4 ∧ T.Pairwise (· < ·) ∧ ∀ i ∈ T, 1 ≤ i ∧ i ≤ m) →
   (∀ i ∈ Finset.Icc 1 m, ∃ T ∈ F, i ∈ T) → F.Pairwise (· < ·) →
-  closedManifold 3 (faces F) → (∀ i ∈ Finset.Icc 1 m, ∀ j ∈ Finset.Icc 1 m,
+  4 ≤ m → F ≠ [] → (∀ v ∈ Finset.Icc 1 m, plSubdivision (link (faces F) {v}) (boundarySimplex 3)) → (∀ i ∈ Finset.Icc 1 m, ∀ j ∈ Finset.Icc 1 m,
     Relation.ReflTransGen (fun a b => {a,b} ∈ faces F) i j) →
   let input := encNat m ++ encNat F.length ++ F.flatten.flatMap encNat
-  det M input (polyBound B k input.length)=some [true] ↔ pl (faces F) (boundarySimplex 4)
+  det M input (polyBound B k input.length)=some [true] ↔ plSubdivision (faces F) (boundarySimplex 4)
 
 abbrev Graph (n : ℕ) := Fin n → Fin n → Bool
 

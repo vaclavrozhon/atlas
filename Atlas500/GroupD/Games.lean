@@ -38,25 +38,36 @@ def distortion (q : ℝ) : Prop :=
     ∀ b, ∑ a, f n k rank a * (∑ i, d (.inl i) (.inr a)) ≤ D * ∑ i, d (.inl i) (.inr b)}
   |q - sInf achievable| ≤ 1/100
 
-/-- In an undirected edge-labelled graph a path specifies its distinct vertices and its edges.
-An empty path is allowed from a vertex to itself. -/
-structure Road (n : Nat) where
-  edges : Finset (Fin n × Fin n)
-  sorted : ∀ e ∈ edges, e.1 < e.2
-  cost : Fin n × Fin n → NNReal
 
-def Road.legal {n} (G : Road n) (s t : Fin n) (p : List (Fin n)) := p.Nodup ∧ p.head?=some s ∧ p.getLast?=some t ∧
-  p.IsChain (fun x y => (min x y,max x y) ∈ G.edges)
+/-- Edge identifiers distinguish parallel roads with the same endpoints. -/
+structure Road (n e : Nat) where
+  endpoints : Fin e → Fin n × Fin n
+  cost : Fin e → NNReal
 
-def edgeOfPath {n} (e : Fin n × Fin n) (p : List (Fin n)) := ∃ l r, p=l++[e.1,e.2]++r ∨ p=l++[e.2,e.1]++r
+structure RoadPath (n e : Nat) where
+  start : Fin n
+  steps : List (Fin e × Fin n)
 
-def priceStability : Prop := ∃ K : ℝ, 1 ≤ K ∧ ∀ n k : Nat, 0<k → ∀ G : Road n, ∀ s t : Fin k → Fin n,
+def Road.legal {n e} (G : Road n e) (s t : Fin n) (p : RoadPath n e) :=
+  let vertices := p.start :: p.steps.map Prod.snd
+  p.start = s ∧ vertices.getLast? = some t ∧ vertices.Nodup ∧
+    ∀ i : Fin p.steps.length,
+      let step := p.steps[i.val]
+      let u := vertices[i.val]?.getD p.start
+      G.endpoints step.1 = (u,step.2) ∨ G.endpoints step.1 = (step.2,u)
+
+def priceStability : Prop := ∃ K : ℝ, 1 ≤ K ∧ ∀ n e k : Nat, 0<k →
+  ∀ (G : Road n e) (s t : Fin k → Fin n),
   (∀ i, ∃ p, G.legal (s i) (t i) p) →
-  let valid := fun (P : Fin k → List (Fin n)) => ∀ i, G.legal (s i) (t i) (P i)
-  let bill := fun P i => ∑ e ∈ G.edges, if edgeOfPath e (P i) then (G.cost e:ℝ) / (countTrue (fun j => edgeOfPath e (P j))) else 0
-  let total := fun (P : Fin k → List (Fin n)) => ∑ e ∈ G.edges, if ∃ j, edgeOfPath e (P j) then (G.cost e:ℝ) else 0
+  let valid := fun (P : Fin k → RoadPath n e) => ∀ i, G.legal (s i) (t i) (P i)
+  let uses := fun (p : RoadPath n e) (j : Fin e) => j ∈ p.steps.map Prod.fst
+  let bill := fun P i => ∑ j : Fin e, if uses (P i) j then
+    (G.cost j:ℝ) / (countTrue (fun h => uses (P h) j)) else 0
+  let total := fun (P : Fin k → RoadPath n e) => ∑ j : Fin e,
+    if ∃ i, uses (P i) j then (G.cost j:ℝ) else 0
   ∃ P, valid P ∧ (∀ i p, G.legal (s i) (t i) p → bill P i ≤ bill (Function.update P i p) i) ∧
     ∀ Q, valid Q → total P ≤ K * total Q
+
 
 end
 end TCS500.Full.D

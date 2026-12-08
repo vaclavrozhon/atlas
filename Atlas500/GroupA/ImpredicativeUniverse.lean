@@ -41,8 +41,31 @@ def equiv (A B : T) := sigT (arrows A B) (fun f => isEquiv A B f)
 def underlying (A B e : T) := pr₁ (arrows A B) (fun f => isEquiv A B f) e
 def isPropT (A : T) := piT A (fun x => piT A (fun y => path A x y))
 def pointwise (A : T) (B : T → T) (f g : T) := piT A (fun x => path (B x) (ap A B f x) (ap A B g x))
-def happly (A : T) (B : T → T) (f g p : T) := op 50 [A,bind A B,f,g,p]
-def idToEqv (a b p : T) := op 52 [a,b,p]
+/-- Path induction with reflexivity mapped to pointwise reflexivity. -/
+def happly (A : T) (B : T → T) (f g p : T) :=
+  jElim (piT A B) f (fun g' _ => pointwise A B f g')
+    (lam A (fun x => path (B x) (ap A B f x) (ap A B f x)) (fun x => refl (B x) (ap A B f x))) g p
+
+def identityMap (A : T) := lam A (fun _ => A) id
+def identityFiber (A y : T) := fiber A A (identityMap A) y
+def fiberPoint (A y x p : T) := mk A (fun z => path A z y) x p
+def fiberCenter (A y : T) := fiberPoint A y y (refl A y)
+/-- The fiber of the identity over y contracts to (y,refl). Split a fiber
+element (x,p), then induct on p : x=y, where the contraction is reflexivity. -/
+def identityIsEquiv (A : T) :=
+  lam A (fun y => contr (identityFiber A y)) fun y =>
+    let F := identityFiber A y
+    let c := fiberCenter A y
+    let paths := fun z => piT F (fun u => path F z u)
+    mk F paths c (lam F (fun u => path F c u) fun u =>
+      split A (fun x => path A x y) (fun v => path F c v)
+        (fun x p => jElim A x
+          (fun b q => path (identityFiber A b) (fiberCenter A b) (fiberPoint A b x q))
+          (refl (identityFiber A x) (fiberCenter A x)) y p) u)
+def identityEquiv (A : T) := mk (arrows A A) (fun f => isEquiv A A f) (identityMap A) (identityIsEquiv A)
+/-- The canonical code-path to equivalence map is J applied to the identity
+equivalence, with no independent operation for a model to choose. -/
+def idToEqv (a b p : T) := jElim U a (fun v _ => equiv (el a) (el v)) (identityEquiv (el a)) b p
 
 abbrev Arity := Nat × List Spec × Option T
 abbrev Eqn := List Spec × T × T
@@ -84,9 +107,7 @@ def arities : List Arity :=
    (23,[over natT (fun _ => t),e (Q zeroT),over natT (fun n => over (Q n) (fun _ => e (Q (suc n)))),
      e natT],some (Q (P 3))),
    (24,[],none),(25,[e U],none),
-   (50,ab++[e (piT A B),e (piT A B),e paths],some H),
    (51,ab++[e (piT A B),e (piT A B)],some (isEquiv paths H (lam paths (fun _ => H) (happly A B f g)))),
-   (52,[e U,e U,e codes],some eqs),
    (53,[e U,e U],some (isEquiv codes eqs (lam codes (fun _ => eqs) (idToEqv A' B')))),
    (54,[t,e (isPropT A)],some U),
    (55,[t,e (isPropT A)],some (equiv A (el (op 54 [A,P 1])))),
@@ -111,10 +132,7 @@ def equations : List Eqn :=
    (sumArgs++[e A'],cases A' B' C (p₁ 3) (p₁ 4) (in₁ A' B' (P 5)),p₁ 3 (P 5)),
    (sumArgs++[e B'],cases A' B' C (p₁ 3) (p₁ 4) (in₂ A' B' (P 5)),p₁ 4 (P 5)),
    (natArgs,nElim Q (P 1) (p₂ 2) zeroT,P 1),
-   (natArgs++[e natT],nElim Q (P 1) (p₂ 2) (suc (P 3)),p₂ 2 (P 3) (nElim Q (P 1) (p₂ 2) (P 3))),
-   (ab++[e (piT A B),e A],ap A (fun x => path (B x) (ap A B (P 2) x) (ap A B (P 2) x))
-      (happly A B (P 2) (P 2) (refl (piT A B) (P 2))) (P 3),refl (B (P 3)) (ap A B (P 2) (P 3))),
-   ([e U,e (el A')],applyTo (el A') (el A') (underlying (el A') (el A') (idToEqv A' A' (refl U A'))) (P 1),P 1)]
+   (natArgs++[e natT],nElim Q (P 1) (p₂ 2) (suc (P 3)),p₂ 2 (P 3) (nElim Q (P 1) (p₂ 2) (P 3)))]
 
 /-- For each code former, keep both directions of the specified decoding
 isomorphism and make both inverse equations strict. Only the product domain
@@ -142,9 +160,6 @@ def closedUnder {X} (M : CWF X) (c : Closure) :=
   equation M (c.inputs++[e c.decoded]) (g (f x)) x ∧
   equation M (c.inputs++[e small]) (f (g x)) x
 
-/-- The reflexivity computation on happly and the underlying function of
-idToEqv characterizes the canonical transport maps up to homotopy by J and
-function extensionality (the proof of isEquiv is a proposition). -/
 def TCS6112 : Prop := ∃ (X : Type) (M : CWF X), cwf M ∧
   (∀ v ∈ arities, operation M v.1 v.2.1 v.2.2) ∧
   (∀ v ∈ equations, equation M v.1 v.2.1 v.2.2) ∧

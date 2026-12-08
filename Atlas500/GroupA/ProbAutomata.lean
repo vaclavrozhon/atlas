@@ -49,8 +49,11 @@ noncomputable def synValue {a s u n} (M : MDP a s u) (A : OmegaAut a n) :=
     v=cylinderProb (pathMass fun h e => π h e.1 * M.kernel (curr h) e.1.1 e.2)
       (fun w => A.accept true (labelPath M (fun t => project (w t))) (fun t => aut ((List.range t).map w)))}
 def completeFor (C : Lang → Prop) (L : Lang) := C L ∧ ∀ X, C X → Reduction X L
+def parityRecognition : Lang := fun x => ∃ (a n : Nat) (A : OmegaAut a n), 0<a ∧ x=A.code ∧ A.GFG
+def buchiRecognition : Lang := fun x => ∃ (a n : Nat) (A : OmegaAut a n), 0<a ∧ x=A.code ∧
+  (∀ i l j, A.trans i l j=true → A.pri i l j≤1) ∧ ∀ (s u : Nat) (M : MDP a s u), semValue M A=synValue M A
+/-- The two class predicates are the independently specified inputs of an
+answer. Each needs both an upper bound and reductions for all its members. -/
 def TCS5651 (parityClass büchiClass : Lang → Prop) :=
-  completeFor parityClass (fun x => ∃ (a n : Nat) (A : OmegaAut a n), 0<a ∧ x=A.code ∧ A.GFG) ∧
-  completeFor büchiClass (fun x => ∃ (a n : Nat) (A : OmegaAut a n), 0<a ∧ x=A.code ∧
-    (∀ i l j, A.trans i l j=true → A.pri i l j≤1) ∧ ∀ (s u : Nat) (M : MDP a s u), semValue M A=synValue M A)
+  completeFor parityClass parityRecognition ∧ completeFor büchiClass buchiRecognition
 end AtlasA

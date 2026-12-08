@@ -28,20 +28,51 @@ def additionChain : Prop := ∃ (m : Machine) (C k : Nat), ∀ n, 0 < n → ∃ 
   chainAt n r ∧ (∀ s, chainAt n s → r ≤ s) ∧
     detRun m (bin n) (C*((bin n).length+1)^k) = some (true,bin r)
 
-/-- Framing changes by at most linear copying cost: one input tape with a signed-size-independent boundary. -/
+/-- Separate input tapes carry a left marker, the bits and a right marker.
+The output tape starts blank. The other tapes are ordinary work tapes. -/
+def mulInitial (m : Machine) (x y : Bits) : Config m :=
+  let framed := fun (bits : Bits) (p : Int) =>
+    if p = 0 then (3 : Fin (m.g+3)) else if p = (bits.length : Int)+1 then 4
+    else if 0 < p then match bits[(p-1).toNat]? with
+      | some true => 2 | some false => 1 | none => 0
+    else 0
+  ⟨0, fun _ => 0, fun i p =>
+    if i.val = 0 then framed x p else if i.val = 1 then framed y p else 0, []⟩
+
+def mulHalt (m : Machine) : Nat → Config m → Option (Config m)
+  | 0, _ => none
+  | t+1, c => match m.transition c.state (fun i => c.tape i (c.head i)) false with
+    | .stop _ => some c
+    | .move q w d _ => mulHalt m t {
+        state := q
+        head := fun i => max 0 (c.head i + ((d i).val : Int) - 1)
+        tape := fun i p => if 2 ≤ i.val ∧ p = c.head i then w i else c.tape i p
+        outRev := [] }
+
+def mulOutput (m : Machine) (c : Config m) (out : Fin (m.tapes+1)) (bits : Bits) : Prop :=
+  ∀ j : Nat, c.tape out j = match bits[j]? with
+    | some true => 2 | some false => 1 | none => 0
+
 def intMulRate (q : ℝ) : Prop :=
-  let achievable := {a : ℝ | 0 ≤ a ∧ ∃ (m : Machine) (K : ℝ) (n₀ : Nat), K>0 ∧
-    ∀ n, 1 ≤ n → ∀ x y : Nat, x < 2^n → y < 2^n → ∃ t,
-      detRun m (binWidth n x ++ binWidth n y) t = some (true,binWidth (2*n) (x*y)) ∧
-      (n₀ ≤ n → (t:ℝ) ≤ K*n*(Real.log (n+2) / Real.log 2)^a)}
+  let achievable := {a : ℝ | 0 ≤ a ∧ ∃ (m : Machine) (out : Fin (m.tapes+1)) (K : ℝ) (n₀ : Nat),
+    2 ≤ m.g ∧ 2 ≤ out.val ∧ K>0 ∧ 1 ≤ n₀ ∧ ∀ n, 1 ≤ n → ∀ x y : Nat, x < 2^n → y < 2^n →
+      ∃ t c, mulHalt m t (mulInitial m (binWidth n x) (binWidth n y)) = some c ∧
+        mulOutput m c out (binWidth (2*n) (x*y)) ∧
+        (n₀ ≤ n → (t:ℝ) ≤ K*n*(Real.log (n+2) / Real.log 2)^a)}
   |q-sInf achievable| ≤ 1/100
 
 def primeByLength : Prop := ∃ (m : Machine) (C k : Nat), 1≤C ∧ 1≤k ∧ ∀ n, 2≤n → ∃ p : Nat,
   Nat.Prime p ∧ 2^(n-1) ≤ p ∧ p < 2^n ∧ detRun m (List.replicate n true) (C*n^k) = some (true,bin p)
 
-def factorization : Prop := randomPoly (fun x => ∃ N, 0 < N ∧ x=bin N) (fun x y => ∃ N, x=bin N ∧
-  ∃ f : List (Nat × Nat), f.Pairwise (fun a b => a.1 < b.1) ∧ (∀ a ∈ f, Nat.Prime a.1 ∧ 0 < a.2) ∧
-    (f.map (fun a => a.1^a.2)).prod=N ∧ y=true :: seqCode (fun a => code a.1 ++ code a.2) f) true
+
+def factorization : Prop := ∃ (m : Machine) (C k : Nat), 1 ≤ C ∧ ∀ x : Bits,
+  let t := C * (x.length+1)^k
+  let valid := ∃ N : Nat, 0 < N ∧ x = bin N
+  (∀ r, ∃ b y, run m t r (initial m x) = some (b,y) ∧ (¬valid → y = [false])) ∧
+  (∀ N : Nat, 0 < N → x = bin N → coinsOK m x t (fun result =>
+    ∃ f : List (Nat × Nat), f.Pairwise (fun a b => a.1 < b.1) ∧
+    (∀ a ∈ f, Nat.Prime a.1 ∧ 0 < a.2) ∧ (f.map (fun a => a.1^a.2)).prod = N ∧
+    result.2 = true :: seqCode (fun a => code a.1 ++ code a.2) f))
 
 def entry (n : Nat) := List.replicate (bin n).length true ++ [false] ++ bin n
 

@@ -26,6 +26,9 @@ import GroupA.Transducers
 import GroupA.Trees
 import GroupA.Uniform
 import GroupB.Adaptive
+import GroupB.ArithmeticCircuits
+import GroupB.ArithmeticMachine
+import GroupB.BBWitnessCheck
 import GroupB.Channels
 import GroupB.CircuitLearningExtra
 import GroupB.Circuits
@@ -77,7 +80,9 @@ import GroupC.Continuous
 import GroupC.Cube
 import GroupC.DensityCommunication
 import GroupC.Derandomization
+import GroupC.FirstOrderProof
 import GroupC.Games
+import GroupC.GeneratorMachine
 import GroupC.Graphs
 import GroupC.Hindman
 import GroupC.Interactive

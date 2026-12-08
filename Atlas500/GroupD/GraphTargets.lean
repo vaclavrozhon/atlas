@@ -5,14 +5,22 @@ open scoped BigOperators Classical
 noncomputable section
 abbrev UG := AtlasA.Graph
 def cutVertices {n} (G : UG n) (S : Finset (Fin n)) := n-S.card≤1 ∨ ¬AtlasA.afterDeletionConnected G S
-def vertexConnectivity := ∃ (p : AtlasA.RAM.Program) (d : Nat), 4≤d ∧ AtlasA.RAM.restricted false false false true true p ∧
-  ∀ η : ℝ, 0<η → ∃ K : Nat, ∀ n : Nat, 2≤n → ∀ (G : UG n), AtlasA.simple G →
-  ∀ es : List (Fin n × Fin n), es.Perm (AtlasA.undirectedList G) →
-  let N := n+es.length
-  let inp := [n,es.length] ++ List.range n ++ es.flatMap (fun (a,b) => [a.val,b.val])
-  AtlasA.RAM.detOut p ⌈K*(N:ℝ)^(1+η)⌉₊ (AtlasA.RAM.init (d*AtlasA.RAM.clog (n+2)) inp []) fun y =>
-    ∃ l : List (Fin n), l.Nodup ∧ y=l.length::l.map Fin.val ∧ cutVertices G l.toFinset ∧
-      ∀ S, cutVertices G S → l.length ≤ S.card
+
+/-- Both orientations of each undirected edge and every vertex-list order are legal inputs. -/
+def vertexConnectivity : Prop := ∃ (p : AtlasA.RAM.Program) (K : ℝ) (d : Nat) (h : Nat → ℝ),
+  0 < K ∧ 4 ≤ d ∧ AtlasA.RAM.restricted false false false true true p ∧
+  (∀ N ≥ 2, 1 ≤ h N) ∧
+  Filter.Tendsto (fun N : Nat => Real.log (h N) / Real.log (N : ℝ)) Filter.atTop (nhds 0) ∧
+  ∀ n ≥ 2, ∀ G : UG n, AtlasA.simple G →
+  ∀ (vertices : List (Fin n)) (edges : List (Fin n × Fin n)),
+    vertices.Perm (List.finRange n) →
+    (edges.map (fun (u,v) => (min u v, max u v))).Perm (AtlasA.undirectedList G) →
+    let N := n + edges.length
+    let input := [n,edges.length] ++ vertices.map (fun v => v.val + 1) ++
+      edges.flatMap (fun (a,b) => [a.val+1,b.val+1])
+    AtlasA.RAM.detOut p ⌊K * N * h N⌋₊ (AtlasA.RAM.init (d*AtlasA.RAM.clog (n+2)) input []) fun y =>
+      ∃ l : List (Fin n), l.Nodup ∧ y=l.length::l.map (fun v => v.val+1) ∧ cutVertices G l.toFinset ∧
+        ∀ S, cutVertices G S → l.length ≤ S.card
 
 def decomposition {n k} (G : UG n) (T : UG k) (B : Fin k → Finset (Fin n)) :=
   0<k ∧ AtlasA.simple T ∧ AtlasA.connected T ∧ AtlasA.edges T+1=k ∧
@@ -47,10 +55,14 @@ def planarLocal := ∀ ε : ℝ, 0<ε → ∃ r : Nat, 1≤r ∧ ∀ n : Nat, 1�
   ∃ e : Equiv.Perm (Fin n), (differentEdges G (fun i j => H (e i) (e j)):ℝ) ≤ ε*n
 
 def proper {n c} (G : UG n) (f : Fin n → Fin c) := ∀ i j, G i j=true → f i ≠ f j
-def colourThree := ∃ c : Nat, 3≤c ∧ randomPoly
-  (fun x => ∃ (n : Nat) (G : UG n), x=AtlasA.graphCode G ∧ AtlasA.simple G ∧ ∃ f : Fin n → Fin 3, proper G f)
-  (fun x y => ∀ n (G : UG n), x=AtlasA.graphCode G → ∃ f : Fin n → Fin c,
-    proper G f ∧ y=seqCode code (List.ofFn (fun i => (f i).val))) false
+
+def colourGraphCode {n} (G : UG n) := List.replicate n true ++ [false] ++ AtlasA.matrix G
+
+def colourThree := ∃ c : Nat, 3 ≤ c ∧ randomPoly
+  (fun x => ∃ (n : Nat) (G : UG n), 1 ≤ n ∧ x=colourGraphCode G ∧ AtlasA.simple G ∧
+    ∃ f : Fin n → Fin 3, proper G f)
+  (fun x y => ∃ (n : Nat) (G : UG n) (f : Fin n → Fin c), 1 ≤ n ∧ x=colourGraphCode G ∧
+    proper G f ∧ y=((List.ofFn fun i => binWidth (c.log2+1) ((f i).val+1))).flatten) false
 
 abbrev Forbidden := List ((k : Nat) × UG k)
 def inSample {n} (F : Forbidden) (G : UG n) (S : Finset (Fin n)) :=

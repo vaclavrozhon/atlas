@@ -88,8 +88,6 @@ def gclass (G : List ArbitraryGate) (L : Language) := ∃ F : Word → GUses G, 
   let c := F x; c.initial.length=c.wires ∧ (∀ u∈c.gates, u.2.Nodup ∧ u.2.length=G[u.1].arity) ∧
   let v := c.gates.foldl (fun z (g,p) => locAction p G[g] z) (fun z => if List.ofFn z=c.initial then 1 else 0)
   goodProb (decide (L x)) (∑ z, if z c.out then Complex.normSq (v z) else 0)
-def pauliM {n} (p : Fin n → Fin 4) (k : Fin 4) : QM (Cube n) :=
-  fun x y => Complex.I^k.val*(∏ i, pauli (p i) (x i) (y i))
 def clifford {n} (V : QM (Cube n)) := ∀ p k, ∃ p' k', V*pauliM p k*V.conjTranspose=pauliM p' k'
 def tcs4927 : Prop := ∃ G : List ArbitraryGate, (∀ g∈G, g.arity≥1 ∧ unitaryM g.op ∧ ∀ i j, algebraicC (g.op i j)) ∧
   (∀ L, InP L → gclass G L) ∧ (∃ L, gclass G L ∧ ¬InP L) ∧ (∀ L, gclass G L → bqp L) ∧ (∃ L, bqp L ∧ ¬gclass G L) ∧

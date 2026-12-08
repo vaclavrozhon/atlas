@@ -60,11 +60,77 @@ Prove2Me’s Lean 4.33.1 environment uses Mathlib revision `0df444a360eaa60ab8c1
 python3 Hosting/check_shared.py "$PINNED_MATHLIB" --output "$EMPTY_EXPORT_DIRECTORY"
 ```
 
-The offline renderer prints a private API request. For either prepared pilot it reads the pinned environment and published dependencies from its fixture. For other closed propositions it requires the chosen environment's exact Mathlib revision and the installed module exporting that declaration. Submitted-answer cards retain their typed goal in the manifest until someone supplies an answer.
+The offline renderer prints a private API request. For either prepared pilot it reads the pinned environment and published dependencies from its fixture. For other closed propositions it requires the chosen environment's exact Mathlib revision and the installed module exporting that declaration. The same renderer admits independently specified answers through the separate review step below.
 
 ```sh
 python3 Hosting/request.py TCS-6558
 python3 Hosting/request.py TCS-0001 --env "$MATHLIB_REV" --host-module "$HOST_MODULE"
+```
+
+### Admitting a proposed answer
+
+The 34 answer checkers take the proposed objects as arguments. For a Boolean classifier, record each choice as a JSON literal `true` or `false`. For a concrete real or rational value use `"literal": {"numerator": 3, "denominator": 2}`. On the optional Ramsey-limit answer, `"literal": null` selects nonconvergence. For a symbolic value, function, class or witness, put the term in a separate compiled Lean definition and supply its name. This accepts real numbers, dependent functions, complexity classes and finite witnesses with their declared types. Named symbolic answers include their mathematical specification and evidence of independent construction. Keep the proof file separate. Concrete literals and fully reduced BB(6) tables need only their value or definition name.
+
+For example, a contributor exploring a numerical estimate on TCS-7358 could compile the following proposal in `SteinerCandidate.lean`. This example exercises the interface; its correctness is an open proof obligation.
+
+```lean
+import Mathlib.Data.Real.Basic
+
+namespace SteinerCandidate
+noncomputable def estimate : ℝ := 3 / 2
+end SteinerCandidate
+```
+
+For this numeric example, the shortest `answer.json` is below. It can go directly to staging after a local Lean check.
+
+```json
+{"card_id": "TCS-7358", "arguments": {"answer": {"literal": {"numerator": 3, "denominator": 2}}}}
+```
+
+To submit a named symbolic definition with separate evidence, use the following form.
+
+```json
+{
+  "card_id": "TCS-7358",
+  "imports": ["SteinerCandidate"],
+  "arguments": {
+    "answer": {
+      "term": "SteinerCandidate.estimate",
+      "specification": "The real number three halves.",
+      "independence_evidence": "The source defines the value using two integer literals and division."
+    }
+  }
+}
+```
+
+Use a trusted build of this edition at either listed Mathlib pin. For server staging, the project must reproduce the server-facing import paths for the answer definition and reviewed model. Prove2Me requires named definitions in importable modules. Use `--host-module` for a module that re-exports the card's original declaration. [Definition submission API](https://github.com/prove2me/prove2me_workspace/blob/f39bc01d026fa67140dbff6732f52d84627593b5/references/contribute.md)
+
+```sh
+python3 Hosting/request.py TCS-7358 --env "$MATHLIB_REV" --host-module GroupA.More \
+  --lake-project "$STAGING_PROJECT" --answer answer.json --review-only > review.json
+```
+
+Lean checks the binder order, types and result against the compiled declaration. It checks the candidate's axiom dependencies against `propext`, `Classical.choice` and `Quot.sound`, rejects dependencies on the checker, and checks reserved definitions of the unknown quantity for selected cards. On TCS-6685 it additionally reduces the proposed six-state machine to twelve explicit transitions in state/symbol order and includes the table in the receipt and staging request. The receipt binds the argument definitions, evidence, reviewed English and local model modules to a digest. A receipt marked `admitted` can be used immediately without a named reviewer. This covers Boolean choices, exact rational literals, named scalars submitted with a definitionally equal literal, and concrete BB(6) tables. Ordinary determinations with a complete separate specification can also proceed directly. For a nonliteral submission on a card requiring substantive classification or explicitly independent content, the receipt is marked `pending`. A reviewer inspects the source against that card’s English criterion, records their name and assessment, and changes `decision` to `approved` when it meets the requirement. A syntactically different formula can still restate the unknown optimum. A dependency scan cannot decide this mathematical question, and the receipt records the reviewer's attestation locally.
+
+```sh
+python3 Hosting/request.py TCS-7358 --env "$MATHLIB_REV" --host-module GroupA.More \
+  --lake-project "$STAGING_PROJECT" --answer answer.json --approval review.json > request.json
+```
+
+The command always prints a review record with `--review-only`. A previously admitted receipt can be supplied through `--approval` to bind a later request or proof to the exact candidate.
+
+The private staging request uses a candidate-specific theorem name and the positive goal `AtlasA.TCS7358 SteinerCandidate.estimate`. For an automatically admitted candidate, `--answer` alone also creates the private staging request. A proof that a particular candidate fails gives evidence against that submission only. For an existing compiled proof, add both flags below to the approved command. The output is a local verification receipt. The checker requires the named theorem to prove the positive instantiated proposition and checks its axiom dependencies. These commands run locally and print JSON. Staging a statement or passing candidate admission by itself gives no proof of the answer.
+
+```sh
+python3 Hosting/request.py TCS-7358 --env "$MATHLIB_REV" --host-module GroupA.More \
+  --lake-project "$STAGING_PROJECT" --answer answer.json --approval review.json \
+  --proof-module SteinerProof --proof SteinerProof.correct
+```
+
+The following local regression suite exercises all 34 argument signatures, automatic and editorial admission, exact instantiation, and rejection of incorrect or unfinished proof fixtures.
+
+```sh
+python3 Hosting/check_answers.py --lake-project "$STAGING_PROJECT" --all-signatures
 ```
 
 For a server import, first select an available environment and make the required definitions importable there. The public submission API accepts a theorem with its preamble; project-local definitions must be supplied through the platform’s definition mechanism or provisioned in an agreed environment. For each card, search the chosen environment for a duplicate, match the actual statement, then use the matching published module names. A successful authenticated submission yields a publish-job ID. Poll that job until it reports `PUBLISHED`, then retrieve the theorem by the returned ID and compare its formal statement and environment. This manifest records the local import paths, which may differ from the server’s module names. [Official problem and definition API](https://github.com/prove2me/prove2me_workspace/blob/f39bc01d026fa67140dbff6732f52d84627593b5/references/contribute.md) · [Proof and disproof conventions](https://github.com/prove2me/prove2me_workspace/blob/f39bc01d026fa67140dbff6732f52d84627593b5/references/prove.md)

@@ -65,28 +65,57 @@ def hindman {N} (M : Model N) : Prop := ∀ k, M.lt M.z k → ∀ G ∈ M.sets,
     (∀ i, M.lt (M.s i) r → ∃ a b, atIndex M seq i a ∧ atIndex M seq (M.s i) b ∧ M.lt a b) →
     ∀ total, finiteSum M seq r total → entry M G total color
 
-/-- Oracle register machines form a fixed effective enumeration. An instruction
-is (tag, register, zero/yes destination, nonzero/no destination). Tags 0,1,2,3
-mean halt, increment/fall through, decrement with zero test, and membership
-test. The code pairs a register count with a program sequence. -/
-def config {N} (M : Model N) (trace j pc regs k : N) := ∃ conf, atIndex M trace j conf ∧
-  pair M pc regs conf ∧ lengthIs M regs k
-def instruction {N} (M : Model N) (prog pc tag i u v : N) := ∃ cmd rest dest, atIndex M prog pc cmd ∧
-  pair M tag rest cmd ∧ pair M i dest rest ∧ pair M u v dest
+/-- A deterministic oracle Turing machine has a work tape and a query tape. Both
+are semi-infinite binary tapes with blank zero. A tape is represented internally
+by its little-endian bit mask, with finite support in the model. Reading, writing
+and moving below are arithmetic predicates over the number sort. -/
+def powerOfTwo {N} (M : Model N) (i v : N) : Prop :=
+  ∃ a, lengthIs M a (M.s i) ∧ atIndex M a M.z (M.s M.z) ∧ atIndex M a i v ∧
+    ∀ j, M.lt j i → ∃ x, atIndex M a j x ∧ atIndex M a (M.s j) (M.add x x)
+
+def tapeBit {N} (M : Model N) (tape pos bit : N) : Prop :=
+  (bit=M.z ∨ bit=M.s M.z) ∧ ∃ v r q, powerOfTwo M pos v ∧ M.lt r v ∧
+    tape=M.add r (M.mul v (M.add (M.add q q) bit))
+
+def writeCell {N} (M : Model N) (tape pos old newBit updated : N) : Prop :=
+  (newBit=M.z ∨ newBit=M.s M.z) ∧ ∃ v, powerOfTwo M pos v ∧
+    ((old=newBit ∧ tape=updated) ∨ (old=M.z ∧ newBit=M.s M.z ∧ updated=M.add tape v) ∨
+     (old=M.s M.z ∧ newBit=M.z ∧ tape=M.add updated v))
+
+def headMove {N} (M : Model N) (pos instruction next : N) : Prop :=
+  (instruction=M.z ∧ next=pos) ∨ (instruction=M.s M.z ∧ next=M.s pos) ∨
+  (instruction=M.s (M.s M.z) ∧ ((pos=M.z ∧ next=M.z) ∨ pos=M.s next))
+
+def five {N} (M : Model N) (code a b c d e : N) : Prop :=
+  ∃ v w x, pair M a v code ∧ pair M b w v ∧ pair M c x w ∧ pair M d e x
+
+def configuration {N} (M : Model N) (trace time pc work wpos query qpos : N) :=
+  ∃ c, atIndex M trace time c ∧ five M c pc work wpos query qpos
+
+/-- A sequence indexed by 4⋅state + 2⋅work-bit + query-bit. Each entry pairs
+a tag with its payload: halt, write/move/jump, or oracle-branch on the current
+query tape. Ill-formed instructions have no transition. This is one fixed
+enumeration; no unbounded oracle or external interpretation of a trace is used. -/
+def instruction {N} (M : Model N) (prog pc workBit queryBit tag payload : N) :=
+  let two := M.s (M.s M.z)
+  ∃ ins, atIndex M prog (M.add (M.add (M.mul (M.mul two two) pc) (M.mul two workBit)) queryBit) ins ∧
+    pair M tag payload ins
+
 def compute {N} (M : Model N) (e input : N) (O : N → Prop) (output : Option N) : Prop :=
-  ∃ k prog trace t regs, pair M k prog e ∧ M.lt M.z k ∧ lengthIs M trace (M.s t) ∧
-  config M trace M.z M.z regs k ∧ atIndex M regs M.z input ∧
-  (∀ i, M.lt M.z i → M.lt i k → atIndex M regs i M.z) ∧
-  (∃ pc endRegs i u v, config M trace t pc endRegs k ∧ instruction M prog pc M.z i u v ∧
-    ∀ y, output=some y → atIndex M endRegs M.z y) ∧
-  ∀ h, M.lt h t → ∃ pc next before after tag i u v x y,
-    config M trace h pc before k ∧ config M trace (M.s h) next after k ∧
-    instruction M prog pc tag i u v ∧ M.lt i k ∧ atIndex M before i x ∧ atIndex M after i y ∧
-    (∀ j, M.lt j k → j≠i → ∃ a, atIndex M before j a ∧ atIndex M after j a) ∧
-    ((tag=M.s M.z ∧ y=M.s x ∧ next=M.s pc) ∨
-     (tag=M.s (M.s M.z) ∧ ((x=M.z ∧ y=M.z ∧ next=u) ∨ (x=M.s y ∧ next=v))) ∨
-     (tag=M.s (M.s (M.s M.z)) ∧ x=y ∧ ((O x ∧ next=u) ∨ (¬O x ∧ next=v))))
+  ∃ trace t, lengthIs M trace (M.s t) ∧ configuration M trace M.z M.z input M.z M.z M.z ∧
+  (∃ pc w i q j a b payload, configuration M trace t pc w i q j ∧
+    tapeBit M w i a ∧ tapeBit M q j b ∧ instruction M e pc a b M.z payload ∧
+    ∀ v, output=some v → w=v) ∧
+  ∀ h, M.lt h t → ∃ pc w i q j pc' w' i' q' j' a b tag payload,
+    configuration M trace h pc w i q j ∧ configuration M trace (M.s h) pc' w' i' q' j' ∧
+    tapeBit M w i a ∧ tapeBit M q j b ∧ instruction M e pc a b tag payload ∧
+    ((tag=M.s M.z ∧ ∃ wa wb da db, five M payload pc' wa wb da db ∧
+       writeCell M w i a wa w' ∧ writeCell M q j b wb q' ∧ headMove M i da i' ∧ headMove M j db j') ∨
+     (tag=M.s (M.s M.z) ∧ w'=w ∧ i'=i ∧ q'=q ∧ j'=j ∧
+       ∃ yes no, pair M yes no payload ∧ ((O q ∧ pc'=yes) ∨ (¬O q ∧ pc'=no))))
+
 def halts {N} (M : Model N) (e : N) (O : N → Prop) := compute M e e O none
+
 def omegaJump {N} (M : Model N) := ∀ X ∈ M.sets, ∃ Y ∈ M.sets,
   (∀ e, entry M Y M.z e ↔ e ∈ X) ∧ ∀ j e, entry M Y (M.s j) e ↔ halts M e (entry M Y j)
 end RCA

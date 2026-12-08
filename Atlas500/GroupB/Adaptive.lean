@@ -81,18 +81,66 @@ def validReply (a b r : ℕ) (c h : BC) := let m := c.outputs.length-1
   h.valid ∧ h.outputs.length=1 ∧ h.inputs=m ∧ h.gates.length≤(m+1)^b ∧
   ∀ g : BC, g.valid → g.inputs=m → g.outputs.length=1 → g.gates.length≤(m+1)^a →
     riskBC c h≤riskBC c g+1/((m+1:ℕ):ℝ)^r
-local instance : Inhabited BC := ⟨⟨0,[],[]⟩⟩
-def learnReply (A : Party) (O : List (Word × Word) → BC → BC) (pub seed : Word) (bound : ℕ) : ℕ → List (Word × Word)
- | 0 => []
- | j+1 => let l := learnReply A O pub seed bound j
-          let w := (A (tuple [pub,seed,talkCode l])).take bound
-          let c := Classical.epsilon (fun c : BC => explicitBC c=w)
-          l++[(w, if explicitBC c=w ∧ c.valid ∧ c.outputs.length≥2 then explicitBC (O l c) else [])]
-def tcs1573 : Prop := ∃ a : ℕ, a≥1 ∧ ∀ b≥a, ∃ (r B k : ℕ) (A F : Party), 1≤r ∧ FP A ∧ FP F ∧
-  ∀ O : List (Word × Word) → BC → BC, (∀ l c, c.valid → c.outputs.length≥2 → validReply a b r c (O l c)) →
-  ∀ n (φ : Formula n), let p := inst φ; let T := polyBound B k p.length
-    frac (fun s : Cube T => let seed := List.ofFn s
-      let l := learnReply A O p seed T T
-      F (tuple [p,seed,talkCode l]) = [decide (∃ x : Cube n, φ.run x=true)]) ≥ 2/3
+/-- A single oracle machine builds a query one charged bit at a time and reads its
+reply one cell at a time. The history is visible to the oracle policy only.
+Programs may retain any desired history on their own ordinary work tapes. -/
+inductive LearningPort where
+  | idle | append (bit : Bool)
+inductive LearningCommand (Q Γ I : Type) where
+  | stop (answer : Bool)
+  | ask (next : Q)
+  | step (next : Q) (write : I → Γ) (motion : I → Move) (replyMotion : Move) (port : LearningPort)
+structure LearningMachine where
+  states : ℕ
+  symbols : ℕ
+  tapes : ℕ
+  table : Fin (states+1) → (Fin (tapes+1) → Fin (symbols+3)) → Option Bool → Bool →
+    LearningCommand (Fin (states+1)) (Fin (symbols+3)) (Fin (tapes+1))
+structure LearningState (M : LearningMachine) where
+  pc : Fin (M.states+1)
+  heads : Fin (M.tapes+1) → ℤ
+  work : Fin (M.tapes+1) → ℤ → Fin (M.symbols+3)
+  queryRev : Word
+  reply : Word
+  pos : ℤ
+  history : List (BC × BC)
+
+def LearningMachine.start (M : LearningMachine) (w : Word) : LearningState M :=
+  ⟨0, fun _ => 0, fun tape pos => if tape = 0 ∧ 0 ≤ pos then
+    match w[pos.toNat]? with | none => 0 | some false => 1 | some true => 2
+    else 0, [], [], 0, []⟩
+def learningShift (x : ℤ) : Move → ℤ
+  | .stay => x | .left => x-1 | .right => x+1
+
+def LearningMachine.run (M : LearningMachine) (oracle : List (BC × BC) → BC → BC) :
+    ℕ → (ℕ → Bool) → LearningState M → Option Bool
+  | 0, _, _ => none
+  | t+1, r, s =>
+    let next := M.run oracle t (fun j => r (j+1))
+    let sym := if s.pos<0 then none else s.reply[s.pos.toNat]?
+    match M.table s.pc (fun i => s.work i (s.heads i)) sym (r 0) with
+    | .stop answer => some answer
+    | .ask q =>
+      if h : ∃ c : BC, c.code=s.queryRev.reverse ∧ c.valid ∧ c.outputs.length≥2 then
+        let c := Classical.choose h
+        let a := oracle s.history c
+        next {s with pc := q, queryRev := [], reply := a.code, pos := 0, history := s.history++[(c,a)]}
+      else none
+    | .step q wr mv dir port => next {s with
+        pc := q
+        heads := fun i => learningShift (s.heads i) (mv i)
+        work := fun i j => if j=s.heads i then wr i else s.work i j
+        pos := learningShift s.pos dir
+        queryRev := match port with | .idle => s.queryRev | .append b => b::s.queryRev}
+
+def tcs1573 : Prop := ∃ a : ℕ, a≥1 ∧ ∀ b≥a, ∃ (r B k : ℕ) (M : LearningMachine), 1≤r ∧ 1≤B ∧
+  ∀ O : List (BC × BC) → BC → BC, (∀ history c, c.valid → c.outputs.length≥2 → validReply a b r c (O history c)) →
+  ∀ w : Word, let T := polyBound B k w.length
+    let run := fun s : Cube T =>
+      M.run O T (fun j => if h : j<T then s ⟨j,h⟩ else false) (M.start w)
+    (∀ s, (run s).isSome) ∧
+    ((¬ ∃ (n : ℕ) (φ : Formula n), inst φ=w) → ∀ s, run s=some false) ∧
+    frac (fun s => run s=some (decide (∃ (n : ℕ) (φ : Formula n), inst φ=w ∧ ∃ x, φ.run x=true))) ≥ 2/3
+
 end
 end Atlas500.B

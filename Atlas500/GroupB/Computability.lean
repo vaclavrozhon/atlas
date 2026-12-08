@@ -1,4 +1,5 @@
 import GroupB.Models
+import Mathlib.Tactic.FinCases
 
 namespace Atlas500.B
 noncomputable section
@@ -15,8 +16,33 @@ def bbStep (M : BBTable) (c : BBCfg) : BBCfg := match c.q with
               ⟨next, if right then c.head+1 else c.head-1, fun j => if j=c.head then bit else c.cells j⟩
 def bbRun (M : BBTable) (t : ℕ) := (bbStep M)^[t] ⟨some 0,0,fun _ => false⟩
 def haltAt (M : BBTable) (t : ℕ) := (bbRun M t).q = none ∧ ∀ s<t, (bbRun M s).q ≠ none
-/-- A submitted twelve-entry table is the witness. -/
-def tcs6685 (candidate : BBTable) : Prop := ∃ t, haltAt candidate t ∧ ∀ M s, haltAt M s → s ≤ t
+abbrev BBTransition := Bool × Bool × Option (Fin 6)
+
+/-- Six explicit rows in state order A through F. Each pair gives the
+zero-symbol and one-symbol transitions, respectively. -/
+structure BBWitness where
+  A : BBTransition × BBTransition
+  B : BBTransition × BBTransition
+  C : BBTransition × BBTransition
+  D : BBTransition × BBTransition
+  E : BBTransition × BBTransition
+  F : BBTransition × BBTransition
+
+def BBWitness.table (w : BBWitness) : BBTable := fun q b =>
+  let r := match q with
+    | 0 => w.A | 1 => w.B | 2 => w.C | 3 => w.D | 4 => w.E | 5 => w.F
+  if b then r.2 else r.1
+
+def BBWitness.ofTable (M : BBTable) : BBWitness :=
+  let row := fun i => (M i false, M i true)
+  ⟨row 0, row 1, row 2, row 3, row 4, row 5⟩
+
+theorem BBWitness.ofTable_table (M : BBTable) : (BBWitness.ofTable M).table = M := by
+  funext q b
+  fin_cases q <;> cases b <;> rfl
+
+def tcs6685 (candidate : BBWitness) : Prop :=
+  ∃ t, haltAt candidate.table t ∧ ∀ M s, haltAt M s → s ≤ t
 
 abbrev Cantor := ℕ → Bool
 inductive CounterOp where

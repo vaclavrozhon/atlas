@@ -31,7 +31,8 @@ def memBound {d M : ℕ} (t : ℕ) (ε : ℝ) : Prop := ∀ slack : ℝ, 0 < sla
 
 def tcs0724 (guess : ℕ → ℕ → ℝ → ℝ≥0∞) : Prop := ∃ c C : ℝ, 0<c ∧ c≤C ∧ ∀ d M : ℕ, 1 ≤ d → ∀ ε : ℝ, 0<ε → ε≤1/4 →
   let T : ℝ≥0∞ := ⨅ t : {t : ℕ // @memBound d M t ε}, (t.val : ℝ≥0∞)
-  ENNReal.ofReal c * guess d M ε ≤ T ∧ T ≤ ENNReal.ofReal C * guess d M ε
+  ENNReal.ofReal c * guess d M ε ≤ T ∧ T ≤ ENNReal.ofReal C * guess d M ε ∧
+  (guess d M ε = ⊤ ↔ ∀ t, ¬ @memBound d M t ε)
 
 def psdReal {r} (Y : Entries r r ℝ) := (∀ i j, Y i j = Y j i) ∧ ∀ x : Vec r, 0 ≤ ∑ i, ∑ j, x i*Y i j*x j
 

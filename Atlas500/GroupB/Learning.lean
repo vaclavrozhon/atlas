@@ -92,7 +92,13 @@ def tcs5090 := (¬ Learn circuitClass id false false false 3 3) → ∃ f, oneWa
 def twoHalfspaces : Concept := fun n s f => ∃ (w v : Fin n → ℤ) (a b : ℤ),
   (vector encInt w ++ vector encInt v ++ encInt a ++ encInt b).length ≤ s ∧ ∀ x,
     f x = true ↔ a ≤ ∑ i, (if x i then w i else 0) ∧ b ≤ ∑ i, (if x i then v i else 0)
-def tcs7293 := Learn twoHalfspaces id false true false 3
+def tcs7293 : Prop := ∃ (learner : Sampler Word Word) (C a : ℕ), fastSampler id id learner ∧
+  ∀ (n B : ℕ) (ε : ℚ), 1 ≤ n → 0 < ε → ε < 1/2 →
+  ∀ f D, twoHalfspaces n B f → distribution D →
+    let params := tuple [unary n, unary B, encRat ε]
+    let m := polyBound C a (n+B+⌈ε⁻¹⌉₊+(encRat ε).length)
+    (∀ xs : Fin m → Cube n, outputsCircuit learner n (trainingInput params f xs)) ∧
+    fit learner params f D m (ε:ℝ) ≥ 2/3
 
 def lpnValue {n} (x s : Cube n) := (Finset.univ.filter (fun i => x i = true ∧ s i = true)).card % 2 = 1
 def tcs6542 : Prop := ∀ η : ℚ, 0 < η → η < 1/2 → ∃ (learner : Sampler Word Word) (B k : ℕ),

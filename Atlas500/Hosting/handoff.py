@@ -173,8 +173,8 @@ def make_plan(lake_project):
         "hosting_status": "Two private server publication jobs reached PUBLISHED: copies of Černý and complete positive EFX under test theorem names. The remaining 498 handoff entries have no confirmed import in this test.",
         "usage": {
             "proposition": "Register the positive proposition once. Prove2Me accepts a proof or a disproof of that statement.",
-            "decision_answer_checker": "Choose independently justified literal Boolean answers in the declared order, then prove the instantiated predicate.",
-            "submitted_answer_checker": "Specify and review the proposed value, function, class or witness independently. Replace each braced placeholder with its parenthesized Lean expression, then prove that proposition.",
+            "decision_answer_checker": "Use Hosting/request.py --answer to stage the positive instantiated predicate for concrete Boolean choices. --review-only returns their automatic admission receipt.",
+            "submitted_answer_checker": "Use Hosting/request.py --answer to submit concrete values or independently specified named Lean definitions. --review-only records automatic admission or any substantive review required by that card before staging its positive instantiated goal.",
             "environment": "Local module roots are relative to this repository. Stage the selected module dependencies in a compatible Prove2Me environment before constructing an API request.",
             "review": "Read the per-card semantic review and answer criterion before staging. Hold rows need repair. Qualified rows state any missing model bridge or manual grading condition.",
             "comparison": "Known related catalog entries are listed where a specific comparison was documented. Absence of an entry is unknown. Import status is separate from mathematical proof status.",

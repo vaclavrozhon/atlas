@@ -66,19 +66,6 @@ def answers {n m} (v : Profile n m) (q ans : Bits) :=
 def oracleOf (rel : Bits → Bits → Prop) (q : Bits) : Option Bits :=
   if h : ∃ ans, rel q ans then some h.choose else none
 
-def truthfulSubadditive : Prop := ∃ (M : Machine) (α : ℝ) (K d : Nat), 0 < α ∧
-  ∀ n m L : Nat, 1 ≤ n → 1 ≤ m → 1 ≤ L →
-  let t := K*(n+m+L+1)^d
-  ∃ out : Profile n m → (Fin t → Bool) → Outcome n m, ∀ v, (∀ i, adm L false (v i)) →
-  (∀ r, let coins := fun j => if h : j<t then r ⟨j,h⟩ else false
-        ∃ c, dialogue M (pub n m L) (oracleOf (answers v)) t t coins (fun _ => 0) [] 0=some (outCode (out v r),c) ∧
-          c ≤ t ∧ ∀ i, 0 ≤ (out v r).2 i) ∧
-  (∀ i, 0 ≤ mean (fun r => (utility (v i) i (out v r):ℝ))) ∧
-  (∀ i w, adm L false w →
-    mean (fun r => (utility (v i) i (out (Function.update v i w) r):ℝ)) ≤
-    mean (fun r => (utility (v i) i (out v r):ℝ))) ∧
-  ∀ a, α*(welfare v a:ℝ) ≤ mean (fun r => (welfare v (out v r).1:ℝ))
-
 /-- A stateful bit machine with a query buffer and a stream of answer bits. A
 successful query costs one instruction plus its entire reply length. Such a charge
 also covers reading the reply when the machine skips part of it. Output and query
@@ -104,24 +91,38 @@ def start (M : OracleProgram) (x : Bits) : State M :=
   ⟨0,fun _ => 0,fun i p => if i=0 ∧ 0≤p then match x[p.toNat]? with
     | some true => 2 | some false => 1 | none => 0 else 0,[],[],[],[],0⟩
 abbrev TraceResult := Bits × List Bits × Nat
-def exactRun (M : OracleProgram) (O : Bits → Option Bits) : Bits → State M → Option TraceResult
+def runOracle (M : OracleProgram) (O : Bits → Option Bits) (exactStop : Bool) : Bits → State M → Option TraceResult
   | [],_ => none
   | b::bs,s => do
     match M.step s.st (fun i => s.tape i (s.head i)) s.reply.head? b with
-    | none => if bs.isEmpty then return (s.out.reverse,s.seen,s.readCost) else none
+    | none => if !exactStop || bs.isEmpty then return (s.out.reverse,s.seen,s.readCost) else none
     | some (q,w,dir,a) =>
       let z : State M := {s with
         st:=q
         head:=fun i => max 0 (s.head i+(dir i).val-1)
         tape:=fun i p => if i≠0 ∧ p=s.head i then w i else s.tape i p}
       match a with
-      | .wait => exactRun M O bs z
-      | .read => exactRun M O bs {z with reply:=z.reply.tail}
-      | .emit bit => exactRun M O bs {z with out:=bit::z.out}
-      | .queryBit bit => exactRun M O bs {z with pending:=bit::z.pending}
+      | .wait => runOracle M O exactStop bs z
+      | .read => runOracle M O exactStop bs {z with reply:=z.reply.tail}
+      | .emit bit => runOracle M O exactStop bs {z with out:=bit::z.out}
+      | .queryBit bit => runOracle M O exactStop bs {z with pending:=bit::z.pending}
       | .send =>
         let ans ← O z.pending.reverse
-        exactRun M O bs {z with pending:=[],reply:=ans,seen:=ans::z.seen,readCost:=z.readCost+ans.length}
+        runOracle M O exactStop bs {z with pending:=[],reply:=ans,seen:=ans::z.seen,readCost:=z.readCost+ans.length}
+
+def exactRun (M : OracleProgram) (O : Bits → Option Bits) := runOracle M O true
+
+def truthfulSubadditive : Prop := ∃ (M : OracleProgram) (α : ℝ) (K d : Nat), 0 < α ∧
+  ∀ n m L : Nat, 1 ≤ n → 1 ≤ m → 1 ≤ L →
+  let t := K*(n+m+L+1)^d
+  ∃ out : Profile n m → (Fin t → Bool) → Outcome n m, ∀ v, (∀ i, adm L false (v i)) →
+  (∀ r, ∃ replies c, runOracle M (oracleOf (answers v)) false (List.ofFn r) (start M (pub n m L)) =
+          some (outCode (out v r), replies, c) ∧ c ≤ t ∧ ∀ i, 0 ≤ (out v r).2 i) ∧
+  (∀ i, 0 ≤ mean (fun r => (utility (v i) i (out v r):ℝ))) ∧
+  (∀ i w, adm L false w →
+    mean (fun r => (utility (v i) i (out (Function.update v i w) r):ℝ)) ≤
+    mean (fun r => (utility (v i) i (out v r):ℝ))) ∧
+  ∀ a, α*(welfare v a:ℝ) ≤ mean (fun r => (welfare v (out v r).1:ℝ))
 
 structure Prior (n : Nat) where
   size : Fin n → Nat

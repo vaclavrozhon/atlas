@@ -98,6 +98,15 @@ noncomputable def tested {w} (p : Program) (t : Nat) (s : State w) (ok : Bool �
   classical
   let good (r : Fin t → Fin (2^w)) := ∃ b y, run p t (fun i => BitVec.ofNat w (r i).val) s=some (b,y) ∧ ok b y
   exact (∀ r, (run p t r s).isSome) ∧ 2*Fintype.card (Fin t → Fin (2^w)) ≤ 3*(Finset.univ.filter good).card
+/-- A bit-randomized RAM receives one independent fair bit at a draw.
+Using bits at instruction times is equivalent to skipping unused fresh bits. -/
+noncomputable def testedBits {w} (p : Program) (t : Nat) (s : State w)
+    (ok : Bool → List Nat → Prop) : Prop := by
+  classical
+  let execute := fun (r : Fin t → Bool) => run p t (fun i => BitVec.ofNat w (r i).toNat) s
+  let good := fun r => ∃ b y, execute r=some (b,y) ∧ ok b y
+  exact (∀ r, (execute r).isSome) ∧
+    2*Fintype.card (Fin t → Bool) ≤ 3*(Finset.univ.filter good).card
 def restricted (allowWide allowWord allowBit allowDiv allowMul : Bool) (p : Program) :=
   ∀ i ∈ p, match i with
     | .mulHigh .. | .loadWide .. | .storeWide .. => allowWide=true | .random .. => allowWord=true | .bit .. => allowBit=true
@@ -133,19 +142,19 @@ def TCS7350 := ∃ (p : Program) (d C k : Nat), 1≤d ∧ restricted false true 
     let S := attainable xs t
     tested p (C*(xs.length+S.card)*clog (xs.length+t+2)^k) (init w ([xs.length,t]++xs) [w]) fun _ y =>
       y.Nodup ∧ ∀ j, j ∈ y ↔ ∃ z ∈ S, j=z.val
-def TCS4790 := ∃ (p : Program) (d C k : Nat) (e : ℝ), 0<d ∧ 0<e ∧ e<1/2 ∧ restricted false true false true true p ∧
+def TCS4790 := ∃ (p : Program) (d C k : Nat) (e : ℝ), 0<d ∧ 0<C ∧ 1≤k ∧ 0<e ∧ e<1/2 ∧ restricted false true false true true p ∧
   ∀ (xs : List Nat) (t : Nat), xs.length≥1 → (∀ v ∈ xs, 0<v) →
     let b := [xs.length,t].flatMap codeNat ++ xs.flatMap codeNat
     let w := d*(xs.length+clog (b.length+2))
-    tested p ⌈C*(2:ℝ)^((1/2-e)*xs.length)*b.length^k⌉₊ (init w (packed w b) [b.length]) fun verdict _ =>
+    tested p ⌊C*(2:ℝ)^((1/2-e)*xs.length)*b.length^k⌋₊ (init w (b.map Bool.toNat) [b.length]) fun verdict _ =>
       (verdict=true ↔ ∃ I : Finset (Fin xs.length), ∑ i ∈ I, xs[i]=t)
 def tour {n} (w : Fin n → Fin n → Nat) (π : Equiv.Perm (Fin n)) (hn : 0<n) :=
   ∑ i, w (π i) (π ⟨(i.val+1)%n,Nat.mod_lt _ hn⟩)
-def TCS7233 := ∃ (p : Program) (B K k : Nat) (e : ℝ), B≥2 ∧ 0<e ∧ e<1 ∧ restricted false false true true true p ∧
+def TCS7233 := ∃ (p : Program) (B K k : Nat) (e : ℝ), B≥2 ∧ 0<K ∧ 1≤k ∧ 0<e ∧ e<1 ∧ restricted false false true true true p ∧
   ∀ (n : Nat) (hn : 0<n) (a : Fin n → Fin n → Nat), 3≤n → (∀ i j, a i j=a j i) →
     let b := codeNat n ++ ((List.finRange n).flatMap fun i => ((List.finRange n).filter (i<·)).flatMap fun j => codeNat (a i j))
     let w := B*(n+clog (b.length+2))
-    tested p ⌈K*(2-e)^n*(n+b.length)^k⌉₊ (init w (packed w b) [b.length]) fun _ y =>
+    testedBits p ⌊K*(2-e)^n*(n+b.length)^k⌋₊ (init w (packed w b) [b.length]) fun _ y =>
       ∃ π : Equiv.Perm (Fin n), y=packed w ((List.ofFn fun i => fixed n.log2.succ ((π i).val+1)).flatten) ∧
         ∀ σ, tour a π hn≤tour a σ hn
 
@@ -180,7 +189,7 @@ def TCS6585 := ∀ c ≥ 1, ∃ (alg : Program) (C K d : Nat), 0<C ∧ 0<K ∧ r
   let A := sparseMat es
   (∃ l : ℝ, 0<l ∧ ∀ x : Fin n → ℝ, l^2*sqnorm x ≤ sqnorm (product A x) ∧
     sqnorm (product A x) ≤ ((n:ℝ)^c*l)^2*sqnorm x) →
-  let input := [n,es.length,p].flatMap codeNat ++ (es.flatMap fun e => codeNat e.1.val ++ codeNat e.2.1.val ++ rawQCode e.2.2) ++
+  let input := [n,es.length,p].flatMap codeNat ++ (es.flatMap fun e => codeNat (e.1.val+1) ++ codeNat (e.2.1.val+1) ++ rawQCode e.2.2) ++
       (List.ofFn fun i => rawQCode (b i)).flatten
   let w := K*clog (n+2)
   tested alg (C*es.length*clog (n+2)^d) (init w (packed w input) [input.length]) fun _ y =>

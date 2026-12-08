@@ -54,9 +54,9 @@ def boxUnionVol {n d} (lo hi : Fin n → Vec d) : ℝ :=
     (-1:ℝ)^(s.card+1) * ∏ j : Fin d, max 0 (sInf ((fun i => hi i j) '' (s:Set (Fin n))) - sSup ((fun i => lo i j) '' (s:Set (Fin n))))
 
 def tcs7184 (guess : ℕ → ℝ) : Prop := ∀ d ≥ 3, |guess d - sInf {a : ℝ | 0≤a ∧
-  ∃ (P : List ROp) (C : ℝ) (N : ℕ), ratProg P ∧ noSqrt P ∧ 0<C ∧
-  (∀ n : ℕ, n≥1 → ∀ lo hi : Fin n → Vec d, (∀ i j, lo i j ≤ hi i j) →
-    ∃ t : ℕ, realDet P ((n:ℝ)::(rlist lo++rlist hi)) t=some [boxUnionVol lo hi] ∧ (n≥N → (t:ℝ) ≤ C*(n:ℝ)^a))}| ≤ 1/100
+  ∃ (P : List ArithmeticMachine.Instruction) (C : ℝ) (N w : ℕ), 1 ≤ N ∧ 0 < w ∧ 0<C ∧
+  (∀ n : ℕ, ∀ lo hi : Fin n → Vec d, (∀ i j, lo i j ≤ hi i j) →
+    ∃ t : ℕ, ArithmeticMachine.deterministic ⟨.algebraic, .sized w false true, false, false⟩ P n ((n:ℝ)::(rlist lo++rlist hi)) t=some [boxUnionVol lo hi] ∧ (n≥N → (t:ℝ) ≤ C*(n:ℝ)^a))}| ≤ 1/100
 
 def tcs7006 : Prop := ∃ C : ℝ, 1≤C ∧ ∀ n d : ℕ, 1≤d → d≤n → ∀ ε δ : ℝ, 0<ε → ε≤1/3 → 0<δ → δ≤1/3 →
   ∃ m : ℕ, 1≤m ∧ m≤⌈C*(d+Real.log (1/δ))/ε^2⌉₊ ∧

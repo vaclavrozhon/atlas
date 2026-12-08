@@ -73,10 +73,14 @@ def episodesFull {H s} (policies : Finset (@PolicyF H s)) (init : Fin (s 0)) (ε
           ∏ h, (if (e j).2 h then A j h e r else 1-A j h e r))*
           (∑ π : policies, O e r π*indicator (∀ other∈policies, value M init other≤value M init π.val+ε))
           ∂(Measure.pi law)) ≥ 2/3}
-def reinforcementLearning (guess : (H : ℕ) → (s : Layers H) → Finset (PolicyF s) → Fin (s 0) → ℝ → ℝ) : Prop :=
+/-- The submitted function sees the public horizon (number of state layers).
+The episode evaluator uses H as the last zero-based index, hence has H+1 layers. -/
+abbrev RLProfile := (H : ℕ) → (positive : 0<H) → (s : Fin H → ℕ) →
+  Finset ((i : Fin H) → Fin (s i) → Bool) → Fin (s ⟨0,positive⟩) → ℝ → ℝ
+def reinforcementLearning (guess : RLProfile) : Prop :=
   ∃ c C : ℝ, 0<c ∧ c≤C ∧ ∀ H s (policies : Finset (@PolicyF H s)) (init : Fin (s 0)) (ε : ℝ),
     (∀ i, 0<s i) → policies.Nonempty → 0<ε → ε<1/2 →
-    c*guess H s policies init ε ≤ (episodesFull policies init ε:ℝ)+1 ∧
-    (episodesFull policies init ε:ℝ)+1 ≤ C*guess H s policies init ε
+    let g := guess (H+1) (Nat.zero_lt_succ H) s policies init ε
+    c*g ≤ (episodesFull policies init ε:ℝ)+1 ∧ (episodesFull policies init ε:ℝ)+1 ≤ C*g
 end
 end Atlas500.B.Extended

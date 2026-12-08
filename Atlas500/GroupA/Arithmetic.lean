@@ -157,8 +157,8 @@ def TCS0809 := ∃ (p : Prog) (T : Nat → Nat) (B e : Nat), allowed true false 
   ∀ (n : Nat) (g : Graph n) (es : List (Fin n × Fin n)) (ports : Fin n → List (Fin n))
     (cap cost : Fin n → Fin n → ℚ) (b : Fin n → ℚ), (∀ i, g i i=false) → es.Perm (arcList g) → spherical g ports →
     (∀ e ∈ es, 0≤cap e.1 e.2) → (∑ i,b i)=0 →
-    let ints := [n,es.length] ++ es.flatMap (fun (i,j) => [i.val,j.val]) ++
-      (List.ofFn fun i => (ports i).length::(ports i).map Fin.val).flatten
+    let ints := [n,es.length] ++ es.flatMap (fun (i,j) => [i.val+1,j.val+1]) ++
+      (List.ofFn fun i => (ports i).length::(ports i).map fun j => j.val+1).flatten
     let vals := es.flatMap (fun (i,j) => [cap i j,cost i j]) ++ List.ofFn b
     let N := (ints.map (fun x => (bin x).length+1)).sum + (vals.map sizeQ).sum
     let s := init [] (ints.map Int.ofNat) (vals.map Rat.cast)

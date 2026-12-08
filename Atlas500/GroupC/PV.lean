@@ -1,4 +1,4 @@
-import GroupC.BoundedArithmetic
+import GroupC.FirstOrderProof
 
 namespace Atlas500.GroupC
 namespace PV
@@ -27,19 +27,6 @@ mutual
   def Args.base {n k} : Args n k → Bool
     | .nil => true | .cons h t => h.base && t.base
 end
-structure Model (A : Type) where
-  interp : {k : ℕ} → Sym k → (Fin k → A) → A
-  le : A → A → Prop
-mutual
-  def Term.eval {A n} (M : Model A) (v : Fin n → A) : Term n → A
-    | .var i => v i | .app s a => M.interp s (a.eval M v)
-  def Args.eval {A n k} (M : Model A) (v : Fin n → A) : Args n k → Fin k → A
-    | .nil => Fin.elim0 | .cons t ts => Fin.cons (t.eval M v) (ts.eval M v)
-end
-def Model.z {A} (M : Model A) := M.interp .zero Fin.elim0
-def Model.s {A} (M : Model A) (x : A) := M.interp .succ (fun _ => x)
-def Model.l {A} (M : Model A) (x : A) := M.interp .len (fun _ => x)
-def Model.op {A} (M : Model A) (f : Sym 2) (x y : A) := M.interp f (Fin.cons x (fun _ => y))
 inductive Form : ℕ → Type where
   | atom {n} (le : Bool) (u v : Term n) : Form n
   | neg {n} (f : Form n) : Form n
@@ -50,65 +37,118 @@ def Form.base {n} : Form n → Bool
   | .sharpEx b f => b.base && f.base
 def Form.qfree {n} : Form n → Bool
   | .atom .. => true | .neg f => f.qfree | .conj f g => f.qfree && g.qfree | .sharpEx .. => false
-def Form.holds {A n} (M : Model A) (v : Fin n → A) : Form n → Prop
-  | .atom b u t => if b then M.le (u.eval M v) (t.eval M v) else u.eval M v=t.eval M v
-  | .neg f => ¬f.holds M v | .conj f g => f.holds M v ∧ g.holds M v
-  | .sharpEx b f => ∃ y, M.le y (M.l (b.eval M v)) ∧ f.holds M (Fin.cons y v)
-def lt {A} (M : Model A) (x y : A) := M.le x y ∧ x≠y
 
-def theory {A} (M : Model A) : Prop :=
-  let z := M.z; let o := M.s z; let two := M.s o; let add := M.op .add; let mul := M.op .mul
-  let shift := M.op .shift; let sm := M.op .smash; let half x := shift x o; let dbl x := mul two x
-  (∀ x y, add x z=x ∧ add x (M.s y)=M.s (add x y) ∧ mul x z=z ∧ mul x (M.s y)=add (mul x y) x ∧
-    M.le z x ∧ (M.le (M.s y) x ↔ lt M y x) ∧ shift x z=x ∧
-    (shift x y=dbl (shift x (M.s y)) ∨ shift x y=M.s (dbl (shift x (M.s y)))) ∧
-    M.l z=z ∧ (x≠z → M.l x=M.s (M.l (half x))) ∧ sm z o=o ∧
-    (x≠z → sm x o=dbl (sm (half x) o) ∧ sm y x=mul (sm y o) (sm y (half x)))) ∧
-  (∀ n (f : Form (n+1)) (v : Fin n → A), f.base=true → f.holds M (Fin.cons z v) →
-    (∀ x, f.holds M (Fin.cons x v) → f.holds M (Fin.cons (M.s x) v)) → ∀ x, f.holds M (Fin.cons x v)) ∧
-  (∀ n (t : Term n) (v : Fin n → A), M.interp (.named t) v=t.eval M v) ∧
-  (∀ n (g : Sym n) (h₀ h₁ : Sym (n+2)) (b : Sym (n+1)) (v : Fin n → A) (y : A),
-    let R (u : A) := M.interp (.recB g h₀ h₁ b) (Fin.snoc v u)
-    let bound (u : A) := M.interp b (Fin.snoc v u)
-    let step (h : Sym (n+2)) := M.interp h (Fin.snoc (Fin.snoc v y) (R y))
-    M.le (R y) (bound y) ∧ (M.le (M.interp g v) (bound z) → R z=M.interp g v) ∧
-    (y≠z → M.le (step h₀) (bound (dbl y)) → R (dbl y)=step h₀) ∧
-    (M.le (step h₁) (bound (M.s (dbl y))) → R (M.s (dbl y))=step h₁)) ∧
-  (∀ n (f : Form (n+1)) (v : Fin n → A), f.qfree=true → f.holds M (Fin.cons z v) →
-    (∀ x, f.holds M (Fin.cons (half x) v) → f.holds M (Fin.cons x v)) → ∀ x, f.holds M (Fin.cons x v))
+namespace Proof
+open FirstOrderProof
+abbrev T := FirstOrderProof.Term Sym
+abbrev F := Build Sym
+open Build
+local infix:50 " ≐ " => Build.eq
+local infix:50 " ≼ " => Build.le
+local infixr:40 " ⋏ " => Build.conj
+local infixr:35 " ⋎ " => Build.disj
+local infixr:32 " ⟶ " => Build.imp
+local infix:30 " ⟷ " => Build.iff
 
-/-- This formula is evaluated using the model's interpreted arithmetic at every
-step, including all field indices and the numeric truth-table witness. -/
-def sat {A} (M : Model A) (F a : A) : Prop :=
-  let z := M.z; let o := M.s z; let two := M.s o; let three := M.s two
-  let l := M.l F; let add := M.op .add; let mul := M.op .mul; let sh := M.op .shift; let top := M.op .smash o F
-  let le := M.le; let less := lt M; let small x := le x l
-  let bit x i := sh x i=add (mul two (sh x (M.s i))) o
-  ∃ w d m e v, small w ∧ small d ∧ small m ∧ small e ∧ less v top ∧ le two w ∧ le o m ∧
-    add w d=l ∧ l=add (add w two) (mul (add o (mul three m)) w) ∧
-    (∀ i, small i → less i w → bit F i) ∧ ¬bit F w ∧
-    let P := sh top d
-    let field (j r : A) := less r P ∧ sh F (add (add w o) (mul j w)) =
-      add (mul P (sh F (add (add w o) (mul (add j o) w)))) r
-    let recd (i t u v' : A) := field (add o (mul three i)) t ∧
-      field (add two (mul three i)) u ∧ field (add three (mul three i)) v'
-    let slot (j s i : A) := less j m ∧ ∃ t u v', small t ∧ small u ∧ small v' ∧ recd j t u v' ∧
-      ((s=z ∧ (t=o ∨ t=two ∨ t=three) ∧ u=i) ∨ (s=o ∧ (t=two ∨ t=three) ∧ v'=i))
-    field z m ∧ (∀ i, small i → less i m → ∃ t u v', small t ∧ small u ∧ small v' ∧ recd i t u v' ∧
-      ((t=z ∧ less u m ∧ v'=z) ∨ (t=o ∧ less u i ∧ v'=z) ∨
-       ((t=two ∨ t=three) ∧ less u i ∧ less v' i))) ∧
-    (∀ i, small i → less i m → (less (M.s i) m → ∃ j s, small j ∧ small s ∧ slot j s i ∧
-      ∀ k t, small k → small t → slot k t i → k=j ∧ t=s) ∧
-      (M.s i=m → ∀ j s, small j → small s → ¬slot j s i)) ∧
-    add e m=l ∧ less a (sh top e) ∧
-    (∀ i t u v', small i → less i m → small t → small u → small v' → recd i t u v' →
-      (t=z → (bit v i ↔ bit a u)) ∧ (t=o → (bit v i ↔ ¬bit v u)) ∧
-      (t=two → (bit v i ↔ bit v u ∧ bit v v')) ∧ (t=three → (bit v i ↔ bit v u ∨ bit v v'))) ∧
-    ∃ r, small r ∧ M.s r=m ∧ bit v r
+def z : T := .app .zero Fin.elim0
+def S (x : T) : T := .app .succ (fun _ => x)
+def len (x : T) : T := .app .len (fun _ => x)
+def op (f : Sym 2) (x y : T) : T := .app f (Fin.cons x (fun _ => y))
+def one := S z
+def two := S one
+def three := S two
+def half (x : T) := op .shift x one
+def dbl (x : T) := op .mul two x
+def lt (x y : T) := (x ≼ y) ⋏ neg (x ≐ y)
+local infixl:65 " +ᵖ " => op Sym.add
+local infixl:70 " *ᵖ " => op Sym.mul
+local infixl:75 " ⋙ " => op Sym.shift
+local infixl:75 " ♯ " => op Sym.smash
+
+mutual
+  def fromTerm {n} (env : Fin n → T) : PV.Term n → T
+    | .var v => env v
+    | .app f args => .app f (fromArgs env args)
+  def fromArgs {n k} (env : Fin n → T) : PV.Args n k → Fin k → T
+    | .nil => Fin.elim0
+    | .cons a as => Fin.cons (fromTerm env a) (fromArgs env as)
+end
+
+def fromForm {n} (f : PV.Form n) (env : Fin n → T) : F :=
+  match f with
+  | .atom order s t => if order then fromTerm env s ≼ fromTerm env t else fromTerm env s ≐ fromTerm env t
+  | .neg f => neg (fromForm f env)
+  | .conj p q => fromForm p env ⋏ fromForm q env
+  | .sharpEx t f => ex (fun y => (y ≼ len (fromTerm env t)) ⋏ fromForm f (Fin.cons y env))
+
+def basic : F := all fun x => all fun y => andList [
+  x +ᵖ z ≐ x, x +ᵖ S y ≐ S (x +ᵖ y), x *ᵖ z ≐ z, x *ᵖ S y ≐ (x *ᵖ y) +ᵖ x,
+  z ≼ x, (S y ≼ x) ⟷ lt y x, x ⋙ z ≐ x,
+  (x ⋙ y ≐ dbl (x ⋙ S y)) ⋎ (x ⋙ y ≐ S (dbl (x ⋙ S y))),
+  len z ≐ z, neg (x ≐ z) ⟶ (len x ≐ S (len (half x))), z ♯ one ≐ one,
+  neg (x ≐ z) ⟶ ((x ♯ one ≐ dbl (half x ♯ one)) ⋏ (y ♯ x ≐ (y ♯ one) *ᵖ (y ♯ half x))) ]
+
+def induction {n} (p : PV.Form (n+1)) (binary : Bool) : F :=
+  allArgs n fun xs =>
+    let atX := fun x => fromForm p (Fin.cons x xs)
+    (atX z ⋏ (all fun x => if binary then atX (half x) ⟶ atX x else atX x ⟶ atX (S x))) ⟶ all atX
+
+def naming {n} (t : PV.Term n) : F := allArgs n fun xs => FirstOrderProof.Term.app (.named t) xs ≐ fromTerm xs t
+
+def recursion {n} (g : Sym n) (h₀ h₁ : Sym (n+2)) (b : Sym (n+1)) : F :=
+  allArgs n fun xs => all fun y =>
+    let r := fun u => FirstOrderProof.Term.app (.recB g h₀ h₁ b) (Fin.snoc xs u)
+    let bound := fun u => FirstOrderProof.Term.app b (Fin.snoc xs u)
+    let step := fun h => FirstOrderProof.Term.app h (Fin.snoc (Fin.snoc xs y) (r y))
+    andList [ r y ≼ bound y, ((FirstOrderProof.Term.app g xs) ≼ bound z) ⟶ (r z ≐ .app g xs),
+      (neg (y ≐ z) ⋏ (step h₀ ≼ bound (dbl y))) ⟶ (r (dbl y) ≐ step h₀),
+      (step h₁ ≼ bound (S (dbl y))) ⟶ (r (S (dbl y)) ≐ step h₁) ]
+
+inductive Axiom : FirstOrderProof.Formula Sym → Prop
+  | arithmetic : Axiom (basic 0)
+  | sharpInd {n} (p : PV.Form (n+1)) : p.base=true → Axiom (induction p false 0)
+  | name {n} (t : PV.Term n) : Axiom (naming t 0)
+  | recB {n} (g : Sym n) (h₀ h₁ : Sym (n+2)) (b : Sym (n+1)) : Axiom (recursion g h₀ h₁ b 0)
+  | polyInd {n} (p : PV.Form (n+1)) : p.qfree=true → Axiom (induction p true 0)
+
+/-- The input-format check and Boolean evaluation form an object-language formula.
+All field variables have the published sharp bound len(F); the numeric truth table
+has its own bound. Arithmetic here builds terms, including on nonstandard inputs. -/
+def sat (input a : T) : F :=
+  let l := len input
+  let top := one ♯ input
+  let bit := fun x i => (x ⋙ i) ≐ (dbl (x ⋙ S i) +ᵖ one)
+  let someSmall := fun (p : T → F) => ex (fun v => (v ≼ l) ⋏ p v)
+  let allSmall := fun (p : T → F) => all (fun v => (v ≼ l) ⟶ p v)
+  someSmall fun w => someSmall fun d => someSmall fun m => someSmall fun e => ex fun v =>
+    let P := top ⋙ d
+    let high := fun j => input ⋙ (w +ᵖ one +ᵖ (j *ᵖ w))
+    let field := fun j r => lt r P ⋏ (high j ≐ (P *ᵖ high (j +ᵖ one)) +ᵖ r)
+    let record := fun i tag u v' => field (one +ᵖ (three *ᵖ i)) tag ⋏ field (two +ᵖ (three *ᵖ i)) u ⋏
+      field (three +ᵖ (three *ᵖ i)) v'
+    let slot := fun j s i => lt j m ⋏ (someSmall fun t => someSmall fun u => someSmall fun v' =>
+      record j t u v' ⋏ (((s ≐ z) ⋏ ((t ≐ one) ⋎ (t ≐ two) ⋎ (t ≐ three)) ⋏ (u ≐ i)) ⋎
+                         ((s ≐ one) ⋏ ((t ≐ two) ⋎ (t ≐ three)) ⋏ (v' ≐ i))))
+    andList [ lt v top, two ≼ w, one ≼ m, w +ᵖ d ≐ l, l ≐ (w +ᵖ two) +ᵖ ((one +ᵖ (three *ᵖ m)) *ᵖ w),
+      allSmall (fun i => lt i w ⟶ bit input i), neg (bit input w), field z m,
+      allSmall (fun i => lt i m ⟶ someSmall fun t => someSmall fun u => someSmall fun v' =>
+        record i t u v' ⋏ (((t ≐ z) ⋏ lt u m ⋏ (v' ≐ z)) ⋎ ((t ≐ one) ⋏ lt u i ⋏ (v' ≐ z)) ⋎
+          (((t ≐ two) ⋎ (t ≐ three)) ⋏ lt u i ⋏ lt v' i))),
+      allSmall (fun i => lt i m ⟶
+        ((lt (S i) m ⟶ someSmall fun j => someSmall fun s => slot j s i ⋏
+          allSmall fun k => allSmall fun t => slot k t i ⟶ ((k ≐ j) ⋏ (t ≐ s))) ⋏
+         ((S i ≐ m) ⟶ allSmall fun j => allSmall fun s => neg (slot j s i)))),
+      e +ᵖ m ≐ l, lt a (top ⋙ e),
+      allSmall (fun i => lt i m ⟶ allSmall fun t => allSmall fun u => allSmall fun v' =>
+        record i t u v' ⟶ andList [
+          (t ≐ z) ⟶ (bit v i ⟷ bit a u), (t ≐ one) ⟶ (bit v i ⟷ neg (bit v u)),
+          (t ≐ two) ⟶ (bit v i ⟷ (bit v u ⋏ bit v v')), (t ≐ three) ⟶ (bit v i ⟷ (bit v u ⋎ bit v v')) ]),
+      someSmall (fun r => (S r ≐ m) ⋏ bit v r) ]
+
+def search (g : Sym 1) : FirstOrderProof.Formula Sym := (all fun input => all fun a =>
+  sat input a ⟶ sat input (.app g (fun _ => input))) 0
+end Proof
 end PV
 
-/-- By classical first-order completeness, nonprovability for a fixed symbol is
-equivalent to a model of the whole axiom scheme falsifying the search assertion. -/
-def TCS1098 : Prop := ∀ g : PV.Sym 1, ∃ (A : Type) (M : PV.Model A), PV.theory M ∧
-  ∃ F a, PV.sat M F a ∧ ¬PV.sat M F (M.interp g (fun _ => F))
+def TCS1098 : Prop := ∀ g : PV.Sym 1, ¬ FirstOrderProof.Derives PV.Proof.Axiom [] (PV.Proof.search g)
 end Atlas500.GroupC

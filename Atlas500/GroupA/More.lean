@@ -50,7 +50,11 @@ noncomputable def steinerRatio (r : ℝ) := 1≤r ∧ ∃ (M : TM) (c d : Nat),
     ∀ fs, steiner g ts fs →
       (((allBits budget).map fun t => ((out t).map fun (i,j) => (w i j : ℝ)).sum).sum) ≤
         2^budget*r*(fs.map fun (i,j) => (w i j : ℝ)).sum
-def TCS7358 (answer : ℝ) := |answer-sInf {r : ℝ | steinerRatio r}|≤1/100
+noncomputable def steinerOptRatio := sInf {r : ℝ | steinerRatio r}
+def TCS7358 (answer : ℝ) := |answer-steinerOptRatio|≤1/100
+theorem steiner_of_bounds {L U : ℝ} (lower : L≤steinerOptRatio)
+    (upper : steinerOptRatio≤U) (width : U-L≤1/50) : TCS7358 ((L+U)/2) :=
+  midpoint_error lower upper width
 
 def combos : List (List Nat) → List (List Nat)
   | [] => [[]] | a::as => a.flatMap fun i => (combos as).map (i::·)

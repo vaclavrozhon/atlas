@@ -88,15 +88,43 @@ def asymptoticRank : Prop := ∀ n : Nat, 0 < n → ∀ T : Fin n → Fin n → 
   sInf {v : ℝ | ∃ k : Nat, 0 < k ∧ ∃ r, rankAtMost (fun a b c : Fin k → Fin n => ∏ i, T (a i) (b i) (c i)) r ∧
     v=(r:ℝ)^(1/(k:ℝ))} = n
 
-def sourceCode {n} : Source (Fin n) Int → Bits
-  | .var i => [false,false]++code i.val
-  | .scalar z => [false,true]++signed z | .prev i => [true]++code i
+/-- A topological list includes every input and constant as its own node. -/
+inductive CircuitNode (V K : Type) where
+  | var (i : V)
+  | scalar (z : K)
+  | binary (op : Operator) (left right : Nat)
 
-def pit : Prop := inP fun x => ∃ (n : Nat) (p : List (Gate (Fin n) Int)) (o : Source (Fin n) Int),
-  goodGates p ∧ o.legal p.length ∧
-  x = List.replicate n true ++ [false] ++ seqCode (fun g =>
-    code (match g.op with | .plus => 0 | .minus => 1 | .times => 2) ++ sourceCode g.a ++ sourceCode g.b) p ++ sourceCode o ∧
-  ∀ v : Fin n → Int, o.value v id (gates v id p) = 0
+def validNodes {V K : Type} (p : List (CircuitNode V K)) (out : Nat) : Prop :=
+  out < p.length ∧ ∀ i : Fin p.length, match p[i] with
+    | .binary _ a b => a < i.val ∧ b < i.val
+    | _ => True
+
+def additionsAndProducts {V K : Type} (p : List (CircuitNode V K)) : Prop :=
+  ∀ g ∈ p, match g with | .binary .minus _ _ => False | _ => True
+
+def nodeWireCount {V K : Type} (p : List (CircuitNode V K)) : Nat :=
+  (p.map fun g => match g with | .binary _ _ _ => 2 | _ => 0).sum
+
+def evalNodes {V K R : Type} (zero : R) (var : V → R) (scalar : K → R)
+    (applyOp : Operator → R → R → R) (p : List (CircuitNode V K)) (out : Nat) : R :=
+  (p.foldl (fun (old : List R) g => old ++ [match g with
+    | .var i => var i | .scalar z => scalar z
+    | .binary op a b => applyOp op (old.getD a zero) (old.getD b zero)]) []).getD out zero
+
+def polyNodes {V R : Type} [CommRing R] (p : List (CircuitNode V R)) (out : Nat) :
+    MvPolynomial V R :=
+  evalNodes 0 MvPolynomial.X MvPolynomial.C
+    (fun op a b => match op with | .plus => a+b | .minus => a-b | .times => a*b) p out
+
+def nodeCode {n} : CircuitNode (Fin n) Int → Bits
+  | .var i => [false,false] ++ code (i.val+1)
+  | .scalar z => [false,true] ++ signed z
+  | .binary op a b => [true] ++ code (match op with | .plus => 0 | .minus => 1 | .times => 2)
+      ++ code a ++ code b
+
+def pit : Prop := inP fun x => ∃ (n : Nat) (p : List (CircuitNode (Fin n) Int)) (o : Nat),
+  validNodes p o ∧ x = List.replicate n true ++ [false] ++ seqCode nodeCode p ++ code o ∧
+    polyNodes p o = 0
 
 end
 end TCS500.Full.D
