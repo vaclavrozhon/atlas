@@ -170,9 +170,9 @@ def make_plan(lake_project):
             "reproducer": "Atlas500/Hosting/check_shared.py",
         },
         "semantic_review": "Atlas500/semantic-review.json",
-        "hosting_status": "Two private server publication jobs reached PUBLISHED: copies of Černý and complete positive EFX under test theorem names. The remaining 498 handoff entries have no confirmed import in this test.",
+        "hosting_status": "All 500 cards have verified public Prove2Me pages, including 466 theorems and 34 answer criteria. Atlas500/PROVE2ME.md lists every direct link. Browse the collection at https://prove2.me/formalpedia?q=tcs500cards. The earlier private pilot published separate test copies of the Černý and complete positive EFX statements.",
         "usage": {
-            "proposition": "Register the positive proposition once. Prove2Me accepts a proof or a disproof of that statement.",
+            "proposition": "The public theorem accepts a proof of the positive proposition or a disproof via its negation.",
             "decision_answer_checker": "Use Hosting/request.py --answer to stage the positive instantiated predicate for concrete Boolean choices. --review-only returns their automatic admission receipt.",
             "submitted_answer_checker": "Use Hosting/request.py --answer to submit concrete values or independently specified named Lean definitions. --review-only records automatic admission or any substantive review required by that card before staging its positive instantiated goal.",
             "environment": "Local module roots are relative to this repository. Stage the selected module dependencies in a compatible Prove2Me environment before constructing an API request.",

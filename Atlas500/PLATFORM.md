@@ -31,17 +31,19 @@ The earlier nine cards include a charged transfer for 3SUM, two SAT transfers in
 
 ## Search scope and hosting
 
-We screened all 60 index shards across the three Lean environments in the December 3 Formalpedia export. The first pass used theorem names, titles and card IDs to retrieve possible matches. The entries above were compared by reading their statements and hypotheses. The catalogue has no complete crosswalk to TCS500. A missing match in these notes leaves the proof status undetermined. [Frozen export, scope and licensing](https://github.com/prove2me/formalpedia/tree/d0e720b4634815fa183de15c18b9c9e6a5849849)
+We screened all 60 index shards across the three Lean environments in the December 3 Formalpedia export. The first pass used theorem names, titles and card IDs to retrieve possible matches. The entries above were compared by reading their statements and hypotheses. The December 3 export did not include a complete crosswalk to TCS500. A missing match in these notes leaves the proof status undetermined. [Frozen export, scope and licensing](https://github.com/prove2me/formalpedia/tree/d0e720b4634815fa183de15c18b9c9e6a5849849)
 
 ## Handoff for all 500 cards
 
 The import plan contains one entry per card, with its local import root, Lean module, fully qualified declaration, proof goal and semantic review status. Of the 500 goals, 466 are closed propositions, three take one or two Boolean answers and 31 take another type of submitted answer. Existing catalog theorems and transferable proofs appear as separate comparisons. [Machine-readable import plan](Hosting/import-plan.json) · [Review findings for each card](semantic-review.json)
 
-**Prove2Me privately published the Černý and complete positive EFX test statements.** Both authenticated jobs reached `PUBLISHED` with private visibility on December 6, 2026 in Pacific time (December 7 UTC), in the Lean 4.33.1 environment pinned below. Each submission kept the fixture’s imports and proposition and used a separate test theorem name. Local Lean checks also verified the full upstream imports and agreement with the benchmark formulations. The server test covered two of the 500 cards. The canonical names remain in the handoff payloads for the host to use. [Černý payload](../Cerny/Hosting/problem.json) · [EFX payload](../EFX/problem.json)
+All 500 TCS500 cards have verified public pages on Prove2Me. The 466 theorem pages accept proofs and disproofs. Each of the remaining 34 pages defines the criterion that a proposed answer must satisfy. [All 500 direct links](PROVE2ME.md) · [Browse on Prove2Me](https://prove2.me/formalpedia?q=tcs500cards)
+
+The earlier private pilot covered the Černý and complete positive EFX statements. Both authenticated jobs reached `PUBLISHED` with private visibility on December 6, 2026 in Pacific time (December 7 UTC), in the Lean 4.33.1 environment pinned below. Each submission kept the fixture’s imports and proposition and used a separate test theorem name. Local Lean checks also verified the full upstream imports and agreement with the benchmark formulations. The two test jobs used the fixtures linked here. [Černý payload](../Cerny/Hosting/problem.json) · [EFX payload](../EFX/problem.json)
 
 | Goal role | How to use it |
 |---|---|
-| Proposition | Register the displayed proposition once. A contributor can submit a proof of it or use the platform’s disproof mode with a proof of its negation. |
+| Proposition | Open the card’s theorem page to submit a proof of the displayed proposition or a disproof via its negation. |
 | Decision answer checker | Supply the indicated Boolean answer or answers, then prove the instantiated predicate. On TCS-6646, for example, the two Boolean values express different assertions relative to models of the background theory. |
 | Submitted answer checker | Review the proposed number, function, class or witness against the original answer criterion. Substitute those Lean terms for the named placeholders and prove the resulting proposition. An explicit answer is part of the submission. |
 
