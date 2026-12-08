@@ -1,6 +1,12 @@
 # TCS500 solution review, December 8, 2026
 
-The review found no additional public solution to a selected problem. Of the 500 cards, 99 have a likely public solution and 36 of those have a documented Lean proof. The search covered new arXiv and Hexagon records since the December 5 review, new and revised Palomar entries, and the Atlas issue tracker.
+Two further public proofs bring the total to **101 of 500 (20.2%)**, including **38 with a documented Lean proof**. The two results surfaced through a Zenodo report and a Prove2Me submission. The literature search also covered new arXiv and Hexagon records since December 5, new and revised Palomar entries, and the Atlas issue tracker.
+
+## Newly documented solutions
+
+**December 3 · TCS-6562 · Word equations with linear length constraints.** Qiaoshu Li gives a negative answer already for one equation over two letters. In the Lean theorem `fixed_equality_length_section`, the equation and length constraints can be fixed apart from the right-hand side of a single equality. Setting that integer to the input of a halting problem gives a valid instance of the card. A decider for all card inputs would decide that halting problem. The first two public Zenodo records contain the same formal proof ZIP. Li’s December 4 article gives a different mathematical reduction and specifies which steps of that route have been formalized. [December 3 paper and formal proofs](https://zenodo.org/records/24798098) · [First deposit](https://zenodo.org/records/24796525) · [December 4 article](https://zenodo.org/records/24817909)
+
+**December 8 · TCS-6508 · Deque conjecture.** The accepted Prove2Me proof applies to an arbitrary initial ordered tree and any legal sequence of insertions and deletions at either end. If the initial tree has n keys and the sequence has m operations and makes R rotations, the rotation bound is R = O(n + m). Deleting an extremum uses one search edge per rotation, so the card charges at most m + 2R in total. The final Lean declaration has the exact type `TCS500.Full.D.dequeConjecture`. Prove2Me recorded acceptance at 06:20 UTC on December 8. [Accepted proof](https://prove2.me/submissions/48d69528-43f9-4b2a-b6dd-e62883393a22) · [Public theorem](https://prove2.me/theorems/249953bd-0971-5fc8-a3be-0f60d648ac07)
 
 ## Skolem problem (TCS-5773)
 
