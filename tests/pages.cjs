@@ -120,84 +120,15 @@ const {pathToFileURL}=require('node:url');
     assert.equal(await fitLines.count(),0);
     assert.equal(await page.locator('.endpoint-label').textContent(),solved.length+'/'+catalog.cards.length);
     await page.setViewportSize({width:320,height:700});
-    const seriesSelector=page.locator('#timeline-series');
-    const retrospective=await page.locator('#historical-timeline-data').evaluate(el=>JSON.parse(el.textContent));
-    assert.equal(await seriesSelector.inputValue(),'benchmark');
-    assert.deepEqual(retrospective.linear_fits.map(fit=>[fit.start,fit.end]),[
-      ['2023-01-01','2026-01-01'],['2026-09-01',reviewed],
-    ]);
-    const historicalLines=page.locator('#progress-chart line.historical-linear-fit');
-    assert.equal(await historicalLines.count(),0);
-    await fitToggle.check();
-    const zoomToggle=page.locator('#zoom');
-    assert(await zoomToggle.isChecked());
-    const officialTicks=await page.locator('#progress-chart .x-tick').allTextContents();
-    await seriesSelector.selectOption('historical');
-    assert.equal(await page.locator('.endpoint-label').textContent(),(solved.length+retrospective.additional.length)+'/'+retrospective.total);
-    assert.equal(await fitToggle.isVisible(),false);
-    assert.equal(await zoomToggle.isVisible(),false);
-    assert.equal(await fitLines.count(),0);
-    assert.equal(await page.locator('#timeline figcaption:visible, #timeline details:visible').count(),0);
-    const firstYear=Number(retrospective.points[0][0].slice(0,4));
-    const observedYear=Number(retrospective.points.at(-1)[0].slice(0,4));
-    const labels=await page.locator('#progress-chart .x-tick').allTextContents();
-    assert.deepEqual(labels,Array.from({length:observedYear-firstYear+1},(_,i)=>'1.1.'+(firstYear+i)));
-    const trends=await historicalLines.evaluateAll(lines=>lines.map(line=>{
-      const chart=line.ownerSVGElement;
-      const xStart=Number(chart.querySelector('.x-tick').getAttribute('x'));
-      const xEnd=Number(chart.querySelector('circle.endpoint').getAttribute('cx'));
-      const ticks=Array.from(chart.querySelectorAll('g.y-tick'),tick=>({
-        y:tick.transform.baseVal.consolidate().matrix.f,share:parseFloat(tick.querySelector('text').textContent)/100,
-      }));
-      const [origin,step]=ticks;
-      const fraction=x=>(x-xStart)/(xEnd-xStart);
-      const share=y=>origin.share+(y-origin.y)*(step.share-origin.share)/(step.y-origin.y);
-      const style=getComputedStyle(line);
-      return {
-        startX:fraction(line.x1.baseVal.value),endX:fraction(line.x2.baseVal.value),
-        startShare:share(line.y1.baseVal.value),endShare:share(line.y2.baseVal.value),
-        stroke:style.stroke,dash:style.strokeDasharray,width:parseFloat(style.strokeWidth),
-        visible:style.visibility==='visible' && style.display!=='none',
-      };
-    }));
-    assert.equal(trends.length,2);
-    const allDays=Date.parse(reviewed)-Date.parse(retrospective.points[0][0]);
-    for (const [index,fit] of retrospective.linear_fits.entries()) {
-      const line=trends[index];
-      const start=Date.parse(fit.start),end=Date.parse(fit.end);
-      const fraction=date=>(date-Date.parse(retrospective.points[0][0]))/allDays;
-      const expectedEnd=fit.intercept+fit.slope*(end-start)/86400000;
-      assert(Number.isFinite(fit.intercept) && fit.slope>0);
-      assert(Math.abs(line.startX-fraction(start))<0.0001 && Math.abs(line.endX-fraction(end))<0.0001);
-      assert(Math.abs(line.startShare-fit.intercept/retrospective.total)<0.0001);
-      assert(Math.abs(line.endShare-expectedEnd/retrospective.total)<0.0001);
-      assert(line.visible && line.width>0 && line.stroke!=='none' && parseFloat(line.dash)>0);
-    }
-    assert.equal(trends[0].stroke,trends[1].stroke);
-    assert.equal(trends[0].dash,trends[1].dash);
-    await seriesSelector.selectOption('benchmark');
-    assert.equal(await historicalLines.count(),0);
-    assert.equal(await page.locator('.endpoint-label').textContent(),solved.length+'/'+catalog.cards.length);
-    assert(await fitToggle.isVisible() && await fitToggle.isChecked());
-    assert(await zoomToggle.isVisible() && await zoomToggle.isChecked());
-    assert.equal(await fitLines.count(),1);
+    assert.equal(await page.locator('#timeline-series, #historical-timeline-data, #historical').count(),0);
+    assert(await page.getByLabel('Zoom to data').isChecked());
     assert(await page.locator('#timeline figcaption').isVisible());
-    assert.deepEqual(await page.locator('#progress-chart .x-tick').allTextContents(),officialTicks);
-    assert.equal(await timelineLegend.locator('a').getAttribute('href'),'index.html?status=solved');
-    await fitToggle.uncheck();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Timeline fits on mobile');
     const timelineTab=page.getByRole('tab',{name:'Timeline'});
     const areaTab=page.getByRole('tab',{name:'By research area'});
     const dateTab=page.getByRole('tab',{name:'By publication date'});
-    const historicalTab=page.getByRole('tab',{name:'Historical problems'});
+    assert.deepEqual(await page.getByRole('tab').allTextContents(),['Timeline','By research area','By publication date']);
     assert.equal(await timelineTab.getAttribute('aria-selected'),'true');
-    await historicalTab.click();
-    const historicalPanel=page.getByRole('tabpanel',{name:'Historical problems'});
-    await historicalPanel.waitFor({state:'visible'});
-    assert.equal(new URL(page.url()).hash,'#historical');
-    const historyTitles=await historicalPanel.innerText();
-    for(const problem of retrospective.additional) {
-      assert(historyTitles.includes(problem.title),problem.id+' appears in the historical list');
-    }
     await dateTab.click();
     const days=[...new Set([...publishedDays,...proofDays])].sort().reverse();
     const groups=await page.locator('#publications .publication-day').evaluateAll(sections=>sections.map(section=>({
@@ -329,21 +260,8 @@ const {pathToFileURL}=require('node:url');
     await page.goto(base+'#TCS-0427');
     await page.locator('#TCS-0427 .card-detail').waitFor({state:'visible'});
     assert.match(await page.locator('#TCS-0427 .card-toggle').innerText(),/homeomorphism/i);
-    const oldId='TCS-6527';
-    await page.goto(base+'#'+oldId);
-    await page.waitForURL('**/progress.html#'+oldId);
-    await historicalPanel.waitFor({state:'visible'});
-    assert.equal(await historicalTab.getAttribute('aria-selected'),'true');
-    const oldCard=historicalPanel.locator('#'+oldId);
-    const oldRecord=retrospective.additional.find(problem=>problem.id===oldId);
-    assert(oldRecord);
-    assert((await oldCard.textContent()).includes(oldRecord.title));
-    assert((await oldCard.textContent()).includes('Is there an absolute constant'));
-    assert.equal(await oldCard.getByRole('link',{name:'Public solution',exact:true}).getAttribute('href'),oldRecord.source);
-    const archive=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/historical_solutions.json')));
-    const target=archive.problems.find(item=>item.id===oldId).lean_snapshot;
-    const leanUrl='https://github.com/vaclavrozhon/atlas/blob/'+target.revision+'/'+target.module+'#L'+target.line;
-    assert.equal(await oldCard.getByRole('link',{name:'Lean statement',exact:true}).getAttribute('href'),leanUrl);
+    const steinerId='TCS-6527';
+    assert.equal(catalog.meta.former_card_sources[steinerId].replacement,'TCS-0427');
     for (const [id, source] of Object.entries(catalog.meta.former_card_sources)) {
       await page.goto(base+'#'+id);
       const history = page.locator('#result-count');
@@ -351,7 +269,9 @@ const {pathToFileURL}=require('node:url');
       assert(notice.includes(source.title));
       assert(notice.includes(source.disposition === 'archived' ? 'archived' : 'reserve'));
       assert.equal(await history.getByRole('link', {name:'Read the previous statement'}).getAttribute('href'), source.url);
+      assert.equal(new URL(page.url()).pathname,new URL(base).pathname);
       assert.equal(new URL(page.url()).hash, '#'+id);
+      assert.equal(await page.locator('#cards #'+id).count(),0);
       if (source.disposition === 'archived') {
         assert(notice.includes(source.reason));
         await history.getByRole('link', {name: new RegExp(source.replacement)}).click();
@@ -367,7 +287,7 @@ const {pathToFileURL}=require('node:url');
     assert(linked.every(card => card.lean.semantic_review?.check));
     const manifold = linked.find(card => card.id === 'TCS-0427');
     assert.equal(manifold.lean.declaration, 'Atlas500.B.tcs0427');
-    assert(!linked.some(card => card.id === oldId));
+    assert(!linked.some(card => card.id === steinerId));
     for (const card of [manifold, ...linked.filter(c => c.lean.alternatives || c.lean.results)]) {
       await page.goto(base+'#'+card.id);
       const detail = page.locator('#'+card.id+' [data-section="lean"]');

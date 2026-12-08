@@ -1,7 +1,7 @@
 # TCS500 benchmark
 
 The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
-computer science. The selection contains questions open on January 1, 2026. The Progress page also includes a retrospective series for 18 problems with public solutions in 2023–2025. [Live progress](https://vaclavrozhon.github.io/atlas/progress.html)
+computer science. The selection contains questions open on January 1, 2026. [Live progress](https://vaclavrozhon.github.io/atlas/progress.html)
 
 As of December 8, 2026, **101 of 500 problems (20.2%)** have a likely public solution. Of these, 38 have a documented Lean proof and 63 have other public solution evidence. Of the remaining problems, 395 are likely open and four have an uncertain public-solution assessment. [December 8 solution review](editorial/solution-review-2026-12-08.md)
 

@@ -15,7 +15,7 @@ from solution_assessments import write_solution_exports
 from solution_progress import progress_page
 
 
-def benchmark(data, now, historical):
+def benchmark(data, now):
     edition = data['meta']['green_subsets']
     covered = collections.defaultdict(list)
     for card in data['cards']:
@@ -60,30 +60,13 @@ def benchmark(data, now, historical):
                 reason=record['reason'], replacement=replacement)
     release = json.loads(LEAN_RELEASE.read_text())
     meta['lean'] = attach_targets(cards, data['shared_definitions'], release)
-    by_id = {c['id']: c for c in data['cards']}
-    historical_ids = []
-    for entry in historical['problems']:
-        if entry['id'].startswith('TCS-'):
-            previous = public_card(by_id[entry['id']])
-            if snapshot := entry.get('lean_snapshot'):
-                archived_release = {'revision': snapshot['revision'], 'targets': {entry['id']: snapshot}}
-            else:
-                archived_release = release
-            attach_targets([previous], data['shared_definitions'], archived_release)
-            entry['formal'] = previous['formal']
-            if note := by_id[entry['id']].get('status_note'):
-                entry['result'] = note
-            if 'lean' in previous:
-                entry['lean'] = previous['lean']
-            historical_ids.append(entry['id'])
-    meta['historical_card_ids'] = historical_ids
     result = dict(meta=meta, areas=areas, cards=cards, shared_definitions=data['shared_definitions'])
-    meta['version'] = hashlib.sha256(jsdump([result, historical]).encode()).hexdigest()[:20]
+    meta['version'] = hashlib.sha256(jsdump(result).encode()).hexdigest()[:20]
     meta['updated_at'] = now
     return result
 
 
-def write_benchmark(site, data, historical):
+def write_benchmark(site, data):
     cards, glossary = data['cards'], data['shared_definitions']
     atomic(site / 'catalog.json', jsdump(data))
     atomic(site / 'data.js', 'window.TCS_ATLAS=' + jsdump(data).replace('</', '<\\/') + ';\n')
@@ -113,4 +96,4 @@ def write_benchmark(site, data, historical):
     write_green_subsets(site, data, selected, atomic)
     write_glossary(site, glossary, atomic, jsdump)
     write_solution_exports(site, cards, atomic, csvtext)
-    atomic(site / 'progress.html', progress_page(data, historical))
+    atomic(site / 'progress.html', progress_page(data))

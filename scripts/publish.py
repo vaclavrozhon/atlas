@@ -231,8 +231,7 @@ def _publish(site, editorial):
         data['meta']['working_summary_count'] = sum(bool(c.get('working_summary')) for c in data['cards'])
         update_metadata(data, now)
     else:
-        historical = json.loads((DATA / 'historical_solutions.json').read_text())
-        data = benchmark(data, now, historical)
+        data = benchmark(data, now)
     changed = [c['id'] for c in data['cards'] if previous_cards.get(c['id']) != jsdump(c)]
     if not editorial and previous_version == data['meta']['version']:
         data['meta']['updated_at'] = previous['meta']['updated_at']
@@ -246,7 +245,7 @@ def _publish(site, editorial):
     if editorial:
         write_catalog_exports(site, data, report)
     else:
-        write_benchmark(site, data, historical)
+        write_benchmark(site, data)
         for name in RETIRED_EXPORTS:
             (site / name).unlink(missing_ok=True)
     for name in ['updates.json', 'scope-excluded.json', 'README.md', 'community.js', 'votes.js', 'selection.js', 'benchmark-selection.md']:

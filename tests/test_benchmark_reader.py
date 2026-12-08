@@ -11,7 +11,7 @@ from lean_targets import MANIFEST, attach_targets
 from logistic_fit import raw_logistic_fit
 from public_files import EXPORT_FILES, RETIRED_EXPORTS
 from publish import publish
-from solution_progress import historical_linear_fits, progress_page
+from solution_progress import progress_page
 
 site = ROOT / 'build'
 load = lambda name: json.loads((site / name).read_text())
@@ -27,8 +27,7 @@ assert data['meta']['scope'] == 'TCS500' and data['meta']['total'] == len(ids)
 assert data['meta']['cutoff'] == '2026-01-01'
 assert {c['id'] for c in data['cards']} == ids and len(data['cards']) == len(ids)
 assert 'TCS-0427' in ids and 'TCS-6527' not in ids
-historical_ids = set(data['meta']['historical_card_ids'])
-assert 'TCS-6527' in historical_ids and historical_ids.isdisjoint(ids)
+assert 'historical_card_ids' not in data['meta']
 assert all(c['selection']['color'] == 'green' and c['area'] == c['selection']['area'] for c in data['cards'])
 assert all(set(c['related_problem_ids']) <= ids for c in data['cards'])
 aliases = {old: c['id'] for c in data['cards'] for old in c.get('permalink_aliases', [])}
@@ -68,10 +67,13 @@ assert former.keys().isdisjoint(ids | aliases.keys())
 for key, value in former.items():
     assert key in value['url']
     if value['disposition'] == 'archived':
-        assert key not in selection and value['replacement'] in ids and value['reason'].strip()
+        assert key not in ids and value['replacement'] in ids and value['reason'].strip()
     else:
         assert value['disposition'] == 'reserve' and selection[key]['color'] == 'yellow'
 assert former['TCS-6359']['disposition'] == 'archived'
+assert 'TCS-6359' not in selection
+assert former['TCS-6527']['disposition'] == 'archived'
+assert former['TCS-6527']['replacement'] == 'TCS-0427'
 
 # The English acceptance criterion and shared definitions are part of the contract.
 card = next(c for c in data['cards'] if c.get('lean') and c.get('definition_refs'))
@@ -101,9 +103,9 @@ publish(site)
 assert load('catalog.json') == data and not load('updates-delta.json')['changed_ids']
 
 
-def progress(cards, historical=None):
+def progress(cards):
     fixture = dict(meta={'cutoff': data['meta']['cutoff']}, areas=[{'area': 'a', 'label': 'Area A'}], cards=cards)
-    return progress_page(fixture, historical)
+    return progress_page(fixture)
 
 
 def chart_data(html, identifier):
@@ -123,58 +125,26 @@ def solution(identifier, published, proved=None):
     return dict(id=identifier, title=identifier, area='a', solution_assessment=assessment)
 
 
-sample = [solution('TCS-0001', '2025-12-31', '2026-01-03'),
+sample = [solution('TCS-0001', '2026-01-02', '2026-01-03'),
           solution('TCS-0002', '2026-01-03', '2026-01-05'),
           solution('TCS-0003', '2026-01-03', '2026-01-03'),
           solution('TCS-0004', '2026-01-01')]
 html = progress(sample)
-# The timeline counts each first public solution once, including those before or at the cutoff.
-assert timeline_points(html) == [['2026-01-01', 2], ['2026-01-03', 4]]
+# The timeline begins at the cutoff and counts solutions published on the same day together.
+assert timeline_points(html) == [['2026-01-01', 1], ['2026-01-02', 2], ['2026-01-03', 4]]
 # A later proof stays visible on its own date in the publication history and in the area totals.
 lean_day = html.split('id="published-2026-01-05"', 1)[1].split('</section>', 1)[0]
 assert '1 Lean proof' in lean_day and 'index.html#TCS-0002' in lean_day
 assert 'Area A, 4 problems. Lean-verified 3 (75%) · Public solution likely 1 (25%)' in html
 open_card = dict(id='TCS-0005', title='Open', area='a', solution_assessment=dict(solved=False, reviewed_on='2026-01-03'))
 assert timeline_points(progress([open_card])) == [['2026-01-01', 0], ['2026-01-03', 0]]
-# A 2023 paper and a later Lean proof enter different parts of the history.
-early = solution('TCS-0006', '2023-10-13', '2026-01-03')
-early_html = progress([early, open_card])
-assert '<time datetime="2026-01-01">January 1, 2026</time>' in early_html
-assert timeline_points(early_html) == [['2026-01-01', 1], ['2026-01-03', 1]]
-assert 'id="published-2023-10-13"' in early_html and 'id="published-2026-01-03"' in early_html
-# A historical result published on the same day contributes a second observation to the extended cohort only.
-extra = dict(id='historic-01', title='Historical question', public_date='2023-10-13', source='https://example.org/proof')
-both = progress([early, open_card], {'start': '2023-01-01', 'problems': [extra]})
-assert timeline_points(both) == timeline_points(early_html)
-historical = chart_data(both, 'historical-timeline-data')
-assert historical['points'] == [['2023-01-01', 0], ['2023-10-13', 2], ['2026-01-03', 2]]
-assert historical['total'] == 3 and historical['additional'] == [extra]
-assert 'raw_fit' not in historical
-assert [fit['end'] for fit in historical['linear_fits']] == ['2026-01-01']
 
-# Compare the real release against both independently maintained source rosters.
-history = json.loads((ROOT / 'data/historical_solutions.json').read_text())
-history_rows = history['problems']
-history_by_id = {row['id']: row for row in history_rows}
-assert len(history_by_id) == len(history_rows) and history_by_id.keys().isdisjoint(ids)
-assert historical_ids <= history_by_id.keys()
-assert history_by_id['TCS-6527']['public_date'] == '2023-10-13'
-assert all(history['start'] <= row['public_date'] < data['meta']['cutoff'] for row in history_rows)
-official_solves = [c for c in data['cards'] if c['solution_assessment']['solved'] is True]
 published_page = (site / 'progress.html').read_text()
 official_chart = chart_data(published_page, 'timeline-data')
-extended_chart = chart_data(published_page, 'historical-timeline-data')
 assert official_chart['points'][0][0] == data['meta']['cutoff']
-assert official_chart['points'][-1][1] == len(official_solves)
-assert extended_chart['points'][0][0] == history['start']
-assert extended_chart['total'] == len(ids) + len(history_rows)
-assert [r['id'] for r in extended_chart['additional']] == [r['id'] for r in history_rows]
-assert extended_chart['points'][-1][1] == len(official_solves) + len(history_rows)
-# Counts 1, 7, 7, 11 on Sep 1–4 have a free intercept of 2 and slope of 3 per day.
-late = [('2026-08-31', 1), ('2026-09-02', 7), ('2026-09-04', 11)]
-assert historical_linear_fits(late, '2026-09-04') == [
-    dict(start='2026-09-01', end='2026-09-04', slope=3, intercept=2)]
-assert historical_linear_fits(late, '2026-09-01') == []
+assert official_chart['total'] == len(ids)
+assert official_chart['points'][-1][1] == sum(c['solution_assessment']['solved'] is True for c in data['cards'])
+assert 'historical-timeline-data' not in published_page and 'id="historical"' not in published_page
 # Daily least squares includes the flat intervals between publications up to the review.
 irregular = [('2026-01-01', 0), ('2026-01-04', 4), ('2026-01-09', 5),
              ('2026-01-11', 7), ('2026-01-16', 14)]

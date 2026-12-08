@@ -19,7 +19,7 @@ is separate from the scientific `status` field.
 - `final_selection.json` stores the edition’s green, yellow reserve and red choices, category pairs, effective placements and editorial reasons. A yellow entry may name the green card covering its formulation in `covered_by`. The public reader and map resolve its old permalink to that card.
 - `green_subsets.json` preserves the dated top 50, 100 and 200 from the 500 green cards, ordered within each category.
 - `solution_assessments.json` stores each reviewed status, evidence and earliest public date. When a solver is credited, the card records who directed the discovery and the primary source for that attribution.
-- `historical_solutions.json` supplies the 2023–2025 retrospective series on the Progress timeline. Each historical problem has a public proof date, a link to the proof, and the evidence used to date it. A problem moved from the benchmark keeps its original card ID. The two straight lines fit the daily cumulative counts by ordinary least squares with a free intercept, from January 1, 2023 through January 1, 2026 and from September 1, 2026 through the latest review.
+- `historical_solutions.json` preserves the editorial archive of selected 2023–2025 results, including proof dates, sources and former benchmark IDs.
 - `criteria.json`: scientific selection criteria and labels.
 - `metadata.json`: dataset background and methodology.
 - `definitions.json`: shared mathematical vocabulary and encoding conventions; green cards link entries through `definition_refs`.
