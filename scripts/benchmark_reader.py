@@ -88,7 +88,7 @@ def write_benchmark(site, data, historical):
     atomic(site / 'catalog.json', jsdump(data))
     atomic(site / 'data.js', 'window.TCS_ATLAS=' + jsdump(data).replace('</', '<\\/') + ';\n')
     fields = ['id', 'title', 'area', 'summary', 'formal', 'definitions', 'answer_criterion',
-              'lean_url', 'lean_declaration', 'lean_proof_url', 'lean_proof_date', 'public_solution_likely', 'probability_solved', 'probability_solved_upper_bound',
+              'lean_url', 'lean_declaration', 'prove2me_url', 'lean_proof_url', 'lean_proof_date', 'public_solution_likely', 'probability_solved', 'probability_solved_upper_bound',
               'reviewed_on', 'public_date', 'solution_url', 'references', 'related_problem_ids']
     rows = []
     for card in cards:
@@ -96,6 +96,7 @@ def write_benchmark(site, data, historical):
         rows.append(dict(card, **{k: a.get(k) for k in fields if k in a},
                          lean_url=card.get('lean', {}).get('url', ''),
                          lean_declaration=card.get('lean', {}).get('declaration', ''),
+                         prove2me_url=card.get('lean', {}).get('prove2me_url', ''),
                          lean_proof_url=a.get('lean_proof', {}).get('url', ''),
                          lean_proof_date=a.get('lean_proof', {}).get('date', ''),
                          public_solution_likely=a['solved'],

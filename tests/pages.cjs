@@ -362,6 +362,8 @@ const {pathToFileURL}=require('node:url');
     }
     const linked = catalog.cards.filter(card => card.lean);
     assert.equal(linked.length, 500);
+    assert.equal(await page.locator('#methodology a', {hasText:'Browse TCS500 on Prove2Me'}).getAttribute('href'),
+      'https://prove2.me/formalpedia?q=tcs500cards');
     assert(linked.every(card => card.lean.semantic_review?.check));
     const manifold = linked.find(card => card.id === 'TCS-0427');
     assert.equal(manifold.lean.declaration, 'Atlas500.B.tcs0427');
@@ -369,6 +371,8 @@ const {pathToFileURL}=require('node:url');
     for (const card of [manifold, ...linked.filter(c => c.lean.alternatives || c.lean.results)]) {
       await page.goto(base+'#'+card.id);
       const detail = page.locator('#'+card.id+' [data-section="lean"]');
+      assert.equal(await page.locator('#'+card.id).getByRole('link', {name:'Open on Prove2Me'}).getAttribute('href'),
+        card.lean.prove2me_url);
       await detail.locator('summary').click();
       assert.equal(await detail.getByRole('link', {name:card.lean.declaration, exact:true}).getAttribute('href'), card.lean.url);
       assert((await detail.textContent()).includes(card.lean.semantic_review.check));

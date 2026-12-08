@@ -65,7 +65,7 @@ def attach_targets(cards, shared, release):
     glossary = glossary_text(shared)
 
     def public_target(target):
-        fields = {key: target[key] for key in ('declaration', 'status', 'note', 'role', 'label', 'semantic_review') if key in target}
+        fields = {key: target[key] for key in ('declaration', 'status', 'note', 'role', 'label', 'semantic_review', 'prove2me_url') if key in target}
         fields['url'] = f"{PROJECT}/blob/{revision}/{target['module']}#L{target['line']}"
         if 'proof' in target:
             fields['proof'] = public_target(target['proof'])
@@ -101,6 +101,16 @@ def build_manifest(repo, ref):
     cards = snapshot['cards']
     if len(rows) != 500 or len({c['id'] for c in cards}) != 500 or [r['id'] for r in rows] != [c['id'] for c in cards]:
         raise ValueError('The Lean review and the published 500-card selection must have the same ordered IDs')
+    hosted = {}
+    directory = 'Atlas500/PROVE2ME.md'
+    if read_git(repo, 'ls-tree', '--name-only', revision, directory).strip():
+        page_id = r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
+        links = re.findall(r'\(https://vaclavrozhon\.github\.io/atlas/#(TCS-\d+)\) \| '
+                           rf'\[(?:Theorem|Answer criterion)\]\((https://prove2\.me/theorems/{page_id})\)', source(directory))
+        hosted = dict(links)
+        if (len(links) != len(cards) or set(hosted) != {c['id'] for c in cards}
+                or len(set(hosted.values())) != len(cards)):
+            raise ValueError('The Prove2Me index must link each selected card to one distinct public page')
     targets = {}
     sources = {}
 
@@ -135,6 +145,8 @@ def build_manifest(repo, ref):
             continue
         target = location(row['module'], row['declaration'], row['line'])
         target.update(status=row['status'], note=row['note'], statement_sha256=statement_hash(card, glossary))
+        if hosted:
+            target['prove2me_url'] = hosted[card['id']]
         if notes is not None:
             note = notes[card['id']]
             if note['statement_sha256'] != target['statement_sha256'] or note['declaration'] != row['declaration']:

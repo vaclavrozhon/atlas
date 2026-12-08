@@ -90,7 +90,9 @@
     if (related.length) html += '<details class="subdetail" data-section="related"><summary>Related problems (' + related.length + ')</summary><ul>' +
       related.map(r => '<li><a href="#' + encodeURIComponent(r.id) + '">' + esc(r.title) + '</a></li>').join('') + '</ul></details>';
     return html + '<div class="card-links"><a href="#' + encodeURIComponent(card.id) + '">Permalink</a><a href="map.html#' +
-      encodeURIComponent(card.id) + '">View on map</a><span>' + esc(card.id) + '</span></div>';
+      encodeURIComponent(card.id) + '">View on map</a>' +
+      (card.lean?.prove2me_url ? urlLink(card.lean.prove2me_url, 'Open on Prove2Me') : '') +
+      '<span>' + esc(card.id) + '</span></div>';
   }
   function renderCard(card) {
     const id = esc(card.id), key = status(card);

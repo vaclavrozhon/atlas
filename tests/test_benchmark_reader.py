@@ -52,12 +52,15 @@ for name in ['catalog.csv', 'solution-assessments.csv']:
 release = json.loads(MANIFEST.read_text())
 revision = release['revision']
 assert data['meta']['lean']['revision'] == revision
+hosted = {key: entry['prove2me_url'] for key, entry in release['targets'].items()}
+assert set(hosted) == ids and len(set(hosted.values())) == len(ids)
 with (site/'catalog.csv').open(encoding='utf-8-sig', newline='') as f:
     csv_rows = {row['id']: row for row in csv.DictReader(f)}
 for card in data['cards']:
     lean = card.get('lean', {})
     assert csv_rows[card['id']]['lean_url'] == lean.get('url', '')
     assert csv_rows[card['id']]['lean_declaration'] == lean.get('declaration', '')
+    assert csv_rows[card['id']]['prove2me_url'] == lean['prove2me_url'] == hosted[card['id']]
     if lean:
         assert f'/blob/{revision}/' in lean['url'] and '#L' in lean['url']
 former = data['meta']['former_card_sources']
