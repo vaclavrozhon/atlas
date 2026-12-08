@@ -3,7 +3,7 @@
 The TCS500 benchmark tracks progress on 500 selected open problems in theoretical
 computer science. The selection contains questions open on January 1, 2026. The Progress page also includes a retrospective series for 18 problems with public solutions in 2023–2025. [Live progress](https://vaclavrozhon.github.io/atlas/progress.html)
 
-As of December 6, 2026, **99 of 500 problems (19.8%)** have a likely public solution. Of these, 36 have a documented Lean proof and 63 have other public solution evidence. Of the remaining problems, 397 are likely open and four are uncertain.
+As of December 8, 2026, **99 of 500 problems (19.8%)** have a likely public solution. Of these, 36 have a documented Lean proof and 63 have other public solution evidence. Of the remaining problems, 396 are likely open and five have an uncertain public-solution assessment. For TCS-6359, the card gives a negative answer from a classical undecidability theorem. The date of the earliest public account of that implication remains under review.
 
 The December 6 edition adds NP certificates for homeomorphism of three-manifolds (TCS-0427) to the Geometry, topology and metric spaces selection. Constant-distortion Steiner point removal (TCS-6527) retains its ID in the historical series. Chen and Tan published their counterexample in October 2023. The benchmark has 25 green problems in each of ten large categories and 10 in each of twenty-five small categories. The source library has 32 yellow reserves, 623 red cards and 33 shared definitions. [December 6 selection and evidence](editorial/selection-2026-12-06.md) · [December 3 edition](editorial/selection-2026-12-03.md) · [November 20 edition](editorial/final-500-2026-11-20/README.md)
 
