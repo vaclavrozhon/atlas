@@ -60,4 +60,8 @@ def TCS5651 (parityClass büchiClass : Lang → Prop) :=
 every language in the class must reduce to recognition in polynomial time. -/
 def goodForMDPRecognitionClass (büchiClass : Lang → Prop) : Prop :=
   completeFor büchiClass buchiRecognition
+
+/-- Does one halting deterministic machine recognize good-for-MDP Büchi automata
+using polynomially many work-tape cells in the bit length of the input? -/
+def goodForMDPInPSpace : Prop := PSpace buchiRecognition
 end AtlasA

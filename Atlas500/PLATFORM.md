@@ -35,18 +35,18 @@ We screened all 60 index shards across the three Lean environments in the Decemb
 
 ## Handoff for all 500 cards
 
-The import plan contains one entry per card, with its local import root, Lean module, fully qualified declaration, proof goal and semantic review status. Of the 500 goals, 469 are closed propositions and 31 take a proposed answer. Existing catalog theorems and transferable proofs appear as separate comparisons. [Machine-readable import plan](Hosting/import-plan.json) · [Review findings for each card](semantic-review.json)
+The import plan contains one entry per card, with its local import root, Lean module, fully qualified declaration, proof goal and semantic review status. Of the 500 goals, 476 are closed propositions and 24 take a proposed answer. Existing catalog theorems and transferable proofs appear as separate comparisons. [Machine-readable import plan](Hosting/import-plan.json) · [Review findings for each card](semantic-review.json)
 
-All 500 TCS500 cards have verified public pages on Prove2Me. The 469 theorem pages accept proofs and disproofs. Each of the remaining 31 pages defines the criterion that a proposed answer must satisfy. [All 500 direct links](PROVE2ME.md) · [Browse on Prove2Me](https://prove2.me/formalpedia?q=tcs500cards)
+All 500 TCS500 cards have verified public pages on Prove2Me. The 476 theorem pages accept proofs and disproofs. Each of the remaining 24 pages defines the criterion that a proposed answer must satisfy. [All 500 direct links](PROVE2ME.md) · [Browse on Prove2Me](https://prove2.me/formalpedia?q=tcs500cards)
 
 The earlier private pilot covered the Černý and complete positive EFX statements. Both authenticated jobs reached `PUBLISHED` with private visibility on December 6, 2026 in Pacific time (December 7 UTC), in the Lean 4.33.1 environment pinned below. Each submission kept the fixture’s imports and proposition and used a separate test theorem name. Local Lean checks also verified the full upstream imports and agreement with the benchmark formulations. The two test jobs used the fixtures linked here. [Černý payload](../Cerny/Hosting/problem.json) · [EFX payload](../EFX/problem.json)
 
 | Goal role | How to use it |
 |---|---|
 | Proposition | Open the card’s theorem page to submit a proof of the displayed proposition or a disproof via its negation. |
-| Submitted answer checker | Review the proposed number, function, class or witness against the original answer criterion. Substitute those Lean terms for the named placeholders and prove the resulting proposition. An explicit answer is part of the submission. |
+| Submitted answer checker | Review the proposed number, function or witness against the original answer criterion. Substitute those Lean terms for the named placeholders and prove the resulting proposition. An explicit answer is part of the submission. |
 
-TCS-5651 illustrates the need for the last step. The card asks for one independently specified complexity class. Defining the class as the reduction cone of Büchi good-for-MDP recognition would make completeness automatic and fails the card’s admission criterion. The same principle applies to submitting a defining infimum as its own numerical estimate. [TCS-5651 criterion](https://vaclavrozhon.github.io/atlas/index.html#TCS-5651)
+For example, an answer to TCS-7358 specifies the polynomial-time Steiner tree approximation ratio within 1/100. A certified interval of width at most 1/50 qualifies through its midpoint. The endpoints or the proposed value must identify an estimate independently of the defining infimum. [TCS-7358 criterion](https://vaclavrozhon.github.io/atlas/index.html#TCS-7358)
 
 The main Lake project uses Lean 4.30.0. The pilot files have their own import roots, including several modules named `Card`. Run the following from `Atlas500/` to check the plan against the built declarations and the current per-card review. The checker reflects answer types and their argument order from Lean and tests representative positive, negative and answer-dependent goal shapes.
 
@@ -70,7 +70,7 @@ python3 Hosting/request.py TCS-0001 --env "$MATHLIB_REV" --host-module "$HOST_MO
 
 ### Admitting a proposed answer
 
-The 31 answer checkers take proposed numbers, functions, complexity classes or witnesses as arguments. For a concrete real or rational value use `"literal": {"numerator": 3, "denominator": 2}`. On the optional Ramsey-limit answer, `"literal": null` selects nonconvergence. For a symbolic value, function, class or witness, put the term in a separate compiled Lean definition and supply its name. This accepts real numbers, dependent functions, complexity classes and finite witnesses with their declared types. Named symbolic answers include their mathematical specification and evidence of independent construction. Keep the proof file separate. Concrete literals and fully reduced BB(6) tables need only their value or definition name.
+The 24 answer checkers take proposed numbers, functions or witnesses as arguments. For a concrete real or rational value use `"literal": {"numerator": 3, "denominator": 2}`. On the optional Ramsey-limit answer, `"literal": null` selects nonconvergence. For a symbolic value, function or witness, put the term in a separate compiled Lean definition and supply its name. This accepts real numbers, dependent functions and finite witnesses with their declared types. Named symbolic answers include their mathematical specification and evidence of independent construction. Keep the proof file separate. Concrete literals and fully reduced BB(6) tables need only their value or definition name.
 
 For example, a contributor exploring a numerical estimate on TCS-7358 could compile the following proposal in `SteinerCandidate.lean`. This example exercises the interface; its correctness is an open proof obligation.
 
@@ -111,7 +111,7 @@ python3 Hosting/request.py TCS-7358 --env "$MATHLIB_REV" --host-module GroupA.Mo
   --lake-project "$STAGING_PROJECT" --answer answer.json --review-only > review.json
 ```
 
-Lean checks the binder order, types and result against the compiled declaration. It checks the candidate's axiom dependencies against `propext`, `Classical.choice` and `Quot.sound`, rejects dependencies on the checker, and checks reserved definitions of the unknown quantity for selected cards. On TCS-6685 it additionally reduces the proposed six-state machine to twelve explicit transitions in state/symbol order and includes the table in the receipt and staging request. The receipt binds the argument definitions, evidence, reviewed English and local model modules to a digest. A receipt marked `admitted` can be used immediately without a named reviewer. This covers Boolean choices, exact rational literals, named scalars submitted with a definitionally equal literal, and concrete BB(6) tables. Ordinary determinations with a complete separate specification can also proceed directly. For a nonliteral submission on a card requiring substantive classification or explicitly independent content, the receipt is marked `pending`. A reviewer inspects the source against that card’s English criterion, records their name and assessment, and changes `decision` to `approved` when it meets the requirement. A syntactically different formula can still restate the unknown optimum. A dependency scan cannot decide this mathematical question, and the receipt records the reviewer's attestation locally.
+Lean checks the binder order, types and result against the compiled declaration. It checks the candidate's axiom dependencies against `propext`, `Classical.choice` and `Quot.sound`, rejects dependencies on the checker, and checks reserved definitions of the unknown quantity for selected cards. On TCS-6685 it additionally reduces the proposed six-state machine to twelve explicit transitions in state/symbol order and includes the table in the receipt and staging request. The receipt binds the argument definitions, evidence, reviewed English and local model modules to a digest. A receipt marked `admitted` can be used immediately without a named reviewer. This covers Boolean choices, exact rational literals, named scalars submitted with a definitionally equal literal, and concrete BB(6) tables. Ordinary determinations with a complete separate specification can also proceed directly. For a nonliteral submission on a card requiring an independent specification, the receipt is marked `pending`. A reviewer inspects the source against that card’s English criterion, records their name and assessment, and changes `decision` to `approved` when it meets the requirement. A syntactically different formula can still restate the unknown optimum. A dependency scan cannot decide this mathematical question, and the receipt records the reviewer's attestation locally.
 
 ```sh
 python3 Hosting/request.py TCS-7358 --env "$MATHLIB_REV" --host-module GroupA.More \
@@ -128,7 +128,7 @@ python3 Hosting/request.py TCS-7358 --env "$MATHLIB_REV" --host-module GroupA.Mo
   --proof-module SteinerProof --proof SteinerProof.correct
 ```
 
-The following local regression suite exercises all 34 argument signatures, automatic and editorial admission, exact instantiation, and rejection of incorrect or unfinished proof fixtures.
+The following local regression suite exercises all 24 argument signatures, automatic and editorial admission, exact instantiation, and rejection of incorrect or unfinished proof fixtures.
 
 ```sh
 python3 Hosting/check_answers.py --lake-project "$STAGING_PROJECT" --all-signatures

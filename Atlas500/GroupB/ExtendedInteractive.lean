@@ -64,15 +64,19 @@ def online {H s t} (A : @Behavior H s t) := (∀ j h e, Measurable (A j h e) ∧
   ∀ j h e e' r r', (∀ i, i<j → e i=e' i ∧ r i=r' i) →
     (∀ i, i≤h → (e j).1 i=(e' j).1 i) → (∀ i, i<h → (e j).2 i=(e' j).2 i) → A j h e r=A j h e' r'
 
-def episodesFull {H s} (policies : Finset (@PolicyF H s)) (init : Fin (s 0)) (ε : ℝ) :=
-  sInf {t : ℕ | ∃ (A : Behavior s t) (O : (Fin t → Visits s) → Vec t → policies → ℝ),
+/-- Existence of a proper online learner with a given budget of complete episodes. -/
+def learnsInEpisodes {H s} (policies : Finset (@PolicyF H s)) (init : Fin (s 0)) (ε : ℝ) (t : ℕ) : Prop :=
+  ∃ (A : Behavior s t) (O : (Fin t → Visits s) → Vec t → policies → ℝ),
     online A ∧ (∀ e, (∀ π, Measurable (fun z => O e z π)) ∧ ∀ z, distribution (O e z)) ∧
     ∀ M : MDP s, M.valid →
       (∑ e : Fin t → Visits s, let law := fun j : Fin t => M.reward ((e j).1 (Fin.last H)) ((e j).2 (Fin.last H))
         ∫ r : Vec t, (∏ j, transitions M init (e j).1 (e j).2 *
           ∏ h, (if (e j).2 h then A j h e r else 1-A j h e r))*
           (∑ π : policies, O e r π*indicator (∀ other∈policies, value M init other≤value M init π.val+ε))
-          ∂(Measure.pi law)) ≥ 2/3}
+          ∂(Measure.pi law)) ≥ 2/3
+
+def episodesFull {H s} (policies : Finset (@PolicyF H s)) (init : Fin (s 0)) (ε : ℝ) :=
+  sInf {t : ℕ | learnsInEpisodes policies init ε t}
 /-- The submitted function sees the public horizon (number of state layers).
 The episode evaluator uses H as the last zero-based index, hence has H+1 layers. -/
 abbrev RLProfile := (H : ℕ) → (positive : 0<H) → (s : Fin H → ℕ) →

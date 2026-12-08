@@ -69,17 +69,19 @@ def coreSiggers : Prop :=
   let side := fun b x => ∃ (σ : Sig) (X : Instance σ), seqCode code σ ++ X.bits=x ∧ valid σ X ∧ (b=true ↔ admits σ X)
   promiseP (side true) (side false)
 
-def holant (classify : (σ : Sig) → Rel σ Bool → ℝ) : Prop := (∃ L, isNP L ∧ ¬inP L) →
-  ∀ σ : Sig, (∀ r ∈ σ, 0<r) → ∀ T : Rel σ Bool,
-  let tractable := inP (fun x =>
+/-- Satisfiable loopless edge-CSP instances over one fixed family of relations. -/
+def holantGridLanguage {σ : Sig} (T : Rel σ Bool) : Lang := fun x =>
     ∃ (E : Nat) (vs : List (Atom σ (Fin E))) (ends : Fin E → Fin vs.length × Fin vs.length),
       x = unary vs.length ++ unary E ++ (allFin (fun e => code (ends e).1.val ++ code (ends e).2.val)).flatten
         ++ seqCode (atomBits (fun i => code i.val)) vs ∧
       (∀ e, (ends e).1 ≠ (ends e).2 ∧ ∀ i : Fin vs.length,
         ((∃ j, (vs.get i).arguments j=e) ↔ i=(ends e).1 ∨ i=(ends e).2)) ∧
       (∀ a ∈ vs, Function.Injective a.arguments) ∧
-      ∃ a : Fin E → Bool, ∀ t ∈ vs, holds T a t)
-  |classify σ T - indicatorValue tractable| ≤ 1/100
+      ∃ a : Fin E → Bool, ∀ t ∈ vs, holds T a t
+
+def holant (classify : (σ : Sig) → Rel σ Bool → ℝ) : Prop := (∃ L, isNP L ∧ ¬inP L) →
+  ∀ σ : Sig, (∀ r ∈ σ, 0<r) → ∀ T : Rel σ Bool,
+  |classify σ T - indicatorValue (inP (holantGridLanguage T))| ≤ 1/100
 
 inductive FO (σ : Sig) : Nat → Type where
   | eq {n} (a b : Fin n) : FO σ n
@@ -105,5 +107,14 @@ def bodirskyPinsker : Prop := ∀ (σ : Sig) (U : Type) (A : Rel σ U), (∃ f :
   let lang := csp (fun i t => (definitions i).eval A t)
   inP lang ∨ (isNP lang ∧ hard lang (fun x => ¬lang x))
 
+/-- In symmetric exchange the second coordinate may equal the first. The union
+of the two coordinates then changes just one bit. -/
+def deltaMatroidRelation {r : Nat} (R : (Fin r → Bool) → Prop) : Prop :=
+  (∃ x, R x) ∧ ∀ x y, R x → R y → ∀ i, x i ≠ y i →
+    ∃ j, x j ≠ y j ∧ R (fun k => if k = i ∨ k = j then y k else x k)
+
+def deltaMatroidEdgeCSP : Prop :=
+  ∀ (σ : Sig), (∀ r ∈ σ, 0 < r) → ∀ T : Rel σ Bool,
+    (∀ i, deltaMatroidRelation (T i)) → inP (holantGridLanguage T)
 end
 end TCS500.Full.D

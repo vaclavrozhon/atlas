@@ -74,5 +74,15 @@ def stableRounds : Prop := ∃ C : Nat, 1 ≤ C ∧ ∀ p n : Nat, 0<n → ∀ (
   let step := fun (v : Fin n → S) (i : Fin n) => ((F i).map (fun t => t.1 * ∏ j, (v j)^(t.2 j))).sum
   ∃ t : Nat, t ≤ C*(p+1)*n ∧ step^[t+1] (fun _ => 0) = step^[t] (fun _ => 0)
 
+/-- All permutations of 0, 1, 2 except the ordered tuple (0,1,2). -/
+def bckRelation (t : Fin 3 → Fin 3) : Prop := Function.Bijective t ∧ t ≠ id
+
+/-- Every conjunction of BCK constraints has an equivalent linear-size
+subconjunction on the original variables. A clause is an ordered triple. -/
+def linearBCK : Prop :=
+  ∃ C : Nat, ∀ n ≥ 1, ∀ clauses : List (Fin 3 → Fin n),
+    ∃ keep : List (Fin 3 → Fin n), keep.Sublist clauses ∧ keep.length ≤ C*n ∧
+      ∀ a : Fin n → Fin 3, (∀ t ∈ clauses, bckRelation (a ∘ t)) ↔
+        (∀ t ∈ keep, bckRelation (a ∘ t))
 end
 end TCS500.Full.D

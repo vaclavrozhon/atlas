@@ -21,13 +21,18 @@ def tcs6523 : Prop := ∃ C : ℝ, C>0 ∧ ∀ n : ℕ, n≥1 → ∀ μ : Measu
   Integrable (fun x => (f x)^2) μ → Integrable (fun x => dot (g x) (g x)) μ →
     (∫ x, (f x-(∫ y, f y ∂μ))^2 ∂μ) ≤ C*∫ x, dot (g x) (g x) ∂μ
 
-def memBound {d M : ℕ} (t : ℕ) (ε : ℝ) : Prop := ∀ slack : ℝ, 0 < slack →
+/-- A fixed deterministic method achieves the specified error against every valid oracle. -/
+def attainableMemoryError {d M : ℕ} (t : ℕ) (ε : ℝ) : Prop :=
   ∃ (query : Fin t → Cube M → Vec d) (update : Fin t → Cube M → ℝ → Vec d → Cube M) (out : Cube M → Vec d),
   ∀ f : Vec d → ℝ, ConvexOn ℝ Set.univ f → (∀ x y, |f x-f y| ≤ distanceE x y) →
   ∀ minim : Vec d, lengthE minim ≤ 1 → (∀ x, f minim ≤ f x) → ∀ (st : Fin (t+1) → Cube M),
   st 0 = (fun _=>false) → (∀ i : Fin t, let x := query i (st i.castSucc)
     ∃ g, (∀ y, f x + dot g (y-x) ≤ f y) ∧ st i.succ=update i (st i.castSucc) (f x) g) →
-    f (out (st (Fin.last t))) ≤ f minim+ε+slack
+    f (out (st (Fin.last t))) ≤ f minim + ε
+
+/-- Closure of attainable errors, as used in the full minimax tradeoff. -/
+def memBound {d M : ℕ} (t : ℕ) (ε : ℝ) : Prop :=
+  ∀ slack : ℝ, 0 < slack → @attainableMemoryError d M t (ε + slack)
 
 def tcs0724 (guess : ℕ → ℕ → ℝ → ℝ≥0∞) : Prop := ∃ c C : ℝ, 0<c ∧ c≤C ∧ ∀ d M : ℕ, 1 ≤ d → ∀ ε : ℝ, 0<ε → ε≤1/4 →
   let T : ℝ≥0∞ := ⨅ t : {t : ℕ // @memBound d M t ε}, (t.val : ℝ≥0∞)

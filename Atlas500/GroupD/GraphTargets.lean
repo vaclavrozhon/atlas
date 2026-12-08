@@ -85,5 +85,17 @@ def removalBounds (B : (h : Nat) → UG h → ℚ → Nat → ℝ) := ∀ h (H :
   let counts := {v : Nat | ∃ G : UG n, AtlasA.simple G ∧ removalFar H G ε ∧
     v=countTrue (fun S : Finset (Fin n) => S.card=h ∧ copyOn H G S)}
   0<B h H ε n ∧ c*B h H ε n ≤ (sInf counts:Nat) ∧ (sInf counts:Nat) ≤ C*B h H ε n
+/-- The labelled three-vertex complete graph. A three-element vertex set
+supporting a copy counts once regardless of the labelling. -/
+def trianglePattern : UG 3 := fun i j => decide (i ≠ j)
+
+def quasipolynomialTriangleRemoval : Prop :=
+  ∃ C ε₀ : ℝ, 0 < C ∧ 0 < ε₀ ∧ ε₀ ≤ 1/2 ∧
+    ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∀ n ≥ 1, ∀ G : UG n,
+    AtlasA.simple G →
+    (∀ J : UG n, AtlasA.simple J → AtlasA.subgraph J G →
+      ¬copyOn trianglePattern J Finset.univ → ε * (n : ℝ)^2 ≤ (differentEdges G J : ℝ)) →
+    (n : ℝ)^3 * Real.exp (-C * (Real.log (1/ε))^2) ≤
+      (countTrue (fun S : Finset (Fin n) => S.card = 3 ∧ copyOn trianglePattern G S) : ℝ)
 end
 end TCS500.Full.D

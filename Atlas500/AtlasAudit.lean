@@ -1,3 +1,4 @@
+import GroupA.AffineReachability
 import GroupA.Arithmetic
 import GroupA.Automata
 import GroupA.Byzantine
@@ -57,6 +58,7 @@ import GroupB.Learning
 import GroupB.MatroidOracle
 import GroupB.Measurements
 import GroupB.Memory
+import GroupB.MemoryThreshold
 import GroupB.MinimaxDynamics
 import GroupB.Models
 import GroupB.Numerical
@@ -70,6 +72,7 @@ import GroupB.Quantum
 import GroupB.Query
 import GroupB.RealPrograms
 import GroupB.RiemannianExtra
+import GroupB.SpanningCapacity
 import GroupB.Statistical
 import GroupC.Algorithms
 import GroupC.Average
@@ -219,7 +222,7 @@ run_cmd do
     ``AtlasA.TCS5904,
     ``AtlasA.TCS7408,
     ``AtlasA.TCS7410,
-    ``AtlasA.goodForMDPRecognitionClass,
+    ``AtlasA.goodForMDPInPSpace,
     ``AtlasA.TCS7412,
     ``AtlasA.TCS0138,
     ``AtlasA.TCS0136,
@@ -242,11 +245,11 @@ run_cmd do
     ``AtlasA.TCS6644,
     ``AtlasA.TCS7428,
     ``AtlasA.Families.DataUniverse.TCS6112,
-    ``AtlasA.CKA.semanticOrderDecidable,
     ``AtlasA.CDCL.TCS7239,
     ``AtlasA.TCS7418,
     ``AtlasA.TCS7432,
     ``AtlasA.Starling.TCS0913,
+    ``AtlasA.tcs5682,
     ``AtlasA.TCS6504,
     ``AtlasA.TCS6554,
     ``AtlasA.MPCWords.TCS6505,
@@ -263,7 +266,7 @@ run_cmd do
     ``AtlasA.Shared.TCS3416,
     ``AtlasA.Stream.TCS7400,
     ``AtlasA.TCS0524,
-    ``AtlasA.Stream.TCS0969,
+    ``AtlasA.Stream.polylogSpaceLIS,
     ``AtlasA.Stream.TCS0980,
     ``AtlasA.Byzantine.TCS2753,
     ``AtlasA.TCS6080,
@@ -281,7 +284,7 @@ run_cmd do
     ``Atlas500.B.tcs7231,
     ``Atlas500.B.tcs7438,
     ``Atlas500.B.tcs7439,
-    ``Atlas500.B.tcs0724,
+    ``Atlas500.B.tcs0724SubquadraticQueries,
     ``Atlas500.B.tcs6578,
     ``Atlas500.B.tcs7226,
     ``Atlas500.B.tcs7283,
@@ -338,7 +341,7 @@ run_cmd do
     ``TCS500.Full.B.CircuitLearning.tcs5434,
     ``Atlas500.B.Extended.conditionalInformation,
     ``Atlas500.B.tcs5902,
-    ``Atlas500.B.Extended.reinforcementLearning,
+    ``Atlas500.B.Extended.tcs7447PolynomialEpisodes,
     ``Atlas500.B.tcs2339,
     ``Atlas500.B.tcs4792,
     ``Atlas500.B.tcs0694,
@@ -604,7 +607,7 @@ run_cmd do
     ``TCS500.Full.D.nonlinearGap,
     ``TCS500.Full.D.hereditaryClassifier,
     ``TCS500.Full.D.testEstimation,
-    ``TCS500.Full.D.removalBounds,
+    ``TCS500.Full.D.quasipolynomialTriangleRemoval,
     ``TCS500.Full.D.submodTest,
     ``TCS500.Full.D.planarLocal,
     ``TCS500.Full.D.isoTesting,
@@ -619,9 +622,9 @@ run_cmd do
     ``TCS500.Full.D.randomSatThreshold,
     ``TCS500.Full.D.pcspSearch,
     ``TCS500.Full.D.restrictedCsp,
-    ``TCS500.Full.D.holant,
+    ``TCS500.Full.D.deltaMatroidEdgeCSP,
     ``TCS500.Full.D.omegaCSP,
-    ``TCS500.Full.D.linearConstraints,
+    ``TCS500.Full.D.linearBCK,
     ``TCS500.Full.D.coreSiggers,
     ``TCS500.Full.D.bagContainment,
     ``TCS500.Full.D.enumerateCQ,

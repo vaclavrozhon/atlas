@@ -69,7 +69,9 @@ def checks(project, scratch):
 
     plan = json.loads((request.HERE / "import-plan.json").read_text())
     direct = [row for row in plan["cards"] if "public_formulation" in row]
-    assert {row["id"] for row in direct} == {"TCS-5088", "TCS-6359", "TCS-6646"}
+    assert {row["id"] for row in direct} == {"TCS-0441", "TCS-0724", "TCS-0969", "TCS-1029", "TCS-5088",
+                                              "TCS-5651", "TCS-5682", "TCS-6646", "TCS-6748", "TCS-7447"}
+    rejection(lambda: request.render("TCS-6359", revision, "GroupA.Pomsets"), "Unknown card ID")
     for row in direct:
         key, host = row["id"], row["local"]["import"]
         page = request.render(key, revision, host)["problems"][0]
@@ -105,7 +107,7 @@ def every_signature(project, scratch, plan=None):
     if plan is None:
         plan = json.loads((request.HERE / "import-plan.json").read_text())
     rows = [row for row in plan["cards"] if row["role"] != "proposition"]
-    assert len(rows) == 31
+    assert len(rows) == 24
     modules = sorted({row["local"]["import"] for row in rows} | {"GroupB.BBWitnessCheck"})
     candidate.run(["lake", "build", *["+" + m for m in modules]], project)
     file = scratch / "EveryAnswer.lean"

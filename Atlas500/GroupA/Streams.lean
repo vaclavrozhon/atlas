@@ -148,4 +148,9 @@ def TCS0998 := ∀ f : (n : Nat) → List (Fin n) → Bool,
     let h:=tr.join leaf merge
     (∀ a b', tr=.node a b' → charged M (pair (bin n) ([false,true]++pair (a.join leaf merge) (b'.join leaf merge))) b h) ∧
     dec h=f n tr.leaves ∧ charged M (pair (bin n) ([true]++h)) b [dec h]
+/-- One randomized pass must return an integer between half the strict LIS and
+the LIS, with probability at least two thirds for each fixed sequence. -/
+def polylogSpaceLIS : Prop :=
+  ∃ (A : Machine) (C k : Nat), 0 < C ∧ lisGood A ∧
+    ∀ n ≥ 1, lisSpace A n (C * (logSize n)^k)
 end AtlasA.Stream

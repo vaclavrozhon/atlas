@@ -22,14 +22,13 @@ PILOT_PAYLOADS = {
 # on Prove2Me. The local probe checks each expression against its primary target.
 PUBLIC_PROPOSITIONS = {
     "TCS-5088": ("Definitions.Def_TCS500_B_Learning", "Atlas500.B.tcs5088"),
-    "TCS-6359": ("Definitions.Def_TCS500_A_Concurrency",
-                 "AtlasA.Recursive (fun z => ∃ (a : Nat) (x y : AtlasA.CKA.E a), "
-                 "z = AtlasA.codeNat a ++ AtlasA.pair x.code y.code ∧ AtlasA.CKA.leSemantic x y)"),
     "TCS-6646": ("Definitions.Def_TCS500_B_Determinacy",
                  "∀ (A : Type) (M : Atlas500.B.Determinacy.Model A), Atlas500.B.Determinacy.zf M → "
                  "∀ a : Atlas500.B.Determinacy.Arithmetic M, Atlas500.B.Determinacy.DC M → "
                  "Atlas500.B.Determinacy.AD M a → Atlas500.B.Determinacy.conjecture M a"),
 }
+PUBLISHED_TARGET_MODULES = {"TCS-0441", "TCS-0724", "TCS-0969", "TCS-1029",
+                            "TCS-5651", "TCS-5682", "TCS-6748", "TCS-7447"}
 # These links describe comparisons documented in PLATFORM.md and the pilot
 # projects. They do not establish an import of this edition's target.
 PLATFORM_LINKS = {
@@ -72,8 +71,8 @@ set_option maxHeartbeats 0
 -- answers or registering the instantiated expressions as problem solutions.
 example : Prop := ¬ AtlasA.TCS0004
 example : Prop := AtlasA.TCS7358 (3 / 2)
-example : Prop := AtlasA.goodForMDPRecognitionClass AtlasA.PSpace
-example : Prop := AtlasA.CKA.semanticOrderDecidable
+example : Prop := AtlasA.goodForMDPInPSpace
+example : Prop := ¬ AtlasA.tcs5682
 example : Prop := ¬ Atlas500.B.Determinacy.martinsConjecture
 example : Prop := Atlas500.GroupC.calibrationExponent (3 / 4)
 run_cmd do
@@ -155,6 +154,8 @@ def make_plan(lake_project):
         if key in PUBLIC_PROPOSITIONS:
             public_module, goal = PUBLIC_PROPOSITIONS[key]
             record["public_formulation"] = {"import": public_module, "goal": goal}
+        if key in PUBLISHED_TARGET_MODULES:
+            record["public_formulation"] = {"import": "Definitions.Def_TCS500_Target_" + key[4:], "goal": decl}
         if key in PILOT_PAYLOADS:
             file = PILOT_PAYLOADS[key]
             payload = read(REPO / file)
@@ -188,7 +189,7 @@ def make_plan(lake_project):
             "reproducer": "Atlas500/Hosting/check_shared.py",
         },
         "semantic_review": "Atlas500/semantic-review.json",
-        "hosting_status": "All 500 cards have verified public Prove2Me pages, including 469 theorems and 31 answer criteria. Atlas500/PROVE2ME.md lists every direct link. Browse the collection at https://prove2.me/formalpedia?q=tcs500cards. The earlier private pilot published separate test copies of the Černý and complete positive EFX statements.",
+        "hosting_status": "All 500 cards have verified public Prove2Me pages, including 476 theorems and 24 answer criteria. Atlas500/PROVE2ME.md lists every direct link. Browse the collection at https://prove2.me/formalpedia?q=tcs500cards. The earlier private pilot published separate test copies of the Černý and complete positive EFX statements.",
         "usage": {
             "proposition": "The public theorem accepts a proof of the positive proposition or a disproof via its negation.",
             "submitted_answer_checker": "Use Hosting/request.py --answer to submit concrete values or independently specified named Lean definitions. --review-only records automatic admission or any substantive review required by that card before staging its positive instantiated goal.",

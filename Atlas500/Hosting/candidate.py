@@ -16,16 +16,14 @@ RESERVED = {
     "TCS-7358": ["AtlasA.steinerOptRatio"],
     "TCS-5407": ["Atlas500.B.MatroidOracle.optimum"],
     "TCS-7319": ["Atlas500.GroupC.TCS7319"],
-    "TCS-5651": ["AtlasA.buchiRecognition"],
 }
 
 
 # These cards explicitly require a noncircular characterization, an independent
 # specification, or substantive structural/class content beyond the Lean predicate.
 REVIEW_OF_SPECIFICATION = {
-    "TCS-6785", "TCS-7358", "TCS-5651", "TCS-0969", "TCS-0724", "TCS-5407",
-    "TCS-7447", "TCS-6519", "TCS-0029", "TCS-6526", "TCS-7184", "TCS-7319", "TCS-1010", "TCS-6665", "TCS-7210",
-    "TCS-4524", "TCS-1029", "TCS-6748", "TCS-0441", "TCS-7534",
+    "TCS-6785", "TCS-7358", "TCS-5407", "TCS-6519", "TCS-0029", "TCS-6526", "TCS-7184",
+    "TCS-7319", "TCS-1010", "TCS-6665", "TCS-7210", "TCS-4524", "TCS-7534",
 }
 
 
