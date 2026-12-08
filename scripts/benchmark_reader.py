@@ -42,12 +42,16 @@ def benchmark(data, now, historical):
     meta = dict(scope='TCS500', total=len(cards), cutoff=BENCHMARK_CUTOFF.isoformat(),
                 edition=data['meta']['final_selection']['reviewed_on'], green_subsets=edition)
     former = json.loads((DATA / 'former_benchmark_cards.json').read_text())
-    if any(not re.fullmatch('[0-9a-f]{40}', ref) for ref in former.values()):
-        raise ValueError('Former benchmark cards must point to immutable source editions')
-    meta['former_card_sources'] = {
-        c['id']: {'title': c['title'], 'url': f"https://github.com/vaclavrozhon/atlas/blob/{former[c['id']]}/data/cards/{c['id']}.json"}
-        for c in data['cards'] if c['id'] in former and c['selection']['color'] == 'yellow'
-    }
+    meta['former_card_sources'] = {}
+    for identifier, record in former.items():
+        revision = record['revision']
+        if (identifier in ids or not re.fullmatch(r'TCS-\d{4,}', identifier)
+                or not re.fullmatch('[0-9a-f]{40}', revision)
+                or record['disposition'] not in {'reserve', 'archived'} or not record['title']):
+            raise ValueError(f'Invalid former benchmark card: {identifier}')
+        meta['former_card_sources'][identifier] = dict(
+            title=record['title'], disposition=record['disposition'],
+            url=f'https://github.com/vaclavrozhon/atlas/blob/{revision}/data/cards/{identifier}.json')
     release = json.loads(LEAN_RELEASE.read_text())
     meta['lean'] = attach_targets(cards, data['shared_definitions'], release)
     by_id = {c['id']: c for c in data['cards']}

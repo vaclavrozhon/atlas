@@ -62,7 +62,13 @@ for card in data['cards']:
         assert f'/blob/{revision}/' in lean['url'] and '#L' in lean['url']
 former = data['meta']['former_card_sources']
 assert former.keys().isdisjoint(ids | aliases.keys())
-assert all(selection[key]['color'] == 'yellow' and key in value['url'] for key, value in former.items())
+for key, value in former.items():
+    assert key in value['url']
+    if value['disposition'] == 'archived':
+        assert key not in selection
+    else:
+        assert value['disposition'] == 'reserve' and selection[key]['color'] == 'yellow'
+assert former['TCS-6359']['disposition'] == 'archived'
 
 # The English acceptance criterion and shared definitions are part of the contract.
 card = next(c for c in data['cards'] if c.get('lean') and c.get('definition_refs'))

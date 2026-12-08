@@ -185,7 +185,8 @@
       const count = $('result-count'), former = data.meta.former_card_sources?.[id];
       count.parentElement.classList.remove('unfiltered');
       if (former) {
-        count.innerHTML = esc(former.title) + ' moved to the reserve. ' + urlLink(former.url, 'Read the previous statement') + '.';
+        const change = former.disposition === 'archived' ? ' was archived after a selection correction. ' : ' moved to the reserve. ';
+        count.innerHTML = esc(former.title) + change + urlLink(former.url, 'Read the previous statement') + '.';
       } else {
         count.textContent = 'This problem is outside the benchmark. Showing ' + state.matches.length + ' problems.';
       }

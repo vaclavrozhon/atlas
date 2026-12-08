@@ -347,7 +347,9 @@ const {pathToFileURL}=require('node:url');
     for (const [id, source] of Object.entries(catalog.meta.former_card_sources)) {
       await page.goto(base+'#'+id);
       const history = page.locator('#result-count');
-      assert((await history.innerText()).includes(source.title));
+      const notice = await history.innerText();
+      assert(notice.includes(source.title));
+      assert(notice.includes(source.disposition === 'archived' ? 'archived' : 'reserve'));
       assert.equal(await history.getByRole('link', {name:'Read the previous statement'}).getAttribute('href'), source.url);
       assert.equal(new URL(page.url()).hash, '#'+id);
     }
