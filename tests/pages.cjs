@@ -205,14 +205,14 @@ const {pathToFileURL}=require('node:url');
       rows:[...section.querySelectorAll('.public-solutions li')].map(li=>({
         id:li.querySelector('.publication-title').hash.slice(1),
         source:li.querySelector('.publication-source').getAttribute('href'),
-        credit:li.querySelector('p').textContent,
+        credit:li.querySelector('p')?.textContent,
       })),
       proofSources:[...section.querySelectorAll('.lean-source')].map(link=>link.getAttribute('href')).sort(),
     })));
     assert.deepEqual(groups.map(group=>group.day),days);
     for(const group of groups){
       assert.deepEqual(group.rows,solved.filter(c=>c.solution_assessment.public_date===group.day).map(c=>({
-        id:c.id, source:c.solution_assessment.solution_url, credit:c.solution_assessment.attribution.credit,
+        id:c.id, source:c.solution_assessment.solution_url, credit:c.solution_assessment.attribution?.credit,
       })));
       assert.deepEqual(group.proofSources,verified.filter(c=>c.solution_assessment.lean_proof.date===group.day)
         .map(c=>c.solution_assessment.lean_proof.url).sort());

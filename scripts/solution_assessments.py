@@ -28,9 +28,10 @@ def validate_assessment(card_id, record):
     sources = record['sources']
     require(sources and all(s['title'] and http(s['url']) for s in sources), 'missing evidence')
     if record['solved'] is True:
-        credit = record.get('attribution') or {}
-        require(credit.get('group') in {'ai_lab', 'academic'} and credit.get('credit')
-                and credit.get('basis') and http(credit.get('source_url')), 'missing solver provenance')
+        if 'attribution' in record:
+            credit = record['attribution'] or {}
+            require(credit.get('group') in {'ai_lab', 'academic'} and credit.get('credit')
+                    and credit.get('basis') and http(credit.get('source_url')), 'missing solver provenance')
         require(record['solution_url'] in {s['url'] for s in sources}, 'missing solution reference')
         require(datetime.date.fromisoformat(record['public_date']) <= reviewed, 'invalid solution date')
         require(record['date_basis'] and http(record['date_source']), 'missing date provenance')

@@ -65,7 +65,8 @@ def publication_day(iso_day, cards, later_proofs):
         verified = proof and proof['date'] == iso_day
         identifier = escape(card['id'], quote=True)
         title = escape(card['title'])
-        credit = escape(assessment['attribution']['credit'])
+        credit = assessment.get('attribution', {}).get('credit')
+        byline = f'<p>{escape(credit)}</p>' if credit else ''
         source = escape(assessment['solution_url'], quote=True)
         links = (f'<a class="publication-source" href="{source}" aria-describedby="result-{identifier}" '
                  'target="_blank" rel="noopener noreferrer">Source</a>')
@@ -75,7 +76,7 @@ def publication_day(iso_day, cards, later_proofs):
         rows.append(
             f'<li><div><a class="publication-title" id="result-{identifier}" '
             f'href="index.html#{identifier}"><i class="status-{status}" aria-hidden="true"></i>{title}</a>'
-            f'<p>{credit}</p></div><span class="publication-links">{links}</span></li>'
+            f'{byline}</div><span class="publication-links">{links}</span></li>'
         )
     lists = '<ul class="public-solutions">' + ''.join(rows) + '</ul>' if rows else ''
     if later_proofs:
