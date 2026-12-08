@@ -1,6 +1,6 @@
 # TCS500 on Prove2Me
 
-Each of the 500 cards has a public page with its English question and Lean formulation. The 469 theorem pages accept proof or disproof submissions. For the other 31 cards, the page defines what a proposed answer must satisfy. A contributor can supply a specific answer and prove that it meets this definition. [Browse TCS500 on Prove2Me](https://prove2.me/formalpedia?q=tcs500cards)
+Each of the 500 cards has a public page with its English question and Lean formulation. The 476 theorem pages accept proof or disproof submissions. For the other 24 cards, the page defines what a proposed answer must satisfy. A contributor can supply a specific answer and prove that it meets this definition. [Browse TCS500 on Prove2Me](https://prove2.me/formalpedia?q=tcs500cards)
 
 The links below were checked without signing in. The Lean and English texts were compared with the [reviewed declarations](INDEX.md) and [question texts](../cards.json).
 
@@ -135,7 +135,7 @@ The links below were checked without signing in. The Lean and English texts were
 | [TCS-0164 · Decidability of equivalence for unambiguous context-free grammars](https://vaclavrozhon.github.io/atlas/#TCS-0164) | [Theorem](https://prove2.me/theorems/60515f5c-624e-5883-bed4-d8032d1e6909) |
 | [TCS-0167 · Primitive words and context-freeness](https://vaclavrozhon.github.io/atlas/#TCS-0167) | [Theorem](https://prove2.me/theorems/59c59c04-5244-56f5-82ad-2c3156ecbeef) |
 | [TCS-2243 · A $\mathrm{TC}^{0}/\mathrm{NC}^{1}$ dichotomy for visibly pushdown languages](https://vaclavrozhon.github.io/atlas/#TCS-2243) | [Theorem](https://prove2.me/theorems/ecb67618-578a-59e3-a6dd-12e6c6d68202) |
-| [TCS-5651 · Complexity of recognizing good-for-MDP Büchi automata](https://vaclavrozhon.github.io/atlas/#TCS-5651) | [Answer criterion](https://prove2.me/theorems/d01d6b51-4d26-5a47-a0d3-37fe4927c94f) |
+| [TCS-5651 · Can good-for-MDP Büchi automata be recognized in PSPACE?](https://vaclavrozhon.github.io/atlas/#TCS-5651) | [Theorem](https://prove2.me/theorems/dca6c73f-f96c-57b9-9db1-553f32cefd61) |
 | [TCS-5904 · Equivalence of discounted-sum automata](https://vaclavrozhon.github.io/atlas/#TCS-5904) | [Theorem](https://prove2.me/theorems/7a40a437-a76c-512a-a3f5-b364a8f69896) |
 | [TCS-6558 · Černý conjecture](https://vaclavrozhon.github.io/atlas/#TCS-6558) | [Theorem](https://prove2.me/theorems/76ceae6a-eb8b-52da-be11-bac9fd8c56ca) |
 | [TCS-6559 · Generalized star-height problem](https://vaclavrozhon.github.io/atlas/#TCS-6559) | [Theorem](https://prove2.me/theorems/b9810aa6-6384-5118-9f01-7f6413ba7f0a) |
@@ -162,9 +162,9 @@ The links below were checked without signing in. The Lean and English texts were
 | [TCS-0913 · Word problem for the S-combinator](https://vaclavrozhon.github.io/atlas/#TCS-0913) | [Theorem](https://prove2.me/theorems/5d9d2fa8-ef7c-56c2-a747-9f04bd6110a4) |
 | [TCS-1992 · Decidability of Presburger arithmetic with primes](https://vaclavrozhon.github.io/atlas/#TCS-1992) | [Theorem](https://prove2.me/theorems/1334e7ba-e56d-5f66-9b8a-f6dd00613b5e) |
 | [TCS-4245 · Parity games in polynomial time](https://vaclavrozhon.github.io/atlas/#TCS-4245) | [Theorem](https://prove2.me/theorems/849b9d29-6913-550d-ba94-ee16cbca8ebb) |
+| [TCS-5682 · One-dimensional piecewise-affine reachability](https://vaclavrozhon.github.io/atlas/#TCS-5682) | [Theorem](https://prove2.me/theorems/6d0b8f6b-b299-5ed5-90e5-138e3980ef60) |
 | [TCS-5773 · Skolem problem](https://vaclavrozhon.github.io/atlas/#TCS-5773) | [Theorem](https://prove2.me/theorems/f6fb13ce-367d-553f-a4be-c8f690421f3e) |
 | [TCS-6112 · Univalence, impredicativity and propositional resizing](https://vaclavrozhon.github.io/atlas/#TCS-6112) | [Theorem](https://prove2.me/theorems/eae7bbeb-1880-5b48-be86-c67947ff759a) |
-| [TCS-6359 · Deciding refinement in concurrent Kleene algebra with parallel iteration](https://vaclavrozhon.github.io/atlas/#TCS-6359) | [Theorem](https://prove2.me/theorems/5df048e5-4812-50ed-868b-972d5f90fb20) |
 | [TCS-6562 · Word equations with linear length constraints](https://vaclavrozhon.github.io/atlas/#TCS-6562) | [Theorem](https://prove2.me/theorems/39c151d2-7477-5be8-89e8-60e4f04d405c) |
 | [TCS-6565 · Positivity problem for linear recurrences](https://vaclavrozhon.github.io/atlas/#TCS-6565) | [Theorem](https://prove2.me/theorems/0f8f47e2-7333-5288-bc6c-c56401c04eb5) |
 | [TCS-6567 · Simple stochastic games in polynomial time](https://vaclavrozhon.github.io/atlas/#TCS-6567) | [Theorem](https://prove2.me/theorems/005089b9-b39e-5488-a0fd-4677ce03f818) |
@@ -190,7 +190,7 @@ The links below were checked without signing in. The Lean and English texts were
 |---|---|
 | [TCS-0524 · LOCAL coloring below square-root degree dependence](https://vaclavrozhon.github.io/atlas/#TCS-0524) | [Theorem](https://prove2.me/theorems/3da3968e-b42c-5efc-aa5a-08ddaba60048) |
 | [TCS-0954 · Subquadratic metric TSP cost estimation below factor two](https://vaclavrozhon.github.io/atlas/#TCS-0954) | [Theorem](https://prove2.me/theorems/eb407925-bf9a-5d13-a013-1477fbbf04e5) |
-| [TCS-0969 · One-pass memory for approximating the longest increasing subsequence](https://vaclavrozhon.github.io/atlas/#TCS-0969) | [Answer criterion](https://prove2.me/theorems/21d480d2-c60a-5929-b1ab-138c98446c2a) |
+| [TCS-0969 · Polylogarithmic space for one-pass approximation of LIS length](https://vaclavrozhon.github.io/atlas/#TCS-0969) | [Theorem](https://prove2.me/theorems/004319b7-967a-5330-a3c8-a63616a28351) |
 | [TCS-0980 · Full random walks with near-linear streaming space](https://vaclavrozhon.github.io/atlas/#TCS-0980) | [Theorem](https://prove2.me/theorems/47c29aa7-8cec-5630-b425-5ffb08c493c7) |
 | [TCS-0984 · Optimal measurements and near-linear decoding for universal ℓ₂/ℓ₁ sparse recovery](https://vaclavrozhon.github.io/atlas/#TCS-0984) | [Theorem](https://prove2.me/theorems/fc6dd7db-eada-5985-977b-c77ff25a5762) |
 | [TCS-0998 · Fast merging of summaries for symmetric streaming computations](https://vaclavrozhon.github.io/atlas/#TCS-0998) | [Theorem](https://prove2.me/theorems/4e654a34-c1a5-5b00-9945-0b31031850e5) |
@@ -223,7 +223,7 @@ The links below were checked without signing in. The Lean and English texts were
 | [TCS-0673 · First-order convergence to local minimax optima](https://vaclavrozhon.github.io/atlas/#TCS-0673) | [Theorem](https://prove2.me/theorems/8590de5e-e305-55b5-b1d0-34ef72443c77) |
 | [TCS-0687 · Gap-entropy conjecture](https://vaclavrozhon.github.io/atlas/#TCS-0687) | [Theorem](https://prove2.me/theorems/47b290a2-b193-5228-b4a7-6737d2d3d839) |
 | [TCS-0722 · Polynomial-time linear convergence for geodesically convex optimization](https://vaclavrozhon.github.io/atlas/#TCS-0722) | [Theorem](https://prove2.me/theorems/f90dcc79-8e86-523e-9b12-8085bb975567) |
-| [TCS-0724 · Limited-memory convex optimization](https://vaclavrozhon.github.io/atlas/#TCS-0724) | [Answer criterion](https://prove2.me/theorems/405c5750-43eb-5cc3-958d-93a1e6d1415b) |
+| [TCS-0724 · Subquadratic queries for convex optimization with near-linear memory](https://vaclavrozhon.github.io/atlas/#TCS-0724) | [Theorem](https://prove2.me/theorems/1efc560b-784e-5f5b-8c0e-35fa187570c9) |
 | [TCS-5407 · Optimal approximation for nonmonotone submodular maximization over a matroid](https://vaclavrozhon.github.io/atlas/#TCS-5407) | [Answer criterion](https://prove2.me/theorems/b021c47a-6221-503e-9c83-f54241eb2d2d) |
 | [TCS-6483 · Superlinear randomized query lower bounds for submodular minimization](https://vaclavrozhon.github.io/atlas/#TCS-6483) | [Theorem](https://prove2.me/theorems/dd7e7814-b81a-5679-b0ce-c7f34d02964c) |
 | [TCS-6572 · Polynomial-time simplex pivot rule](https://vaclavrozhon.github.io/atlas/#TCS-6572) | [Theorem](https://prove2.me/theorems/94f5ce2d-d2b1-5f16-b7d4-8fd61630c590) |
@@ -302,7 +302,7 @@ The links below were checked without signing in. The Lean and English texts were
 | [TCS-7293 · Distribution-free improper learning of two unrestricted halfspaces](https://vaclavrozhon.github.io/atlas/#TCS-7293) | [Theorem](https://prove2.me/theorems/09b5acb3-061f-5e75-a604-1b3b231f0a55) |
 | [TCS-7294 · Learning decision trees from uniform random examples in polynomial time](https://vaclavrozhon.github.io/atlas/#TCS-7294) | [Theorem](https://prove2.me/theorems/6089187d-cb5e-51ae-9592-9462866f63cf) |
 | [TCS-7319 · Optimal exponent for sequential binary calibration](https://vaclavrozhon.github.io/atlas/#TCS-7319) | [Answer criterion](https://prove2.me/theorems/61eef770-36ac-5a7c-8b3e-c4585bef7332) |
-| [TCS-7447 · Minimax sample complexity of proper agnostic online reinforcement learning](https://vaclavrozhon.github.io/atlas/#TCS-7447) | [Answer criterion](https://prove2.me/theorems/6f5d991c-2dec-54ae-81dd-f4c57fc00b38) |
+| [TCS-7447 · Fixed-accuracy proper online reinforcement learning with spanning capacity](https://vaclavrozhon.github.io/atlas/#TCS-7447) | [Theorem](https://prove2.me/theorems/b2339bb7-dc37-5698-b280-83e9bd28449c) |
 
 ## Cryptography
 
@@ -625,7 +625,7 @@ The links below were checked without signing in. The Lean and English texts were
 |---|---|
 | [TCS-0672 · Efficient characterization of instance-optimal identity testing](https://vaclavrozhon.github.io/atlas/#TCS-0672) | [Theorem](https://prove2.me/theorems/310afc35-ab23-59cb-844d-a4be79f4df49) |
 | [TCS-0848 · Polynomial-query submodularity testing](https://vaclavrozhon.github.io/atlas/#TCS-0848) | [Theorem](https://prove2.me/theorems/930893ca-d98d-5fa7-83b6-56f9f806eac6) |
-| [TCS-1029 · Sharp graph-removal bounds for fixed patterns](https://vaclavrozhon.github.io/atlas/#TCS-1029) | [Answer criterion](https://prove2.me/theorems/508a6236-ebad-5e5a-93f8-ebe7627f7898) |
+| [TCS-1029 · A quasipolynomial bound for triangle removal](https://vaclavrozhon.github.io/atlas/#TCS-1029) | [Theorem](https://prove2.me/theorems/e693f087-c375-5e19-b1a3-3e1ccdbaeb24) |
 | [TCS-1033 · Polynomial testability versus distance estimation](https://vaclavrozhon.github.io/atlas/#TCS-1033) | [Theorem](https://prove2.me/theorems/1f2fed7c-e9d1-5b00-9e6e-2048f654372b) |
 | [TCS-3906 · Linear-in-state-count symmetric Markov-chain identity testing](https://vaclavrozhon.github.io/atlas/#TCS-3906) | [Theorem](https://prove2.me/theorems/1541a961-33aa-5caa-a212-2ad9121fa14d) |
 | [TCS-4376 · Planar graphs from local neighborhoods](https://vaclavrozhon.github.io/atlas/#TCS-4376) | [Theorem](https://prove2.me/theorems/eb6ca652-925d-5dea-8239-14d4aad4f01d) |
@@ -638,7 +638,7 @@ The links below were checked without signing in. The Lean and English texts were
 
 | Card | Prove2Me |
 |---|---|
-| [TCS-0441 · Characterizing CSP languages with linear non-redundancy](https://vaclavrozhon.github.io/atlas/#TCS-0441) | [Answer criterion](https://prove2.me/theorems/c651a66b-72cf-5946-a616-4f82bb44d3fb) |
+| [TCS-0441 · Linear non-redundancy for the BCK predicate](https://vaclavrozhon.github.io/atlas/#TCS-0441) | [Theorem](https://prove2.me/theorems/82e37013-dae0-5ed6-bd77-aba208bfedd2) |
 | [TCS-1807 · Dichotomy for finite-domain restricted CSPs](https://vaclavrozhon.github.io/atlas/#TCS-1807) | [Theorem](https://prove2.me/theorems/25270505-c0f9-5cdd-b8ee-89a27c79a1d3) |
 | [TCS-3678 · Polynomial-time tractability testing for core crisp CSP languages](https://vaclavrozhon.github.io/atlas/#TCS-3678) | [Theorem](https://prove2.me/theorems/eab28f2c-a2ac-5c8c-91c2-59af91d8ee35) |
 | [TCS-4876 · Algorithmic threshold for random k-SAT](https://vaclavrozhon.github.io/atlas/#TCS-4876) | [Theorem](https://prove2.me/theorems/3a83ae48-f863-5a39-bb4b-d0e01edc01b4) |
@@ -646,7 +646,7 @@ The links below were checked without signing in. The Lean and English texts were
 | [TCS-6636 · Bodirsky–Pinsker conjecture](https://vaclavrozhon.github.io/atlas/#TCS-6636) | [Theorem](https://prove2.me/theorems/b6c64d08-2ba4-5800-a279-edd91b418be9) |
 | [TCS-6637 · Constant-colour polynomial-time colouring of 3-colourable graphs](https://vaclavrozhon.github.io/atlas/#TCS-6637) | [Theorem](https://prove2.me/theorems/0ffb44bc-eb7f-5bb9-9497-d4a8ffc11ea9) |
 | [TCS-6675 · Search-to-decision equivalence for finite promise CSPs](https://vaclavrozhon.github.io/atlas/#TCS-6675) | [Theorem](https://prove2.me/theorems/1c3c61f8-32c9-502b-8abc-06a481138f0d) |
-| [TCS-6748 · Boolean decision-Holant dichotomy](https://vaclavrozhon.github.io/atlas/#TCS-6748) | [Answer criterion](https://prove2.me/theorems/e1541ecd-eee1-590f-b496-b41ccc4f681a) |
+| [TCS-6748 · Polynomial-time Boolean edge CSP for delta-matroid relations](https://vaclavrozhon.github.io/atlas/#TCS-6748) | [Theorem](https://prove2.me/theorems/b3515547-b3c3-585a-affa-b632efa2d108) |
 | [TCS-7116 · Universal representation of NP by $\omega$-categorical CSPs](https://vaclavrozhon.github.io/atlas/#TCS-7116) | [Theorem](https://prove2.me/theorems/5718e7fb-b4ea-5ee4-ba04-8d967b6c58ef) |
 
 ## Database theory and finite model theory
