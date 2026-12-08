@@ -219,7 +219,7 @@ run_cmd do
     ``AtlasA.TCS5904,
     ``AtlasA.TCS7408,
     ``AtlasA.TCS7410,
-    ``AtlasA.TCS5651,
+    ``AtlasA.goodForMDPRecognitionClass,
     ``AtlasA.TCS7412,
     ``AtlasA.TCS0138,
     ``AtlasA.TCS0136,
@@ -242,7 +242,7 @@ run_cmd do
     ``AtlasA.TCS6644,
     ``AtlasA.TCS7428,
     ``AtlasA.Families.DataUniverse.TCS6112,
-    ``AtlasA.CKA.TCS6359,
+    ``AtlasA.CKA.semanticOrderDecidable,
     ``AtlasA.CDCL.TCS7239,
     ``AtlasA.TCS7418,
     ``AtlasA.TCS7432,
@@ -330,7 +330,7 @@ run_cmd do
     ``Atlas500.B.tcs5443,
     ``Atlas500.B.tcs1573,
     ``Atlas500.B.tcs4592,
-    ``Atlas500.B.Extended.halfspaceIntersections,
+    ``Atlas500.B.tcs5088,
     ``Atlas500.B.tcs7293,
     ``Atlas500.B.tcs2336,
     ``Atlas500.B.tcs5011,
@@ -395,7 +395,7 @@ run_cmd do
     ``Atlas500.B.tcs4811,
     ``Atlas500.B.tcs4927,
     ``Atlas500.B.tcs4894,
-    ``Atlas500.B.Determinacy.tcs6646,
+    ``Atlas500.B.Determinacy.martinsConjecture,
     ``Atlas500.B.tcs6685,
     ``Atlas500.B.tcs6647,
     ``Atlas500.B.tcs6648,
@@ -468,7 +468,7 @@ run_cmd do
     ``Atlas500.GroupC.TCS6577,
     ``Atlas500.GroupC.TCS6640,
     ``Atlas500.GroupC.TCS6676,
-    ``Atlas500.GroupC.TCS7319,
+    ``Atlas500.GroupC.calibrationExponent,
     ``Atlas500.GroupC.TCS7473,
     ``Atlas500.GroupC.TCS7478,
     ``Atlas500.GroupC.TCS7479,
@@ -650,7 +650,11 @@ run_cmd do
   let supportingTheorems := #[
     ``TCS500.Full.D.traceNoOfSuperpolynomial,
     ``AtlasA.Starling.decodePair_eq_some_iff,
-    ``AtlasA.Starling.convertible_iff_common_reduct]
+    ``AtlasA.Starling.convertible_iff_common_reduct,
+    ``AtlasA.CKA.semanticOrderDecidable_iff,
+    ``Atlas500.B.Extended.cubeLearning_iff,
+    ``Atlas500.B.Determinacy.martinsConjecture_iff,
+    ``Atlas500.GroupC.calibrationExponent_iff]
   for name in targets ++ supportingTheorems do
     let deps ← collectAxioms name
     for dep in deps do

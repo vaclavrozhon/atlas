@@ -54,4 +54,20 @@ inductive Der {a} : E a → E a → Prop
 def TCS6359 (decidableAnswer completeAnswer : Bool) :=
   (decidableAnswer=true ↔ Recursive (fun z => ∃ (a : Nat) (x y : E a), z=codeNat a++pair x.code y.code ∧ leSemantic x y)) ∧
   (completeAnswer=true ↔ ∀ (a : Nat) (x y : E a), leSemantic x y → Der (.add x y) y)
+
+/-- Decidability of refinement for terms with both iterations. The machine reads
+the alphabet size followed by a pair of coded expressions and rejects malformed inputs. -/
+def semanticOrderDecidable : Prop :=
+  Recursive (fun z => ∃ (a : Nat) (x y : E a),
+    z = codeNat a ++ pair x.code y.code ∧ leSemantic x y)
+
+theorem semanticOrderDecidable_iff :
+    semanticOrderDecidable ↔ ∃ completeAnswer, TCS6359 true completeAnswer := by
+  classical
+  let C := ∀ (a : Nat) (x y : E a), leSemantic x y → Der (.add x y) y
+  constructor
+  · intro h
+    exact ⟨decide C, ⟨fun _ => h, fun _ => rfl⟩, decide_eq_true_iff⟩
+  · rintro ⟨_, h, _⟩
+    exact h.mp rfl
 end AtlasA.CKA

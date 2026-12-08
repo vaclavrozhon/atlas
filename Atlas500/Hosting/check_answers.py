@@ -67,12 +67,18 @@ def checks(project, scratch):
         altered["arguments"]["answer"]["term"] = module + "." + term
         rejection(lambda: run(altered, review_only=True), reason)
 
-    both = {"card_id": "TCS-6359", "arguments": {
-        "decidableAnswer": {**arg, "term": True}, "completeAnswer": {**arg, "term": False}}}
-    booleans = run(both, "GroupA.Pomsets", review_only=True)
-    assert [x["term"] for x in booleans["record"]["arguments"]] == ["Bool.true", "Bool.false"]
-    assert booleans["decision"] == "admitted"
-    assert "Bool.true Bool.false" in run(both, "GroupA.Pomsets")["problems"][0]["formal_statement"]
+    plan = json.loads((request.HERE / "import-plan.json").read_text())
+    direct = [row for row in plan["cards"] if "public_formulation" in row]
+    assert {row["id"] for row in direct} == {"TCS-5088", "TCS-6359", "TCS-6646"}
+    for row in direct:
+        key, host = row["id"], row["local"]["import"]
+        page = request.render(key, revision, host)["problems"][0]
+        assert page["formal_statement"].endswith(f" : {row['local']['declaration']} := by sorry")
+        public = row["public_formulation"]
+        published = request.render(key, revision, public["import"])["problems"][0]
+        assert published["preamble"] == "import " + public["import"]
+        assert published["formal_statement"].endswith(f" : {public['goal']} := by sorry")
+        rejection(lambda: run({"card_id": key, "arguments": {}}, host), "only to declarations with answer arguments")
     literal = {"card_id": "TCS-7358", "arguments": {"answer": {"literal": {"numerator": 6, "denominator": 4}}}}
     quick = run(literal, review_only=True)
     assert quick["decision"] == "admitted"
@@ -91,7 +97,7 @@ def checks(project, scratch):
     assert result["locally_verified"] and result["proof_axioms"] == []
     rejection(lambda: candidate.check_proof(local, project, module, module + ".wrong"), "positive instantiated goal")
     rejection(lambda: candidate.check_proof(local, project, module, module + ".unfinished"), "sorryAx")
-    print("Verified candidate admission, positive staging, Boolean order, model pinning, evidence binding, "
+    print("Verified candidate admission, positive staging, direct propositions, model pinning, evidence binding, "
           "typed terms, circular/axiomatic rejection and positive proof controls.")
 
 
@@ -99,7 +105,7 @@ def every_signature(project, scratch, plan=None):
     if plan is None:
         plan = json.loads((request.HERE / "import-plan.json").read_text())
     rows = [row for row in plan["cards"] if row["role"] != "proposition"]
-    assert len(rows) == 34
+    assert len(rows) == 31
     modules = sorted({row["local"]["import"] for row in rows} | {"GroupB.BBWitnessCheck"})
     candidate.run(["lake", "build", *["+" + m for m in modules]], project)
     file = scratch / "EveryAnswer.lean"
@@ -135,7 +141,7 @@ def every_signature(project, scratch, plan=None):
     expected = [[[a["name"], a["type"]] for a in row["arguments"]] for row in rows]
     if signatures != expected or not any(line.startswith("TCS500-BB6 ") for line in lines):
         raise AssertionError("Compiled signatures, candidate arguments or concrete Busy Beaver table differ from the plan.")
-    print(f"Verified typed candidate applications for all {len(rows)} answer checkers, including the three Boolean checkers.")
+    print(f"Verified typed candidate applications for all {len(rows)} answer checkers.")
 
 
 if __name__ == "__main__":

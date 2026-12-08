@@ -15,7 +15,8 @@ RESERVED = {
     "TCS-6785": ["AtlasA.spannerExponent"],
     "TCS-7358": ["AtlasA.steinerOptRatio"],
     "TCS-5407": ["Atlas500.B.MatroidOracle.optimum"],
-    "TCS-5651": ["AtlasA.parityRecognition", "AtlasA.buchiRecognition"],
+    "TCS-7319": ["Atlas500.GroupC.TCS7319"],
+    "TCS-5651": ["AtlasA.buchiRecognition"],
 }
 
 

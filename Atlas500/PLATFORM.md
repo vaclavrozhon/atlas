@@ -35,19 +35,18 @@ We screened all 60 index shards across the three Lean environments in the Decemb
 
 ## Handoff for all 500 cards
 
-The import plan contains one entry per card, with its local import root, Lean module, fully qualified declaration, proof goal and semantic review status. Of the 500 goals, 466 are closed propositions, three take one or two Boolean answers and 31 take another type of submitted answer. Existing catalog theorems and transferable proofs appear as separate comparisons. [Machine-readable import plan](Hosting/import-plan.json) · [Review findings for each card](semantic-review.json)
+The import plan contains one entry per card, with its local import root, Lean module, fully qualified declaration, proof goal and semantic review status. Of the 500 goals, 469 are closed propositions and 31 take a proposed answer. Existing catalog theorems and transferable proofs appear as separate comparisons. [Machine-readable import plan](Hosting/import-plan.json) · [Review findings for each card](semantic-review.json)
 
-All 500 TCS500 cards have verified public pages on Prove2Me. The 466 theorem pages accept proofs and disproofs. Each of the remaining 34 pages defines the criterion that a proposed answer must satisfy. [All 500 direct links](PROVE2ME.md) · [Browse on Prove2Me](https://prove2.me/formalpedia?q=tcs500cards)
+All 500 TCS500 cards have verified public pages on Prove2Me. The 469 theorem pages accept proofs and disproofs. Each of the remaining 31 pages defines the criterion that a proposed answer must satisfy. [All 500 direct links](PROVE2ME.md) · [Browse on Prove2Me](https://prove2.me/formalpedia?q=tcs500cards)
 
 The earlier private pilot covered the Černý and complete positive EFX statements. Both authenticated jobs reached `PUBLISHED` with private visibility on December 6, 2026 in Pacific time (December 7 UTC), in the Lean 4.33.1 environment pinned below. Each submission kept the fixture’s imports and proposition and used a separate test theorem name. Local Lean checks also verified the full upstream imports and agreement with the benchmark formulations. The two test jobs used the fixtures linked here. [Černý payload](../Cerny/Hosting/problem.json) · [EFX payload](../EFX/problem.json)
 
 | Goal role | How to use it |
 |---|---|
 | Proposition | Open the card’s theorem page to submit a proof of the displayed proposition or a disproof via its negation. |
-| Decision answer checker | Supply the indicated Boolean answer or answers, then prove the instantiated predicate. On TCS-6646, for example, the two Boolean values express different assertions relative to models of the background theory. |
 | Submitted answer checker | Review the proposed number, function, class or witness against the original answer criterion. Substitute those Lean terms for the named placeholders and prove the resulting proposition. An explicit answer is part of the submission. |
 
-TCS-5651 illustrates the need for the last step. The card asks for two independently specified complexity classes. Giving each recognition language its own reduction lower cone makes completeness automatic, and the card explicitly excludes that choice. The same principle applies to submitting a defining infimum as its own numerical estimate. [TCS-5651 criterion](https://vaclavrozhon.github.io/atlas/index.html#TCS-5651)
+TCS-5651 illustrates the need for the last step. The card asks for one independently specified complexity class. Defining the class as the reduction cone of Büchi good-for-MDP recognition would make completeness automatic and fails the card’s admission criterion. The same principle applies to submitting a defining infimum as its own numerical estimate. [TCS-5651 criterion](https://vaclavrozhon.github.io/atlas/index.html#TCS-5651)
 
 The main Lake project uses Lean 4.30.0. The pilot files have their own import roots, including several modules named `Card`. Run the following from `Atlas500/` to check the plan against the built declarations and the current per-card review. The checker reflects answer types and their argument order from Lean and tests representative positive, negative and answer-dependent goal shapes.
 
@@ -71,7 +70,7 @@ python3 Hosting/request.py TCS-0001 --env "$MATHLIB_REV" --host-module "$HOST_MO
 
 ### Admitting a proposed answer
 
-The 34 answer checkers take the proposed objects as arguments. For a Boolean classifier, record each choice as a JSON literal `true` or `false`. For a concrete real or rational value use `"literal": {"numerator": 3, "denominator": 2}`. On the optional Ramsey-limit answer, `"literal": null` selects nonconvergence. For a symbolic value, function, class or witness, put the term in a separate compiled Lean definition and supply its name. This accepts real numbers, dependent functions, complexity classes and finite witnesses with their declared types. Named symbolic answers include their mathematical specification and evidence of independent construction. Keep the proof file separate. Concrete literals and fully reduced BB(6) tables need only their value or definition name.
+The 31 answer checkers take proposed numbers, functions, complexity classes or witnesses as arguments. For a concrete real or rational value use `"literal": {"numerator": 3, "denominator": 2}`. On the optional Ramsey-limit answer, `"literal": null` selects nonconvergence. For a symbolic value, function, class or witness, put the term in a separate compiled Lean definition and supply its name. This accepts real numbers, dependent functions, complexity classes and finite witnesses with their declared types. Named symbolic answers include their mathematical specification and evidence of independent construction. Keep the proof file separate. Concrete literals and fully reduced BB(6) tables need only their value or definition name.
 
 For example, a contributor exploring a numerical estimate on TCS-7358 could compile the following proposal in `SteinerCandidate.lean`. This example exercises the interface; its correctness is an open proof obligation.
 

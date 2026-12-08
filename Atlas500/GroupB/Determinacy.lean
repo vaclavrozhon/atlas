@@ -113,4 +113,11 @@ def conjecture {A} (M : Model A) (a : Arithmetic M) :=
 /-- A negative submission must refute the conjecture in every allowed universe. -/
 def tcs6646 (answer : Bool) : Prop := ∀ (A : Type) (M : Model A), zf M → ∀ a : Arithmetic M,
   DC M → AD M a → (conjecture M a ↔ answer = true)
+
+/-- The two parts of Martin's conjecture hold internally in every model of ZF + DC + AD. -/
+def martinsConjecture : Prop :=
+  ∀ (A : Type) (M : Model A), zf M → ∀ a : Arithmetic M, DC M → AD M a → conjecture M a
+
+theorem martinsConjecture_iff : martinsConjecture ↔ tcs6646 true := by
+  simp [martinsConjecture, tcs6646]
 end Atlas500.B.Determinacy

@@ -52,8 +52,12 @@ def completeFor (C : Lang → Prop) (L : Lang) := C L ∧ ∀ X, C X → Reducti
 def parityRecognition : Lang := fun x => ∃ (a n : Nat) (A : OmegaAut a n), 0<a ∧ x=A.code ∧ A.GFG
 def buchiRecognition : Lang := fun x => ∃ (a n : Nat) (A : OmegaAut a n), 0<a ∧ x=A.code ∧
   (∀ i l j, A.trans i l j=true → A.pri i l j≤1) ∧ ∀ (s u : Nat) (M : MDP a s u), semValue M A=synValue M A
-/-- The two class predicates are the independently specified inputs of an
-answer. Each needs both an upper bound and reductions for all its members. -/
+/-- Original two-language answer criterion for the earlier edition. -/
 def TCS5651 (parityClass büchiClass : Lang → Prop) :=
   completeFor parityClass parityRecognition ∧ completeFor büchiClass buchiRecognition
+
+/-- The submitted class must contain Büchi good-for-MDP recognition, and
+every language in the class must reduce to recognition in polynomial time. -/
+def goodForMDPRecognitionClass (büchiClass : Lang → Prop) : Prop :=
+  completeFor büchiClass buchiRecognition
 end AtlasA

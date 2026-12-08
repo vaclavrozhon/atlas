@@ -123,6 +123,10 @@ supporting_theorems = [
     "TCS500.Full.D.traceNoOfSuperpolynomial",
     "AtlasA.Starling.decodePair_eq_some_iff",
     "AtlasA.Starling.convertible_iff_common_reduct",
+    "AtlasA.CKA.semanticOrderDecidable_iff",
+    "Atlas500.B.Extended.cubeLearning_iff",
+    "Atlas500.B.Determinacy.martinsConjecture_iff",
+    "Atlas500.GroupC.calibrationExponent_iff",
 ]
 audit = [*(f"import {name}" for name in sorted(modules)), "import Lean.Util.CollectAxioms", "import Lean.Elab.Command",
          "", "open Lean", "", "set_option maxRecDepth 8192", "set_option maxHeartbeats 0", "", "/- The list is generated from the reviewed card IDs. -/", "run_cmd do",

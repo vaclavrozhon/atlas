@@ -62,6 +62,18 @@ def calCost (T : ℕ) := sInf {r : ℝ | ∃ (m : ℕ) (p : Fin m ↪ ℝ) (A : 
 def TCS7319 (a : ℝ) : Prop := a = sInf {r : ℝ | ∀ ε : ℝ, 0 < ε → ∃ N : ℕ,
   ∀ T ≥ max 2 N, Real.log (1+calCost T)/Real.log T ≤ r+ε}
 
+/-- Absolute accuracy for a submitted value of the sequential binary calibration exponent. -/
+def calibrationExponent (a : ℝ) : Prop :=
+  ∃ e : ℝ, TCS7319 e ∧ |a - e| ≤ 1 / 100
+
+theorem calibrationExponent_iff {a e : ℝ} (h : TCS7319 e) :
+    calibrationExponent a ↔ |a - e| ≤ 1 / 100 := by
+  constructor
+  · rintro ⟨v, hv, bound⟩
+    have eq : v = e := hv.trans h.symm
+    exact eq ▸ bound
+  · exact fun bound => ⟨e, h, bound⟩
+
 def insertGap (h : ℕ) : ℕ → List ℕ → ℕ → List ℕ × ℕ
   | 0,L,_ => (L,0)
   | t+1,L,j =>

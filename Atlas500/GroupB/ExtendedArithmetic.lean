@@ -96,5 +96,14 @@ def gaussianIntersections : Prop := ∃ (P : List ArithmeticMachine.Instruction)
     riskG target (evalTest g o)≤1/(t:ℝ))) ≥ 2/3
 def halfspaceIntersections (gaussianAnswer cubeAnswer : Bool) : Prop :=
   (gaussianAnswer=true ↔ gaussianIntersections) ∧ (cubeAnswer=true ↔ Learn halfInter id true true false 3)
+
+theorem cubeLearning_iff :
+    tcs5088 ↔ ∃ gaussianAnswer, halfspaceIntersections gaussianAnswer true := by
+  classical
+  constructor
+  · intro h
+    exact ⟨decide gaussianIntersections, decide_eq_true_iff, ⟨fun _ => h, fun _ => rfl⟩⟩
+  · rintro ⟨_, _, h⟩
+    exact h.mp rfl
 end
 end Atlas500.B.Extended

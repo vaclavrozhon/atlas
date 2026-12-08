@@ -42,6 +42,9 @@ def render(card_id, env, host_module, *, answer=None, approval=None, review_only
     name = "TCS500.Atlas." + card_id.replace("-", "")
     imports = [host_module]
     goal = declaration
+    public = entry.get("public_formulation")
+    if public and host_module == public["import"]:
+        goal = public["goal"]
     description = ""
     if checking:
         if review_only and approval is not None:
