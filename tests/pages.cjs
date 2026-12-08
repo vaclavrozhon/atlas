@@ -352,6 +352,13 @@ const {pathToFileURL}=require('node:url');
       assert(notice.includes(source.disposition === 'archived' ? 'archived' : 'reserve'));
       assert.equal(await history.getByRole('link', {name:'Read the previous statement'}).getAttribute('href'), source.url);
       assert.equal(new URL(page.url()).hash, '#'+id);
+      if (source.disposition === 'archived') {
+        assert(notice.includes(source.reason));
+        await history.getByRole('link', {name: new RegExp(source.replacement)}).click();
+        await page.waitForSelector('#'+source.replacement+' .card-toggle[aria-expanded="true"]');
+        assert.equal(new URL(page.url()).hash, '#'+source.replacement);
+        assert(!(await history.innerText()).includes(source.reason));
+      }
     }
     const linked = catalog.cards.filter(card => card.lean);
     assert.equal(linked.length, 500);

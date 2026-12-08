@@ -65,7 +65,7 @@ assert former.keys().isdisjoint(ids | aliases.keys())
 for key, value in former.items():
     assert key in value['url']
     if value['disposition'] == 'archived':
-        assert key not in selection
+        assert key not in selection and value['replacement'] in ids and value['reason'].strip()
     else:
         assert value['disposition'] == 'reserve' and selection[key]['color'] == 'yellow'
 assert former['TCS-6359']['disposition'] == 'archived'

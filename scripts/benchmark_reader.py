@@ -52,6 +52,12 @@ def benchmark(data, now, historical):
         meta['former_card_sources'][identifier] = dict(
             title=record['title'], disposition=record['disposition'],
             url=f'https://github.com/vaclavrozhon/atlas/blob/{revision}/data/cards/{identifier}.json')
+        if record['disposition'] == 'archived':
+            replacement = record['replacement']
+            if replacement not in ids or not record['reason'].strip():
+                raise ValueError(f'Archived card {identifier} needs a reason and active replacement')
+            meta['former_card_sources'][identifier].update(
+                reason=record['reason'], replacement=replacement)
     release = json.loads(LEAN_RELEASE.read_text())
     meta['lean'] = attach_targets(cards, data['shared_definitions'], release)
     by_id = {c['id']: c for c in data['cards']}

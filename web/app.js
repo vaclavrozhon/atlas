@@ -132,6 +132,7 @@
     const count = [area, solution, subset].filter(Boolean).length;
     $('filter-count').textContent = count ? '(' + count + ')' : '';
     $('clear').hidden = !count && !query;
+    delete $('result-count').dataset.outsideBenchmark;
     $('result-count').parentElement.classList.toggle('unfiltered', !count && !query);
     $('result-count').textContent = state.matches.length.toLocaleString('en') + (state.matches.length === 1 ? ' problem' : ' problems');
     $('empty').hidden = Boolean(state.matches.length);
@@ -168,6 +169,7 @@
     return true;
   }
   function openHash(scroll = true) {
+    if ($('result-count').dataset.outsideBenchmark) filter(false);
     let id = location.hash.slice(1);
     if (!/^TCS-\d+$/.test(id)) return;
     if (!byId.has(id)) {
@@ -183,10 +185,19 @@
     }
     if (!go(id, scroll)) {
       const count = $('result-count'), former = data.meta.former_card_sources?.[id];
+      count.dataset.outsideBenchmark = 'true';
       count.parentElement.classList.remove('unfiltered');
       if (former) {
-        const change = former.disposition === 'archived' ? ' was archived after a selection correction. ' : ' moved to the reserve. ';
-        count.innerHTML = esc(former.title) + change + urlLink(former.url, 'Read the previous statement') + '.';
+        const previous = urlLink(former.url, 'Read the previous statement');
+        if (former.disposition === 'archived') {
+          const replacement = byId.get(former.replacement);
+          count.innerHTML = esc(former.title) + ' was archived after a selection correction. ' +
+            esc(former.reason) + ' ' + previous + '. Its replacement is <a href="#' +
+            encodeURIComponent(replacement.id) + '">' + esc(replacement.title) +
+            ' (' + esc(replacement.id) + ')</a>.';
+        } else {
+          count.innerHTML = esc(former.title) + ' moved to the reserve. ' + previous + '.';
+        }
       } else {
         count.textContent = 'This problem is outside the benchmark. Showing ' + state.matches.length + ' problems.';
       }
