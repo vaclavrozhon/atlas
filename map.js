@@ -9,6 +9,7 @@
   const norm=s=>math.plain(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const active=c=>c?.selection?.color==='green';
   const number=n=>n.toLocaleString('en');
+  const problemLabel=card=>card.number ? '#'+card.number : card.id;
   const solution=window.ATLAS_SOLUTION;
   const styles=getComputedStyle(canvas),colors={};
   for(const [key,label] of Object.entries(solution.labels)){
@@ -20,7 +21,7 @@
   let data=window.TCS_ATLAS,nodes=[],links=[],byId=new Map(),areas=new Map(),neighbors=new Map();
   let width=1,height=1,transform=d3.zoomIdentity,simulation=null,hovered=null,pinned=false,dragging=false;
   let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,hideTimer=0,initial=true,warming=false;
-  let category='',query='',matches=new Set(),resultsLimit=25,fetching=false,disposed=false;
+  let category='',query='',matches=new Set(),matchingNodes=[],resultsLimit=25,fetching=false,disposed=false;
   const selection=d3.select(canvas),preview=$('map-preview');
   function savedDescription(card){
     const sentences=card.working_summary?.sentences;
@@ -74,7 +75,7 @@
     if(changed||preview.hidden){
       const c=node.card,a=areas.get(c.area),description=savedDescription(c);
       preview.dataset.id=c.id;
-      $('map-preview-meta').textContent=c.id+' · '+(a?.label||c.area)+' · '+solution.labels[node.status];
+      $('map-preview-meta').textContent=problemLabel(c)+' · '+(a?.label||c.area)+' · '+solution.labels[node.status];
       $('map-preview-title').textContent=c.title;
       $('map-preview-text').innerHTML=math.paragraphs(description.text);
       math.render($('map-preview-title'));
@@ -137,8 +138,9 @@
       for(const n of nodes){
         if(!adjacent.has(n.id)||transform.k<.65)continue;
         const x=transform.applyX(n.x)+9,y=transform.applyY(n.y)+3;
-        if(x<0||x>width-90||y<0||y>height)continue;
-        ctx.fillStyle='#fafbf8e8';ctx.fillRect(x-2,y-11,68,15);ctx.fillStyle='#566459';ctx.fillText(n.id,x,y);
+        const label=problemLabel(n.card),labelWidth=ctx.measureText(label).width+5;
+        if(x<0||x>width-labelWidth||y<0||y>height)continue;
+        ctx.fillStyle='#fafbf8e8';ctx.fillRect(x-2,y-11,labelWidth,15);ctx.fillStyle='#566459';ctx.fillText(label,x,y);
       }
     }
     placePreview();
@@ -163,7 +165,11 @@
     selection.call(zoom.transform,d3.zoomIdentity.translate(width/2-k*(minX+maxX)/2,height/2+10-k*(minY+maxY)/2).scale(k));
   }
   function focusProblem(id){
-    const n=byId.get(id)||nodes.find(node=>(node.card.permalink_aliases||node.card.merged_from)?.includes(id));if(!n)return false;
+    const requested=solution.problemNumber(id);
+    const n=requested===null
+      ? byId.get(id)||nodes.find(node=>(node.card.permalink_aliases||node.card.merged_from)?.includes(id))
+      : nodes.find(node=>node.card.number===requested);
+    if(!n)return false;
     const k=Math.max(transform.k,1.35);
     const x=width>760?width*.35:width*.5,y=height*.4;
     selection.call(zoom.transform,d3.zoomIdentity.translate(x-k*n.x,y-k*n.y).scale(k));
@@ -178,18 +184,26 @@
     schedule();
   }
   function resultList(){
-    const filtered=nodes.filter(n=>matches.has(n.id));
+    const filtered=matchingNodes;
     $('map-results-panel').hidden=!query&&!category;
     $('map-result-count').textContent=number(filtered.length)+(filtered.length===1?' matching problem':' matching problems')+(filtered.length?'':' — try another search.');
-    $('map-results').innerHTML=filtered.slice(0,resultsLimit).map(n=>'<li><button type="button" data-problem="'+esc(n.id)+'"><small>'+esc(n.id)+'</small>'+esc(n.card.title)+'</button></li>').join('');
+    $('map-results').innerHTML=filtered.slice(0,resultsLimit).map(n=>'<li><button type="button" data-problem="'+esc(n.id)+'"><small>'+esc(problemLabel(n.card))+'</small>'+esc(n.card.title)+'</button></li>').join('');
     $('map-more').hidden=filtered.length<=resultsLimit;
     $('map-clear').hidden=!query&&!category;
     math.render($('map-results'));
   }
+  function refreshMatches(){
+    const requested=solution.problemNumber(query);
+    // Keep the simulation's node order stable while navigating in catalogue order.
+    matchingNodes=nodes.filter(n=>(!category||n.card.area===category)&&
+      (requested===null ? n.search.includes(query) : n.card.number===requested))
+      .sort((a,b)=>a.card.number-b.card.number);
+    matches=new Set(matchingNodes.map(n=>n.id));
+    resultList();
+  }
   function filter(){
     category=$('map-category').value;query=norm($('map-search').value.trim());resultsLimit=25;
-    matches=new Set(nodes.filter(n=>(!category||n.card.area===category)&&(!query||n.search.includes(query))).map(n=>n.id));
-    resultList();hidePreview();schedule();
+    refreshMatches();hidePreview();schedule();
   }
   function buildControls(){
     const counts=d3.rollup(nodes,v=>v.length,n=>n.card.area);
@@ -197,7 +211,7 @@
     $('map-category').value=areas.has(category)?category:'';category=$('map-category').value;
     $('map-stats').textContent=number(nodes.length)+' problems · '+number(links.length)+' connections';
     canvas.setAttribute('aria-label',`Interactive network of ${nodes.length} problems and ${links.length} related-problem connections`);
-    matches=new Set(nodes.filter(n=>(!category||n.card.area===category)&&(!query||n.search.includes(query))).map(n=>n.id));resultList();
+    refreshMatches();
   }
   function applyCatalogue(next){
     if(next?.meta?.scope!=='TCS500'||!Array.isArray(next.cards)||!Array.isArray(next.areas)||next.cards.some(c=>!active(c)))return false;
@@ -272,7 +286,7 @@
   $('map-pause').addEventListener('click',()=>{paused=!paused;motionButton();if(paused)simulation.stop();else{simulation.alpha(Math.max(simulation.alpha(),.2));resume();}});
   canvas.addEventListener('keydown',event=>{
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){
-      event.preventDefault();const list=nodes.filter(n=>matches.has(n.id));if(!list.length)return;
+      event.preventDefault();const list=matchingNodes;if(!list.length)return;
       let i=list.indexOf(hovered),step=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1;
       i=i<0?(step<0?list.length-1:0):(i+step+list.length)%list.length;focusProblem(list[i].id);
     }else if(event.key==='Enter'&&hovered){event.preventDefault();showPreview(hovered,true);$('map-preview-link').focus();}

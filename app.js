@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const math = window.ATLAS_MATH, definitions = window.ATLAS_DEFINITIONS;
   const state = {matches: []};
-  const {labels: statusLabels, status} = window.ATLAS_SOLUTION;
+  const {labels: statusLabels, status, problemNumber} = window.ATLAS_SOLUTION;
   let data, byId, labels, searchable, subsets, browsingOrder, fetching = false;
   const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normalize = text => math.plain(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -88,18 +88,18 @@
         '</div></details>';
     }
     if (related.length) html += '<details class="subdetail" data-section="related"><summary>Related problems (' + related.length + ')</summary><ul>' +
-      related.map(r => '<li><a href="#' + encodeURIComponent(r.id) + '">' + esc(r.title) + '</a></li>').join('') + '</ul></details>';
+      related.map(r => '<li><a href="#' + encodeURIComponent(r.id) + '">#' + r.number + ' · ' + esc(r.title) + '</a></li>').join('') + '</ul></details>';
     return html + '<div class="card-links"><a href="#' + encodeURIComponent(card.id) + '">Permalink</a><a href="map.html#' +
       encodeURIComponent(card.id) + '">View on map</a>' +
       (card.lean?.prove2me_url ? urlLink(card.lean.prove2me_url, 'Open on Prove2Me') : '') +
-      '<span>' + esc(card.id) + '</span></div>';
+      '</div>';
   }
   function renderCard(card) {
     const id = esc(card.id), key = status(card);
     return '<article class="problem-card" id="' + id + '"><div class="card-meta"><span class="category">' +
       esc(labels.get(card.area) || card.area) + '</span><span class="status ' + key + '">' + statusLabels[key] +
-      '</span></div><h2><button type="button" class="card-toggle" aria-label="' + esc(math.plain(card.title)) + '" aria-expanded="false" aria-controls="detail-' + id +
-      '"><span>' + esc(card.title) + '</span><span class="toggle-icon" aria-hidden="true"></span></button></h2>' +
+      '</span></div><h2><button type="button" class="card-toggle" aria-label="Problem ' + card.number + ' · ' + esc(math.plain(card.title)) + '" aria-expanded="false" aria-controls="detail-' + id +
+      '"><span><span class="problem-number">#' + card.number + '</span> ' + esc(card.title) + '</span><span class="toggle-icon" aria-hidden="true"></span></button></h2>' +
       '<div class="excerpt">' + math.paragraphs(summary(card)) + '</div><div class="card-detail" id="detail-' + id + '" hidden></div></article>';
   }
   function expand(el, opened) {
@@ -108,6 +108,14 @@
     body.hidden = !opened;
     if (opened && !body.hasChildNodes()) {
       body.innerHTML = detail(byId.get(el.id));
+      // Renumber references to other current problems in prose, without rewriting URLs or archived IDs.
+      const text = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      while (text.nextNode()) {
+        const node = text.currentNode;
+        if (node.data.includes('TCS-')) {
+          node.data = node.data.replace(/\bTCS-\d{4,}\b/g, id => byId.has(id) ? '#' + byId.get(id).number : id);
+        }
+      }
       math.render(body);
     }
   }
@@ -127,10 +135,12 @@
   function filter(sync = true) {
     const query = normalize($('search').value.trim());
     const area = $('area-filter').value, solution = $('solution-filter').value, subset = subsets.get($('selection-filter').value);
+    const requested = problemNumber(query);
     const terms = query.split(/\s+/).filter(Boolean);
     state.matches = browsingOrder.filter(c => (!area || c.area === area) && (!solution || status(c) === solution ||
       (solution === 'solved' && c.solution_assessment?.solved === true)) &&
-      (!subset || subset.has(c.id)) && terms.every(t => searchable.get(c.id).includes(t)));
+      (!subset || subset.has(c.id)) &&
+      (requested === null ? terms.every(t => searchable.get(c.id).includes(t)) : c.number === requested));
     const count = [area, solution, subset].filter(Boolean).length;
     $('filter-count').textContent = count ? '(' + count + ')' : '';
     $('clear').hidden = !count && !query;
@@ -173,6 +183,13 @@
   function openHash(scroll = true) {
     if ($('result-count').dataset.outsideBenchmark) filter(false);
     let id = location.hash.slice(1);
+    const requested = problemNumber(id);
+    if (requested !== null) {
+      const card = browsingOrder.find(c => c.number === requested);
+      if (!card) return;
+      id = card.id;
+      replaceURL(location.pathname + location.search + '#' + id);
+    }
     if (!/^TCS-\d+$/.test(id)) return;
     if (!byId.has(id)) {
       const successor = data.cards.find(card => (card.permalink_aliases || card.merged_from)?.includes(id));
@@ -191,8 +208,7 @@
           const replacement = byId.get(former.replacement);
           count.innerHTML = esc(former.title) + ' was archived after a selection correction. ' +
             esc(former.reason) + ' ' + previous + '. Its replacement is <a href="#' +
-            encodeURIComponent(replacement.id) + '">' + esc(replacement.title) +
-            ' (' + esc(replacement.id) + ')</a>.';
+            encodeURIComponent(replacement.id) + '">#' + replacement.number + ' · ' + esc(replacement.title) + '</a>.';
         } else {
           count.innerHTML = esc(former.title) + ' moved to the reserve. ' + previous + '.';
         }
@@ -219,12 +235,7 @@
     }
     byId = new Map(data.cards.map(c => [c.id, c]));
     labels = new Map(data.areas.map(a => [a.area, a.label]));
-    // Show a problem from each area before starting the next round, retaining the original order within it.
-    const groups = data.areas.map(a => data.cards.filter(c => c.area === a.area));
-    browsingOrder = [];
-    for (let i = 0; groups.some(group => group.length > i); i++) {
-      for (const group of groups) if (group[i]) browsingOrder.push(group[i]);
-    }
+    browsingOrder = [...data.cards].sort((a, b) => a.number - b.number);
     $('benchmark-title').textContent = data.cards.length + ' problems in theoretical computer science';
     const problemSets = $('selection-filter');
     problemSets.options[0].textContent = 'All ' + data.cards.length;
