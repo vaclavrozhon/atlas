@@ -19,6 +19,18 @@ const {pathToFileURL}=require('node:url');
     const greenCount=greenIds.length;
     const cards=page.locator('#cards > .problem-card');
     assert.deepEqual(await cards.evaluateAll(items=>items.map(card=>card.id).sort()),greenIds);
+    const ordered = [...catalog.cards].sort((a,b) => a.number - b.number);
+    assert.deepEqual(await cards.evaluateAll(items => items.map(c => [c.id,c.querySelector('.problem-number').innerText])),
+      ordered.map((c,i) => [c.id,'#'+(i+1)]));
+    for (const [query,number] of [['1',1],['#269',269],['TCS500 #500',500],['TCS-6508',269]]) {
+      await page.locator('#search').fill(query);
+      assert.deepEqual(await cards.evaluateAll(items => items.map(c => c.id)),[ordered[number-1].id]);
+    }
+    await page.goto(base+'#269');
+    await page.locator('#TCS-6508 .card-detail').waitFor({state:'visible'});
+    assert.equal(new URL(page.url()).hash,'#TCS-6508');
+    await page.goto(base);
+    await page.waitForSelector('.problem-card');
     assert.equal(await page.getByRole('button',{name:'Show more problems'}).count(),0);
     const found=await cards.evaluateAll(items=>{
       const target=items.findLast(card=>!card.querySelector('.card-toggle .katex'));
@@ -228,7 +240,7 @@ const {pathToFileURL}=require('node:url');
       ['Václav Rozhoň','https://vaclavrozhon.github.io/'],
     ]);
     await about.locator('summary').click();
-    await page.getByRole('button',{name:'P versus NP',exact:true}).click();
+    await page.getByRole('button',{name:'Problem 1 · P versus NP',exact:true}).click();
     const p=page.locator('#TCS-0001');
     assert.match(await p.innerText(),/<5% probability that a public solution exists/);
     assert(await p.getByRole('heading',{name:'Model & notation'}).isHidden());
@@ -274,7 +286,8 @@ const {pathToFileURL}=require('node:url');
       assert.equal(await page.locator('#cards #'+id).count(),0);
       if (source.disposition === 'archived') {
         assert(notice.includes(source.reason));
-        await history.getByRole('link', {name: new RegExp(source.replacement)}).click();
+        const replacement = catalog.cards.find(card => card.id === source.replacement);
+        await history.getByRole('link', {name: new RegExp('^#'+replacement.number+' · ')}).click();
         await page.waitForSelector('#'+source.replacement+' .card-toggle[aria-expanded="true"]');
         assert.equal(new URL(page.url()).hash, '#'+source.replacement);
         assert(!(await history.innerText()).includes(source.reason));

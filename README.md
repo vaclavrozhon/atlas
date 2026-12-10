@@ -29,6 +29,15 @@ reader, exports and benchmark selection. Pruning archives a card instead of
 erasing it; reactivation requires an explicit user request. See the
 [manifest](docs/MANIFEST.md) for this policy.
 
+## Problem numbers
+
+The reader, map, progress page and Prove2Me missions share the numbers in
+[data/problem_numbers.json](data/problem_numbers.json). They follow the original
+reading order, cycling through the categories. Filters preserve these numbers.
+When replacing a problem, assign its slot to its successor and retain every
+other number. Stable source IDs still identify the Lean statements and permalinks.
+For example, `#269` and `#TCS-6508` both open the deque conjecture.
+
 ## Everyday work
 
 Python 3.10+ and Make are sufficient for publication and data checks.

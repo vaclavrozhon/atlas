@@ -26,6 +26,10 @@ data = load('catalog.json')
 assert data['meta']['scope'] == 'TCS500' and data['meta']['total'] == len(ids)
 assert data['meta']['cutoff'] == '2026-01-01'
 assert {c['id'] for c in data['cards']} == ids and len(data['cards']) == len(ids)
+numbers = json.loads((ROOT / 'data/problem_numbers.json').read_text())
+assert sorted(numbers.values()) == list(range(1, 501))
+assert {c['id']: c['number'] for c in data['cards']} == numbers
+assert numbers['TCS-0001'] == 1 and numbers['TCS-6508'] == 269 and numbers['TCS-4894'] == 500
 assert 'TCS-0427' in ids and 'TCS-6527' not in ids
 assert 'historical_card_ids' not in data['meta']
 assert all(c['selection']['color'] == 'green' and c['area'] == c['selection']['area'] for c in data['cards'])
@@ -57,6 +61,7 @@ with (site/'catalog.csv').open(encoding='utf-8-sig', newline='') as f:
     csv_rows = {row['id']: row for row in csv.DictReader(f)}
 for card in data['cards']:
     lean = card.get('lean', {})
+    assert int(csv_rows[card['id']]['number']) == card['number']
     assert csv_rows[card['id']]['lean_url'] == lean.get('url', '')
     assert csv_rows[card['id']]['lean_declaration'] == lean.get('declaration', '')
     assert csv_rows[card['id']]['prove2me_url'] == lean['prove2me_url'] == hosted[card['id']]

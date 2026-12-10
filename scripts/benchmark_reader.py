@@ -25,7 +25,13 @@ def benchmark(data, now):
     ids = {c['id'] for c in cards}
     if not ids or len(cards) != len(ids):
         raise ValueError('The selection must contain distinct problems')
+    # A number belongs to a benchmark slot, independent of export or filter order.
+    numbers = json.loads((DATA / 'problem_numbers.json').read_text())
+    if (numbers.keys() != ids or not all(type(n) is int for n in numbers.values())
+            or sorted(numbers.values()) != list(range(1, 501))):
+        raise ValueError('problem_numbers.json must assign each selected problem one number from 1 to 500')
     for c in cards:
+        c['number'] = numbers[c['id']]
         c['area'] = c['selection']['area']
         aliases = c.get('merged_from', []) + covered[c['id']]
         if aliases:
@@ -70,7 +76,7 @@ def write_benchmark(site, data):
     cards, glossary = data['cards'], data['shared_definitions']
     atomic(site / 'catalog.json', jsdump(data))
     atomic(site / 'data.js', 'window.TCS_ATLAS=' + jsdump(data).replace('</', '<\\/') + ';\n')
-    fields = ['id', 'title', 'area', 'summary', 'formal', 'definitions', 'answer_criterion',
+    fields = ['id', 'number', 'title', 'area', 'summary', 'formal', 'definitions', 'answer_criterion',
               'lean_url', 'lean_declaration', 'prove2me_url', 'lean_proof_url', 'lean_proof_date', 'public_solution_likely', 'probability_solved', 'probability_solved_upper_bound',
               'reviewed_on', 'public_date', 'solution_url', 'references', 'related_problem_ids']
     rows = []

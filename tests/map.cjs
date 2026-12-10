@@ -39,6 +39,7 @@ const {pathToFileURL}=require('node:url');
         finite:m.nodes.every(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)),
         unchanged:m.data.cards.every(c=>(c.related_problem_ids||[]).every(id=>typeof id==='string')),
         first:active.find(c=>c.working_summary?.sentences?.length).id,
+        numbered:active.find(c=>c.number===2).id,
         summaries:active.every(c=>!c.working_summary?.sentences?.length||m.savedDescription(c).text.length>0)};
     });
     assert.equal(graph.nodes,graph.expected);assert.equal(graph.edges,graph.expectedEdges);assert.equal(graph.edges,graph.unique);
@@ -50,6 +51,18 @@ const {pathToFileURL}=require('node:url');
       const n=ATLAS_MAP.nodes.find(n=>n.id===id),t=ATLAS_MAP.transform,b=document.getElementById('map-canvas').getBoundingClientRect();
       return {x:b.x+t.applyX(n.x),y:b.y+t.applyY(n.y),worldX:n.x,worldY:n.y};
     },id);}
+    // A problem number has one exact match, even when other IDs contain the digit.
+    for(const term of ['#2','2','TCS500 #2',graph.numbered]){
+      await page.locator('#map-search').fill(term);
+      assert.equal(await page.locator('#map-results button').count(),1);
+      assert.equal(await page.locator('#map-results button').getAttribute('data-problem'),graph.numbered);
+      assert.equal(await page.locator('#map-results small').innerText(),'#2');
+    }
+    await page.locator('#map-search').press('Enter');
+    assert.equal(await page.locator('#map-preview').getAttribute('data-id'),graph.numbered);
+    assert.match(await page.locator('#map-preview-meta').innerText(),/^#2 · /);
+    assert.equal(await page.locator('#map-preview-link').getAttribute('href'),'index.html#'+graph.numbered);
+    await page.keyboard.press('Escape');
     // Search moves to the actual node; hovering then displays the unchanged summary.
     await page.locator('#map-search').fill(graph.first);
     assert.equal(await page.locator('#map-results button').count(),1);
@@ -90,6 +103,7 @@ const {pathToFileURL}=require('node:url');
     assert.match(await page.locator('#map-result-count').innerText(),/0 matching/);
     await page.locator('#map-clear').click();
     await page.locator('#map-canvas').focus();await page.keyboard.press('ArrowRight');
+    assert.match(await page.locator('#map-preview-meta').innerText(),/^#1 · /);
     assert(await page.locator('#map-preview').isVisible());await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(()=>document.activeElement.id),'map-preview-link');
     await page.keyboard.press('Escape');assert(await page.locator('#map-preview').isHidden());
@@ -140,7 +154,8 @@ const {pathToFileURL}=require('node:url');
     await mobile.screenshot({path:path.join(screenshots,'mobile.png')});
     // All assets and existing descriptions also work under file://.
     const offline=await browser.newPage({reducedMotion:'reduce'});offline.on('pageerror',e=>errors.push(e.message));
-    await offline.goto(pathToFileURL(path.join(site,'map.html')).href+'#'+graph.first);await offline.waitForFunction(()=>window.ATLAS_MAP?.ready);
+    await offline.goto(pathToFileURL(path.join(site,'map.html')).href+'#2');await offline.waitForFunction(()=>window.ATLAS_MAP?.ready);
+    assert.equal(await offline.locator('#map-preview').getAttribute('data-id'),graph.numbered);
     assert(await offline.locator('#map-preview').isVisible());assert.equal(await offline.evaluate(()=>ATLAS_MAP.nodes.length),graph.nodes);
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({nodes:graph.nodes,edges:graph.edges,screenshots,checks:['active graph and isolated nodes','deduplicated valid relationships','unchanged existing summaries','hover and pinned preview','node dragging','pan and zoom','search and category highlighting','keyboard navigation','formula fallback and escaped text','consistent live updates and deletions','empty graph','mobile touch','reduced motion','offline and project-prefix assets']}));

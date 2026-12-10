@@ -49,6 +49,11 @@ def lean_source(proof, title):
             'target="_blank" rel="noopener noreferrer">Lean proof</a>')
 
 
+def publication_title(card):
+    title = card['title']
+    return escape(f"#{card['number']} · {title}" if 'number' in card else title)
+
+
 def publication_day(iso_day, cards, later_proofs):
     day = date.fromisoformat(iso_day)
     label = f'{day:%B} {day.day}, {day.year}'
@@ -63,7 +68,7 @@ def publication_day(iso_day, cards, later_proofs):
         proof = assessment.get('lean_proof')
         verified = proof and proof['date'] == iso_day
         identifier = escape(card['id'], quote=True)
-        title = escape(card['title'])
+        title = publication_title(card)
         credit = assessment.get('attribution', {}).get('credit')
         byline = f'<p>{escape(credit)}</p>' if credit else ''
         source = escape(assessment['solution_url'], quote=True)
@@ -81,7 +86,7 @@ def publication_day(iso_day, cards, later_proofs):
     if later_proofs:
         proof_rows = []
         for card in later_proofs:
-            title = escape(card['title'])
+            title = publication_title(card)
             identifier = escape(card['id'], quote=True)
             proof_rows.append(f'<li><a class="publication-title" href="index.html#{identifier}">'
                               f'<i class="status-lean" aria-hidden="true"></i>{title}</a>'

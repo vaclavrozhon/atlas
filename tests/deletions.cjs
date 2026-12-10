@@ -19,7 +19,7 @@ const {pathToFileURL}=require('node:url');
       const incoming=()=>chain().querySelector('a[href="#'+id+'"]');
       const renamed={...original,cards:original.cards.map(c=>c===target?{...target,title:'<b>Literal title</b>'}:c)};
       api.applyCatalogue(renamed);
-      const preserved=chain().open && incoming().textContent==='<b>Literal title</b>' && !incoming().querySelector('b');
+      const preserved=chain().open && incoming().textContent==='#'+target.number+' · <b>Literal title</b>' && !incoming().querySelector('b');
       api.applyCatalogue({...original,cards:original.cards.filter(c=>c.id!==id)});
       const removed=!incoming() && !api.go(id,false) && !api.state.matches.some(c=>c.id===id);
       const mixed=api.applyCatalogue({...original,cards:[...original.cards,{...target,id:'TCS-99999',selection:{...target.selection,color:'red'}}]});

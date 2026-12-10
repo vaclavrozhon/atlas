@@ -11,5 +11,10 @@
     if (a?.solved === true) return a.lean_proof ? 'lean' : 'likely';
     return a?.solved === false ? 'open' : 'uncertain';
   }
-  window.ATLAS_SOLUTION = {labels, status};
+  // Keep zero-padded legacy identifiers distinct from the reader's #1–#500.
+  function problemNumber(text) {
+    const match = /^(?:TCS500\s+)?#?([1-9]\d{0,2})$/i.exec(text.trim());
+    return match ? Number(match[1]) : null;
+  }
+  window.ATLAS_SOLUTION = {labels, status, problemNumber};
 })();
